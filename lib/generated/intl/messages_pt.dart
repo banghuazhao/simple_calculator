@@ -33,20 +33,30 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(percent, savings, unit) =>
       "Economiza ${percent}% (${savings} por ${unit})";
 
-  static String m6(price, unit) => "${price} por ${unit}";
+  static String m6(time) => "Economiza ${time}";
 
-  static String m7(alternate, baseline) =>
+  static String m7(price, unit) => "${price} por ${unit}";
+
+  static String m8(years, months) => "${years} a ${months} m";
+
+  static String m9(alternate, baseline) =>
       "Diferença (${alternate} − ${baseline})";
 
-  static String m8(count, total) => "Soma (${count}): ${total}";
+  static String m10(average) => "Méd.: ${average}";
 
-  static String m9(message, position) => "${message} (caractere ${position})";
+  static String m11(count, total) => "Soma (${count}): ${total}";
 
-  static String m10(name) => "A função ${name} é desconhecida.";
+  static String m12(message, position) => "${message} (caractere ${position})";
 
-  static String m11(name) => "Substitua ${name} por um número ou Ans.";
+  static String m13(name) => "A função ${name} é desconhecida.";
 
-  static String m12(value) => "Usar visor (${value})";
+  static String m14(name) => "Substitua ${name} por um número ou Ans.";
+
+  static String m15(value) => "Adicionar visor (${value})";
+
+  static String m16(name) => "Ativo: ${name}";
+
+  static String m17(value) => "Usar visor (${value})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -166,11 +176,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterAmount": MessageLookupByLibrary.simpleMessage("Valor"),
     "converterArea": MessageLookupByLibrary.simpleMessage("Área"),
+    "converterAtmosphere": MessageLookupByLibrary.simpleMessage("Atmosferas"),
+    "converterBar": MessageLookupByLibrary.simpleMessage("Bar"),
+    "converterBtu": MessageLookupByLibrary.simpleMessage("BTU"),
     "converterByte": MessageLookupByLibrary.simpleMessage("Bytes"),
+    "converterCalorie": MessageLookupByLibrary.simpleMessage("Calorias"),
     "converterCelsius": MessageLookupByLibrary.simpleMessage("Celsius"),
     "converterCentimeter": MessageLookupByLibrary.simpleMessage("Centímetros"),
     "converterData": MessageLookupByLibrary.simpleMessage("Dados"),
     "converterDay": MessageLookupByLibrary.simpleMessage("Dias"),
+    "converterEnergy": MessageLookupByLibrary.simpleMessage("Energia"),
     "converterFahrenheit": MessageLookupByLibrary.simpleMessage("Fahrenheit"),
     "converterFoot": MessageLookupByLibrary.simpleMessage("Pés"),
     "converterFrom": MessageLookupByLibrary.simpleMessage("De"),
@@ -179,10 +194,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterHectare": MessageLookupByLibrary.simpleMessage("Hectares"),
     "converterHour": MessageLookupByLibrary.simpleMessage("Horas"),
     "converterInch": MessageLookupByLibrary.simpleMessage("Polegadas"),
+    "converterJoule": MessageLookupByLibrary.simpleMessage("Joules"),
     "converterKelvin": MessageLookupByLibrary.simpleMessage("Kelvin"),
     "converterKilobyte": MessageLookupByLibrary.simpleMessage("Kilobytes"),
+    "converterKilocalorie": MessageLookupByLibrary.simpleMessage(
+      "Quilocalorias",
+    ),
     "converterKilogram": MessageLookupByLibrary.simpleMessage("Quilogramas"),
+    "converterKilojoule": MessageLookupByLibrary.simpleMessage("Quilojoules"),
     "converterKilometer": MessageLookupByLibrary.simpleMessage("Quilômetros"),
+    "converterKilopascal": MessageLookupByLibrary.simpleMessage("Quilopascais"),
+    "converterKilowattHour": MessageLookupByLibrary.simpleMessage(
+      "Quilowatts-hora",
+    ),
     "converterKmPerHour": MessageLookupByLibrary.simpleMessage(
       "Quilômetros por hora",
     ),
@@ -203,6 +227,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterMilliliter": MessageLookupByLibrary.simpleMessage("Mililitros"),
     "converterMillimeter": MessageLookupByLibrary.simpleMessage("Milímetros"),
     "converterMinute": MessageLookupByLibrary.simpleMessage("Minutos"),
+    "converterMmHg": MessageLookupByLibrary.simpleMessage(
+      "Milímetros de mercúrio",
+    ),
     "converterOunce": MessageLookupByLibrary.simpleMessage("Onças"),
     "converterPinPair": MessageLookupByLibrary.simpleMessage(
       "Fixar par de unidades",
@@ -211,6 +238,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Atalhos rápidos",
     ),
     "converterPound": MessageLookupByLibrary.simpleMessage("Libras"),
+    "converterPressure": MessageLookupByLibrary.simpleMessage("Pressão"),
+    "converterPsi": MessageLookupByLibrary.simpleMessage("PSI"),
     "converterSecond": MessageLookupByLibrary.simpleMessage("Segundos"),
     "converterSpeed": MessageLookupByLibrary.simpleMessage("Velocidade"),
     "converterSquareCentimeter": MessageLookupByLibrary.simpleMessage(
@@ -264,6 +293,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Galões americanos",
     ),
     "converterVolume": MessageLookupByLibrary.simpleMessage("Volume"),
+    "converterWattHour": MessageLookupByLibrary.simpleMessage("Watts-hora"),
     "converterWeek": MessageLookupByLibrary.simpleMessage("Semanas"),
     "converterYard": MessageLookupByLibrary.simpleMessage("Jardas"),
     "copied": MessageLookupByLibrary.simpleMessage("Copiado"),
@@ -279,6 +309,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "currencyConverter": MessageLookupByLibrary.simpleMessage(
       "Conversor de moedas",
     ),
+    "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Converta 20 moedas offline ou atualize o câmbio",
+    ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage(
       "Taxa personalizada",
     ),
@@ -287,6 +320,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "currencyOfflineRates": MessageLookupByLibrary.simpleMessage(
       "Taxas de referência offline",
+    ),
+    "currencyPinPair": MessageLookupByLibrary.simpleMessage(
+      "Fixar par de moedas",
+    ),
+    "currencyPopularConversions": MessageLookupByLibrary.simpleMessage(
+      "Outras moedas",
     ),
     "currencyRate": MessageLookupByLibrary.simpleMessage("Taxa de câmbio"),
     "currencyRefreshFailed": MessageLookupByLibrary.simpleMessage(
@@ -299,6 +338,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Taxas de câmbio atualizadas.",
     ),
     "currencyResetRate": MessageLookupByLibrary.simpleMessage("Redefinir taxa"),
+    "currencyUnpinPair": MessageLookupByLibrary.simpleMessage(
+      "Desafixar par de moedas",
+    ),
     "currencyUpdatedAt": m0,
     "customTheme": MessageLookupByLibrary.simpleMessage("Tema personalizado"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage(
@@ -348,6 +390,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayBusinessDays": MessageLookupByLibrary.simpleMessage(
       "Dias úteis (seg–sex)",
     ),
+    "everydayCategoryConverters": MessageLookupByLibrary.simpleMessage(
+      "Conversão, viagem e dados",
+    ),
+    "everydayCategoryFinance": MessageLookupByLibrary.simpleMessage(
+      "Finanças e negócios",
+    ),
+    "everydayCategoryShopping": MessageLookupByLibrary.simpleMessage(
+      "Compras e refeições",
+    ),
     "everydayCompoundMonthly": MessageLookupByLibrary.simpleMessage("Mensal"),
     "everydayCompoundQuarterly": MessageLookupByLibrary.simpleMessage(
       "Trimestral",
@@ -360,15 +411,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "Capitalização",
     ),
     "everydayCost": MessageLookupByLibrary.simpleMessage("Custo"),
+    "everydayCostPerPerson": MessageLookupByLibrary.simpleMessage(
+      "Custo por pessoa",
+    ),
     "everydayCount": MessageLookupByLibrary.simpleMessage("Quantidade"),
     "everydayCountError": MessageLookupByLibrary.simpleMessage(
       "Digite um número inteiro positivo.",
+    ),
+    "everydayCurrentCalculatorValue": MessageLookupByLibrary.simpleMessage(
+      "Valor atual da calculadora",
     ),
     "everydayDateAddTab": MessageLookupByLibrary.simpleMessage(
       "Somar ou subtrair",
     ),
     "everydayDateCalculator": MessageLookupByLibrary.simpleMessage(
       "Calculadora de datas",
+    ),
+    "everydayDateCalculatorSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Dias e dias úteis entre datas ou somar/subtrair dias",
     ),
     "everydayDateDifferenceTab": MessageLookupByLibrary.simpleMessage(
       "Entre datas",
@@ -382,6 +442,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayDiscountTax": MessageLookupByLibrary.simpleMessage(
       "Desconto e imposto",
     ),
+    "everydayDiscountTaxSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Descontos acumulados mais imposto adicionado ou incluído",
+    ),
     "everydayEach": MessageLookupByLibrary.simpleMessage("unidade"),
     "everydayEndDate": MessageLookupByLibrary.simpleMessage("Data final"),
     "everydayEqualPrice": MessageLookupByLibrary.simpleMessage(
@@ -390,11 +453,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayExtraDiscountPercent": MessageLookupByLibrary.simpleMessage(
       "Desconto extra (%)",
     ),
+    "everydayExtraMonthlyPayment": MessageLookupByLibrary.simpleMessage(
+      "Pagamento mensal extra",
+    ),
     "everydayFinalBalance": MessageLookupByLibrary.simpleMessage("Saldo final"),
     "everydayFinalPrice": MessageLookupByLibrary.simpleMessage("Preço final"),
     "everydayFromValue": MessageLookupByLibrary.simpleMessage("Valor inicial"),
+    "everydayFuelEfficiency": MessageLookupByLibrary.simpleMessage(
+      "Consumo de combustível",
+    ),
+    "everydayFuelNeeded": MessageLookupByLibrary.simpleMessage(
+      "Combustível necessário",
+    ),
+    "everydayFuelPrice": MessageLookupByLibrary.simpleMessage(
+      "Preço do combustível",
+    ),
+    "everydayFuelTrip": MessageLookupByLibrary.simpleMessage(
+      "Combustível e custo de viagem",
+    ),
+    "everydayFuelTripSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Estime o combustível necessário, custo total e por passageiro",
+    ),
     "everydayInterestEarned": MessageLookupByLibrary.simpleMessage(
       "Juros acumulados",
+    ),
+    "everydayInterestSaved": MessageLookupByLibrary.simpleMessage(
+      "Juros economizados",
     ),
     "everydayItemA": MessageLookupByLibrary.simpleMessage("Item A"),
     "everydayItemACheaper": MessageLookupByLibrary.simpleMessage(
@@ -407,6 +491,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayItemLabel": m2,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage(
       "Empréstimo e juros",
+    ),
+    "everydayLoanCompoundSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Parcelas mensais, economia com amortização extra e juros compostos",
     ),
     "everydayLoanTab": MessageLookupByLibrary.simpleMessage("Empréstimo"),
     "everydayMargin": MessageLookupByLibrary.simpleMessage("Margem de lucro"),
@@ -434,6 +521,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayPackageSize": MessageLookupByLibrary.simpleMessage(
       "Tamanho da embalagem",
     ),
+    "everydayPassengers": MessageLookupByLibrary.simpleMessage("Passageiros"),
+    "everydayPayoffTime": MessageLookupByLibrary.simpleMessage(
+      "Prazo de quitação",
+    ),
     "everydayPeople": MessageLookupByLibrary.simpleMessage("Número de pessoas"),
     "everydayPeoplePay": m4,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("Por pessoa"),
@@ -446,11 +537,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayPercentTools": MessageLookupByLibrary.simpleMessage(
       "Variação percentual e margem",
     ),
+    "everydayPercentToolsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Variação percentual, markup e margem de lucro",
+    ),
+    "everydayPreTaxAmount": MessageLookupByLibrary.simpleMessage(
+      "Preço sem imposto",
+    ),
     "everydayPrice": MessageLookupByLibrary.simpleMessage("Preço"),
     "everydayPrincipal": MessageLookupByLibrary.simpleMessage(
       "Valor do empréstimo",
     ),
     "everydayProfit": MessageLookupByLibrary.simpleMessage("Lucro"),
+    "everydayQuickStats": MessageLookupByLibrary.simpleMessage(
+      "Estatísticas rápidas e média",
+    ),
+    "everydayQuickStatsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Soma, média, mediana, mín./máx. e desvio padrão",
+    ),
     "everydayRemoveItem": MessageLookupByLibrary.simpleMessage("Remover item"),
     "everydayResultDate": MessageLookupByLibrary.simpleMessage(
       "Data resultante",
@@ -466,17 +569,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayStartingBalance": MessageLookupByLibrary.simpleMessage(
       "Valor inicial",
     ),
+    "everydayTaxAddMode": MessageLookupByLibrary.simpleMessage("Somar imposto"),
     "everydayTaxAmount": MessageLookupByLibrary.simpleMessage(
       "Valor do imposto",
     ),
+    "everydayTaxInclusiveMode": MessageLookupByLibrary.simpleMessage(
+      "Imposto incluído",
+    ),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("Imposto (%)"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("Prazo (anos)"),
+    "everydayTimeSaved": m6,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage(
       "Valor da gorjeta",
     ),
     "everydayTipPercent": MessageLookupByLibrary.simpleMessage("Gorjeta (%)"),
     "everydayTipSplitter": MessageLookupByLibrary.simpleMessage(
       "Gorjeta e divisão de conta",
+    ),
+    "everydayTipSplitterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Divida contas, adicione gorjeta e arredonde por pessoa",
     ),
     "everydayToValue": MessageLookupByLibrary.simpleMessage("Valor final"),
     "everydayTools": MessageLookupByLibrary.simpleMessage(
@@ -492,13 +603,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTotalPayment": MessageLookupByLibrary.simpleMessage(
       "Pagamento total",
     ),
-    "everydayUnitCost": m6,
+    "everydayTripDistance": MessageLookupByLibrary.simpleMessage(
+      "Distância da viagem",
+    ),
+    "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage(
+      "Custo total da viagem",
+    ),
+    "everydayUnitCost": m7,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage(
       "Comparador de preço unitário",
+    ),
+    "everydayUnitPriceSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Compare o preço por kg, L ou unidade entre embalagens",
     ),
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage(
       "Semanas e dias",
     ),
+    "everydayYearsMonths": m8,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("Você economiza"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage(
       "Seguir aparência do sistema",
@@ -582,7 +703,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("Mover para baixo"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("Mover para cima"),
     "formulaName": MessageLookupByLibrary.simpleMessage("Nome da fórmula"),
-    "formulaNamedDifference": m7,
+    "formulaNamedDifference": m9,
     "formulaNew": MessageLookupByLibrary.simpleMessage("Nova fórmula"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("Sem resultado"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("Salvar"),
@@ -695,6 +816,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Melhora o contraste de números e controles mantendo o tema selecionado.",
     ),
     "history": MessageLookupByLibrary.simpleMessage("Histórico"),
+    "historyAverage": m10,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage(
       "Nome do cálculo",
     ),
@@ -703,6 +825,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyEarlier": MessageLookupByLibrary.simpleMessage("Anteriores"),
     "historyEditCalculation": MessageLookupByLibrary.simpleMessage(
       "Editar cálculo",
+    ),
+    "historyEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Os cálculos concluídos aparecem aqui para pesquisar, fixar ou reutilizar.",
     ),
     "historyEntryActions": MessageLookupByLibrary.simpleMessage(
       "Ações do cálculo",
@@ -736,8 +861,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyUnpinCalculation": MessageLookupByLibrary.simpleMessage(
       "Desafixar cálculo",
     ),
+    "historyUseAverage": MessageLookupByLibrary.simpleMessage("Usar méd."),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("Usar soma"),
-    "historyVisibleSum": m8,
+    "historyVisibleSum": m11,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("Ontem"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("Aumentar pessoas"),
     "inputSettings": MessageLookupByLibrary.simpleMessage(
@@ -754,6 +880,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "memoryClear": MessageLookupByLibrary.simpleMessage("Limpar memória"),
     "memoryRecall": MessageLookupByLibrary.simpleMessage("Recuperar memória"),
+    "memoryStore": MessageLookupByLibrary.simpleMessage("Guardar na memória"),
     "memorySubtract": MessageLookupByLibrary.simpleMessage(
       "Subtrair da memória",
     ),
@@ -869,7 +996,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "Notação de engenharia",
     ),
-    "scientificErrorPosition": m9,
+    "scientificErrorPosition": m12,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("Calcular"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage(
       "Expoente científico",
@@ -921,8 +1048,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificTooLong": MessageLookupByLibrary.simpleMessage(
       "Encurte a expressão.",
     ),
-    "scientificUnknownFunction": m10,
-    "scientificUnknownVariable": m11,
+    "scientificUnknownFunction": m13,
+    "scientificUnknownVariable": m14,
     "searchHistory": MessageLookupByLibrary.simpleMessage(
       "Pesquisar histórico",
     ),
@@ -955,8 +1082,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "Reproduz um clique sutil ao pressionar as teclas",
     ),
+    "statsAppendDisplay": m15,
+    "statsCount": MessageLookupByLibrary.simpleMessage("Quantidade"),
+    "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Digite ou cole números acima para ver as estatísticas.",
+    ),
+    "statsInputHint": MessageLookupByLibrary.simpleMessage(
+      "ex.: 12.5, 18, 24.75, 30",
+    ),
+    "statsInputLabel": MessageLookupByLibrary.simpleMessage(
+      "Números (separados por vírgula, espaço ou linha)",
+    ),
+    "statsMean": MessageLookupByLibrary.simpleMessage("Média"),
+    "statsMedian": MessageLookupByLibrary.simpleMessage("Mediana"),
+    "statsMinMax": MessageLookupByLibrary.simpleMessage("Mín. / Máx."),
+    "statsSampleValues": MessageLookupByLibrary.simpleMessage("Exemplo"),
+    "statsStdDev": MessageLookupByLibrary.simpleMessage("Desvio padrão (σ)"),
+    "statsSum": MessageLookupByLibrary.simpleMessage("Soma"),
     "subtract": MessageLookupByLibrary.simpleMessage("Subtrair"),
     "theme": MessageLookupByLibrary.simpleMessage("Tema"),
+    "themeActiveLabel": m16,
+    "themeFilterAll": MessageLookupByLibrary.simpleMessage("Todos"),
+    "themeFilterDark": MessageLookupByLibrary.simpleMessage("Escuro"),
+    "themeFilterLight": MessageLookupByLibrary.simpleMessage("Claro"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage(
       "Separador de milhar",
     ),
@@ -967,6 +1115,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unitConverter": MessageLookupByLibrary.simpleMessage(
       "Conversor de unidades",
     ),
-    "useCurrentDisplay": m12,
+    "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Comprimento, massa, volume, temp., área, velocidade, dados, tempo, energia e pressão",
+    ),
+    "useCurrentDisplay": m17,
   };
 }

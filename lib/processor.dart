@@ -269,6 +269,14 @@ abstract class Processor {
     refresh();
   }
 
+  static void memoryStore() {
+    final value = currentNumericValue;
+    if (value == null || !value.isFinite) return;
+    _memory = value;
+    _saveMemory();
+    refresh();
+  }
+
   static void memoryAdd() {
     final value = currentNumericValue;
     if (value == null) return;

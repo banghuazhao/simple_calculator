@@ -60,17 +60,24 @@ class _CalculatorKeyState extends State<CalculatorKey>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 70),
-    reverseDuration: const Duration(milliseconds: 130),
+    duration: const Duration(milliseconds: 85),
+    reverseDuration: const Duration(milliseconds: 140),
   );
   late final Animation<double> _scale = Tween<double>(
     begin: 1.0,
-    end: 0.96,
-  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
+    end: 0.965,
+  ).animate(
+    CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeOutCubic,
+    ),
+  );
 
   Timer? _holdDelay;
   Timer? _repeatTimer;
   bool _repeated = false;
+  bool _hovered = false;
 
   @override
   void dispose() {
@@ -187,10 +194,9 @@ class _CalculatorKeyState extends State<CalculatorKey>
     // 16 may ignore portrait locks, so height must cap the keypad at every size.
     final availableHeight =
         screenSize.height - MediaQuery.paddingOf(context).vertical;
-    final memoryReserve = InputSettings.instance.memoryBarEnabled ? 48.0 : 0.0;
     final heightBased = max(
       0.0,
-      (availableHeight * 0.60 - 40 - memoryReserve) / 5,
+      (availableHeight * 0.60 - 40) / 5,
     );
     size = min(size, heightBased);
 
@@ -208,10 +214,13 @@ class _CalculatorKeyState extends State<CalculatorKey>
 
     final isActive = widget.isActive && widget.symbol.type == KeyType.operator;
     final baseForeground = ThemeModel.readableOn(baseColor, model.textColor2);
-    final Color color = isActive ? baseForeground : baseColor;
+    final Color rawColor = isActive ? baseForeground : baseColor;
     final Color foreground = isActive
-        ? ThemeModel.readableOn(color, baseColor)
+        ? ThemeModel.readableOn(rawColor, baseColor)
         : baseForeground;
+    final Color color = _hovered && !model.highContrastEnabled
+        ? Color.alphaBlend(foreground.withValues(alpha: 0.08), rawColor)
+        : rawColor;
 
     final isEquals = widget.symbol == Keys.equals;
     final style =
@@ -268,16 +277,21 @@ class _CalculatorKeyState extends State<CalculatorKey>
           selected: isActive ? true : null,
           onTap: _onSemanticTap,
           excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapDown: _onTapDown,
-            onTapUp: _onTapUp,
-            onTapCancel: _onTapCancel,
-            onLongPress: widget.onLongPress == null ? null : _onLongPress,
-            child: reduceMotion
-                ? keyFace
-                : ScaleTransition(scale: _scale, child: keyFace),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTapDown: _onTapDown,
+              onTapUp: _onTapUp,
+              onTapCancel: _onTapCancel,
+              onLongPress: widget.onLongPress == null ? null : _onLongPress,
+              child: reduceMotion
+                  ? keyFace
+                  : ScaleTransition(scale: _scale, child: keyFace),
+            ),
           ),
         );
       },

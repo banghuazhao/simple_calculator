@@ -145,19 +145,31 @@ class DiscountCalculation {
     required this.discountPercent,
     required this.extraDiscountPercent,
     required this.taxPercent,
+    this.taxInclusive = false,
   }) {
     final afterFirst = originalPrice * (1 - discountPercent / 100);
     discountedSubtotal = afterFirst * (1 - extraDiscountPercent / 100);
     totalSavings = originalPrice - discountedSubtotal;
-    taxAmount = discountedSubtotal * (taxPercent / 100);
-    finalPrice = discountedSubtotal + taxAmount;
+    if (taxInclusive) {
+      finalPrice = discountedSubtotal;
+      preTaxPrice = taxPercent > 0
+          ? discountedSubtotal / (1 + taxPercent / 100)
+          : discountedSubtotal;
+      taxAmount = finalPrice - preTaxPrice;
+    } else {
+      preTaxPrice = discountedSubtotal;
+      taxAmount = discountedSubtotal * (taxPercent / 100);
+      finalPrice = discountedSubtotal + taxAmount;
+    }
   }
 
   final double originalPrice;
   final double discountPercent;
   final double extraDiscountPercent;
   final double taxPercent;
+  final bool taxInclusive;
   late final double discountedSubtotal;
+  late final double preTaxPrice;
   late final double totalSavings;
   late final double taxAmount;
   late final double finalPrice;
@@ -228,31 +240,76 @@ class LoanCalculation {
     required this.principal,
     required this.annualRatePercent,
     required this.termYears,
+    this.extraMonthlyPayment = 0,
   }) : months = (termYears * 12).round() {
-    if (months <= 0) {
-      monthlyPayment = principal;
-      totalPayment = principal;
+    if (months <= 0 || principal <= 0) {
+      monthlyPayment = principal > 0 ? principal : 0;
+      totalPayment = monthlyPayment;
       totalInterest = 0;
+      acceleratedMonths = 0;
+      monthsSaved = 0;
+      interestSaved = 0;
       return;
     }
+    final monthlyRate = annualRatePercent / 100 / 12;
     if (annualRatePercent == 0) {
       monthlyPayment = principal / months;
     } else {
-      final monthlyRate = annualRatePercent / 100 / 12;
-      final factor = math.pow(1 + monthlyRate, months).toDouble();
-      monthlyPayment = principal * monthlyRate * factor / (factor - 1);
+      // Use 1 - (1 + r)^(-n) so large rates/terms never overflow to Infinity/Infinity = NaN.
+      final discount = math.pow(1 + monthlyRate, -months).toDouble();
+      final denom = 1.0 - discount;
+      monthlyPayment = denom > 0
+          ? principal * monthlyRate / denom
+          : principal / months;
     }
     totalPayment = monthlyPayment * months;
     totalInterest = totalPayment - principal;
+
+    if (extraMonthlyPayment <= 0 || !monthlyPayment.isFinite) {
+      acceleratedMonths = months;
+      monthsSaved = 0;
+      interestSaved = 0;
+      return;
+    }
+
+    final scheduled = monthlyPayment + extraMonthlyPayment;
+    var balance = principal;
+    var paidInterest = 0.0;
+    var m = 0;
+    while (balance > 1e-6 && m < months) {
+      final interest = balance * monthlyRate;
+      paidInterest += interest;
+      final principalPaid = scheduled - interest;
+      if (principalPaid <= 0) break;
+      if (principalPaid >= balance) {
+        balance = 0;
+      } else {
+        balance -= principalPaid;
+      }
+      m++;
+    }
+    if (balance > 1e-6) {
+      acceleratedMonths = months;
+      monthsSaved = 0;
+      interestSaved = 0;
+    } else {
+      acceleratedMonths = m;
+      monthsSaved = math.max(0, months - m);
+      interestSaved = math.max(0, totalInterest - paidInterest);
+    }
   }
 
   final double principal;
   final double annualRatePercent;
   final double termYears;
+  final double extraMonthlyPayment;
   final int months;
   late final double monthlyPayment;
   late final double totalPayment;
   late final double totalInterest;
+  late final int acceleratedMonths;
+  late final int monthsSaved;
+  late final double interestSaved;
 }
 
 enum CompoundFrequency {
@@ -313,4 +370,122 @@ String _fixed(BigInt value, int fractionDigits) {
   final digits = value.toString().padLeft(fractionDigits + 1, '0');
   final decimal = digits.length - fractionDigits;
   return '${digits.substring(0, decimal)}.${digits.substring(decimal)}';
+}
+
+enum FuelEfficiencyUnit {
+  litersPer100Km('L/100 km', 'km', 'L'),
+  kmPerLiter('km/L', 'km', 'L'),
+  mpgUs('MPG (US)', 'mi', 'US gal'),
+  mpgUk('MPG (UK)', 'mi', 'UK gal');
+
+  const FuelEfficiencyUnit(this.label, this.distanceSymbol, this.fuelSymbol);
+
+  final String label;
+  final String distanceSymbol;
+  final String fuelSymbol;
+}
+
+class FuelTripCalculation {
+  FuelTripCalculation({
+    required this.distance,
+    required this.efficiency,
+    required this.fuelPrice,
+    required this.unit,
+    this.passengers = 1,
+  }) : assert(passengers >= 1) {
+    fuelNeeded = switch (unit) {
+      FuelEfficiencyUnit.litersPer100Km => (distance / 100.0) * efficiency,
+      FuelEfficiencyUnit.kmPerLiter ||
+      FuelEfficiencyUnit.mpgUs ||
+      FuelEfficiencyUnit.mpgUk => efficiency > 0 ? distance / efficiency : 0,
+    };
+    totalCost = fuelNeeded * fuelPrice;
+    costPerPerson = totalCost / passengers;
+  }
+
+  final double distance;
+  final double efficiency;
+  final double fuelPrice;
+  final FuelEfficiencyUnit unit;
+  final int passengers;
+  late final double fuelNeeded;
+  late final double totalCost;
+  late final double costPerPerson;
+}
+
+class QuickStatsCalculation {
+  QuickStatsCalculation(List<double> rawValues)
+    : assert(rawValues.isNotEmpty),
+      values = List.unmodifiable(rawValues) {
+    final sorted = List<double>.of(rawValues)..sort();
+    count = sorted.length;
+    min = sorted.first;
+    max = sorted.last;
+    var acc = 0.0;
+    for (final v in sorted) {
+      acc += v;
+    }
+    sum = acc;
+    mean = sum / count;
+    median = count.isOdd
+        ? sorted[count ~/ 2]
+        : (sorted[count ~/ 2 - 1] + sorted[count ~/ 2]) / 2.0;
+    if (!mean.isFinite) {
+      stdDev = double.nan;
+    } else {
+      var maxAbs = 0.0;
+      for (final v in sorted) {
+        final d = (v - mean).abs();
+        if (d > maxAbs) maxAbs = d;
+      }
+      if (maxAbs == 0) {
+        stdDev = 0;
+      } else if (!maxAbs.isFinite) {
+        stdDev = double.infinity;
+      } else {
+        var scaledSq = 0.0;
+        for (final v in sorted) {
+          final r = (v - mean) / maxAbs;
+          scaledSq += r * r;
+        }
+        stdDev = maxAbs * math.sqrt(scaledSq / count);
+      }
+    }
+  }
+
+  final List<double> values;
+  late final int count;
+  late final double sum;
+  late final double mean;
+  late final double median;
+  late final double min;
+  late final double max;
+  late final double stdDev;
+
+  static List<double>? parseNumbers(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return const [];
+    final results = <double>[];
+    for (final rawChunk in trimmed.split(RegExp(r'[\s;]+'))) {
+      if (rawChunk.isEmpty) continue;
+      final stripped = rawChunk.replaceAll(RegExp(r'^,+|,+$'), '');
+      if (stripped.isEmpty) continue;
+      final direct = Processor.parseNumericInput(stripped);
+      if (direct != null && direct.isFinite) {
+        results.add(direct);
+        continue;
+      }
+      if (stripped.contains(',')) {
+        for (final sub in stripped.split(',')) {
+          if (sub.isEmpty) continue;
+          final parsed = Processor.parseNumericInput(sub);
+          if (parsed == null || !parsed.isFinite) return null;
+          results.add(parsed);
+        }
+        continue;
+      }
+      return null;
+    }
+    return results;
+  }
 }

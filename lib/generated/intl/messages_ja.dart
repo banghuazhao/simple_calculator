@@ -33,19 +33,29 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(percent, savings, unit) =>
       "${percent}% お得（${unit} あたり ${savings} 節約）";
 
-  static String m6(price, unit) => "${unit} あたり ${price}";
+  static String m6(time) => "${time} 短縮";
 
-  static String m7(alternate, baseline) => "差分（${alternate} − ${baseline}）";
+  static String m7(price, unit) => "${unit} あたり ${price}";
 
-  static String m8(count, total) => "合計 (${count}件): ${total}";
+  static String m8(years, months) => "${years}年 ${months}か月";
 
-  static String m9(message, position) => "${message}（${position}文字目）";
+  static String m9(alternate, baseline) => "差分（${alternate} − ${baseline}）";
 
-  static String m10(name) => "関数 ${name} は不明です。";
+  static String m10(average) => "平均: ${average}";
 
-  static String m11(name) => "${name} を数値または Ans に置き換えてください。";
+  static String m11(count, total) => "合計 (${count}件): ${total}";
 
-  static String m12(value) => "表示値を使用 (${value})";
+  static String m12(message, position) => "${message}（${position}文字目）";
+
+  static String m13(name) => "関数 ${name} は不明です。";
+
+  static String m14(name) => "${name} を数値または Ans に置き換えてください。";
+
+  static String m15(value) => "表示値を追加 (${value})";
+
+  static String m16(name) => "使用中: ${name}";
+
+  static String m17(value) => "表示値を使用 (${value})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -153,11 +163,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterAllUnits": MessageLookupByLibrary.simpleMessage("すべての単位"),
     "converterAmount": MessageLookupByLibrary.simpleMessage("値"),
     "converterArea": MessageLookupByLibrary.simpleMessage("面積"),
+    "converterAtmosphere": MessageLookupByLibrary.simpleMessage("気圧 (atm)"),
+    "converterBar": MessageLookupByLibrary.simpleMessage("バール (bar)"),
+    "converterBtu": MessageLookupByLibrary.simpleMessage("BTU"),
     "converterByte": MessageLookupByLibrary.simpleMessage("バイト"),
+    "converterCalorie": MessageLookupByLibrary.simpleMessage("カロリー"),
     "converterCelsius": MessageLookupByLibrary.simpleMessage("摂氏 (°C)"),
     "converterCentimeter": MessageLookupByLibrary.simpleMessage("センチメートル"),
     "converterData": MessageLookupByLibrary.simpleMessage("データ量"),
     "converterDay": MessageLookupByLibrary.simpleMessage("日"),
+    "converterEnergy": MessageLookupByLibrary.simpleMessage("エネルギー"),
     "converterFahrenheit": MessageLookupByLibrary.simpleMessage("華氏 (°F)"),
     "converterFoot": MessageLookupByLibrary.simpleMessage("フィート"),
     "converterFrom": MessageLookupByLibrary.simpleMessage("変換元"),
@@ -166,10 +181,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterHectare": MessageLookupByLibrary.simpleMessage("ヘクタール"),
     "converterHour": MessageLookupByLibrary.simpleMessage("時間"),
     "converterInch": MessageLookupByLibrary.simpleMessage("インチ"),
+    "converterJoule": MessageLookupByLibrary.simpleMessage("ジュール"),
     "converterKelvin": MessageLookupByLibrary.simpleMessage("ケルビン (K)"),
     "converterKilobyte": MessageLookupByLibrary.simpleMessage("キロバイト"),
+    "converterKilocalorie": MessageLookupByLibrary.simpleMessage("キロカロリー"),
     "converterKilogram": MessageLookupByLibrary.simpleMessage("キログラム"),
+    "converterKilojoule": MessageLookupByLibrary.simpleMessage("キロジュール"),
     "converterKilometer": MessageLookupByLibrary.simpleMessage("キロメートル"),
+    "converterKilopascal": MessageLookupByLibrary.simpleMessage("キロパスカル (kPa)"),
+    "converterKilowattHour": MessageLookupByLibrary.simpleMessage("キロワット時"),
     "converterKmPerHour": MessageLookupByLibrary.simpleMessage("時速 (km/h)"),
     "converterKnot": MessageLookupByLibrary.simpleMessage("ノット"),
     "converterLength": MessageLookupByLibrary.simpleMessage("長さ"),
@@ -186,10 +206,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterMilliliter": MessageLookupByLibrary.simpleMessage("ミリリットル"),
     "converterMillimeter": MessageLookupByLibrary.simpleMessage("ミリメートル"),
     "converterMinute": MessageLookupByLibrary.simpleMessage("分"),
+    "converterMmHg": MessageLookupByLibrary.simpleMessage("水銀柱ミリメートル"),
     "converterOunce": MessageLookupByLibrary.simpleMessage("オンス"),
     "converterPinPair": MessageLookupByLibrary.simpleMessage("単位ペアをピン留め"),
     "converterPinnedPairs": MessageLookupByLibrary.simpleMessage("クイックプリセット"),
     "converterPound": MessageLookupByLibrary.simpleMessage("ポンド"),
+    "converterPressure": MessageLookupByLibrary.simpleMessage("圧力"),
+    "converterPsi": MessageLookupByLibrary.simpleMessage("PSI"),
     "converterSecond": MessageLookupByLibrary.simpleMessage("秒"),
     "converterSpeed": MessageLookupByLibrary.simpleMessage("速度"),
     "converterSquareCentimeter": MessageLookupByLibrary.simpleMessage(
@@ -217,6 +240,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterUsFluidOunce": MessageLookupByLibrary.simpleMessage("米液量オンス"),
     "converterUsGallon": MessageLookupByLibrary.simpleMessage("米ガロン"),
     "converterVolume": MessageLookupByLibrary.simpleMessage("体積"),
+    "converterWattHour": MessageLookupByLibrary.simpleMessage("ワット時"),
     "converterWeek": MessageLookupByLibrary.simpleMessage("週"),
     "converterYard": MessageLookupByLibrary.simpleMessage("ヤード"),
     "copied": MessageLookupByLibrary.simpleMessage("コピーしました"),
@@ -226,11 +250,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyResult": MessageLookupByLibrary.simpleMessage("結果をコピー"),
     "copySummary": MessageLookupByLibrary.simpleMessage("要約をコピー"),
     "currencyConverter": MessageLookupByLibrary.simpleMessage("通貨換算"),
+    "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "20通貨のオフライン換算と最新レートの取得",
+    ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage("カスタムレート"),
     "currencyCustomRateActive": MessageLookupByLibrary.simpleMessage(
       "カスタムレート使用中",
     ),
     "currencyOfflineRates": MessageLookupByLibrary.simpleMessage("オフライン参考レート"),
+    "currencyPinPair": MessageLookupByLibrary.simpleMessage("通貨ペアをピン留め"),
+    "currencyPopularConversions": MessageLookupByLibrary.simpleMessage(
+      "その他の通貨",
+    ),
     "currencyRate": MessageLookupByLibrary.simpleMessage("為替レート"),
     "currencyRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "レートを更新できませんでした。保存済みのレートを使用します。",
@@ -240,6 +271,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "為替レートを更新しました。",
     ),
     "currencyResetRate": MessageLookupByLibrary.simpleMessage("レートをリセット"),
+    "currencyUnpinPair": MessageLookupByLibrary.simpleMessage("通貨ペアのピン留めを解除"),
     "currencyUpdatedAt": m0,
     "customTheme": MessageLookupByLibrary.simpleMessage("カスタムテーマ"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage("カスタムテーマを適用"),
@@ -269,6 +301,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayBill": MessageLookupByLibrary.simpleMessage("お会計金額"),
     "everydayBillTotal": MessageLookupByLibrary.simpleMessage("チップ込み合計"),
     "everydayBusinessDays": MessageLookupByLibrary.simpleMessage("営業日（月〜金）"),
+    "everydayCategoryConverters": MessageLookupByLibrary.simpleMessage(
+      "単位換算・移動・統計",
+    ),
+    "everydayCategoryFinance": MessageLookupByLibrary.simpleMessage("ローン・ビジネス"),
+    "everydayCategoryShopping": MessageLookupByLibrary.simpleMessage("買い物・食事"),
     "everydayCompoundMonthly": MessageLookupByLibrary.simpleMessage("毎月"),
     "everydayCompoundQuarterly": MessageLookupByLibrary.simpleMessage("四半期ごと"),
     "everydayCompoundTab": MessageLookupByLibrary.simpleMessage("複利"),
@@ -277,26 +314,47 @@ class MessageLookup extends MessageLookupByLibrary {
       "複利頻度",
     ),
     "everydayCost": MessageLookupByLibrary.simpleMessage("原価"),
+    "everydayCostPerPerson": MessageLookupByLibrary.simpleMessage("1人あたりの費用"),
     "everydayCount": MessageLookupByLibrary.simpleMessage("個数"),
     "everydayCountError": MessageLookupByLibrary.simpleMessage(
       "正の整数を入力してください。",
     ),
+    "everydayCurrentCalculatorValue": MessageLookupByLibrary.simpleMessage(
+      "現在の電卓の値",
+    ),
     "everydayDateAddTab": MessageLookupByLibrary.simpleMessage("日数の加減"),
     "everydayDateCalculator": MessageLookupByLibrary.simpleMessage("日付計算"),
+    "everydayDateCalculatorSubtitle": MessageLookupByLibrary.simpleMessage(
+      "日数・営業日の計算や日付の加算・減算",
+    ),
     "everydayDateDifferenceTab": MessageLookupByLibrary.simpleMessage("日数差"),
     "everydayDaysOffset": MessageLookupByLibrary.simpleMessage("日数（負数で減算）"),
     "everydayDiscountPercent": MessageLookupByLibrary.simpleMessage("割引 (%)"),
     "everydayDiscountTax": MessageLookupByLibrary.simpleMessage("割引・消費税"),
+    "everydayDiscountTaxSubtitle": MessageLookupByLibrary.simpleMessage(
+      "重ね掛け割引と外税・内税（税抜逆算）に対応",
+    ),
     "everydayEach": MessageLookupByLibrary.simpleMessage("個"),
     "everydayEndDate": MessageLookupByLibrary.simpleMessage("終了日"),
     "everydayEqualPrice": MessageLookupByLibrary.simpleMessage("両商品の単価は同じです。"),
     "everydayExtraDiscountPercent": MessageLookupByLibrary.simpleMessage(
       "追加割引 (%)",
     ),
+    "everydayExtraMonthlyPayment": MessageLookupByLibrary.simpleMessage(
+      "毎月の追加返済額",
+    ),
     "everydayFinalBalance": MessageLookupByLibrary.simpleMessage("最終残高"),
     "everydayFinalPrice": MessageLookupByLibrary.simpleMessage("最終価格"),
     "everydayFromValue": MessageLookupByLibrary.simpleMessage("変更前の値"),
+    "everydayFuelEfficiency": MessageLookupByLibrary.simpleMessage("燃費"),
+    "everydayFuelNeeded": MessageLookupByLibrary.simpleMessage("必要な燃料"),
+    "everydayFuelPrice": MessageLookupByLibrary.simpleMessage("燃料単価"),
+    "everydayFuelTrip": MessageLookupByLibrary.simpleMessage("燃費・ドライブ費用"),
+    "everydayFuelTripSubtitle": MessageLookupByLibrary.simpleMessage(
+      "必要な燃料量、ガソリン代合計、同乗者1人あたりの費用",
+    ),
     "everydayInterestEarned": MessageLookupByLibrary.simpleMessage("運用益"),
+    "everydayInterestSaved": MessageLookupByLibrary.simpleMessage("節約できる利息"),
     "everydayItemA": MessageLookupByLibrary.simpleMessage("商品 A"),
     "everydayItemACheaper": MessageLookupByLibrary.simpleMessage(
       "商品 A の方が単価が安いです。",
@@ -307,6 +365,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayItemLabel": m2,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage("ローン・複利"),
+    "everydayLoanCompoundSubtitle": MessageLookupByLibrary.simpleMessage(
+      "毎月返済額、繰上返済の節約効果、複利運用を試算",
+    ),
     "everydayLoanTab": MessageLookupByLibrary.simpleMessage("ローン"),
     "everydayMargin": MessageLookupByLibrary.simpleMessage("利益率"),
     "everydayMarginTab": MessageLookupByLibrary.simpleMessage("利益率"),
@@ -325,15 +386,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayOriginalPrice": MessageLookupByLibrary.simpleMessage("元の価格"),
     "everydayPackCount": MessageLookupByLibrary.simpleMessage("パック数"),
     "everydayPackageSize": MessageLookupByLibrary.simpleMessage("内容量"),
+    "everydayPassengers": MessageLookupByLibrary.simpleMessage("乗車人数"),
+    "everydayPayoffTime": MessageLookupByLibrary.simpleMessage("完済期間"),
     "everydayPeople": MessageLookupByLibrary.simpleMessage("人数"),
     "everydayPeoplePay": m4,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("1人あたり"),
     "everydayPercentChange": MessageLookupByLibrary.simpleMessage("増減率"),
     "everydayPercentChangeTab": MessageLookupByLibrary.simpleMessage("増減率"),
     "everydayPercentTools": MessageLookupByLibrary.simpleMessage("増減率・利益率"),
+    "everydayPercentToolsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "増減率、値入率（マークアップ）、利益率を計算",
+    ),
+    "everydayPreTaxAmount": MessageLookupByLibrary.simpleMessage("税抜価格"),
     "everydayPrice": MessageLookupByLibrary.simpleMessage("価格"),
     "everydayPrincipal": MessageLookupByLibrary.simpleMessage("借入金額"),
     "everydayProfit": MessageLookupByLibrary.simpleMessage("利益"),
+    "everydayQuickStats": MessageLookupByLibrary.simpleMessage("かんたん統計・平均"),
+    "everydayQuickStatsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "合計、平均、中央値、最小/最大、標準偏差を即座に算出",
+    ),
     "everydayRemoveItem": MessageLookupByLibrary.simpleMessage("商品を削除"),
     "everydayResultDate": MessageLookupByLibrary.simpleMessage("計算後の日付"),
     "everydaySavesPercent": m5,
@@ -343,12 +414,20 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayStartDate": MessageLookupByLibrary.simpleMessage("開始日"),
     "everydayStartingBalance": MessageLookupByLibrary.simpleMessage("初期元本"),
+    "everydayTaxAddMode": MessageLookupByLibrary.simpleMessage("外税（税を加算）"),
     "everydayTaxAmount": MessageLookupByLibrary.simpleMessage("税額"),
+    "everydayTaxInclusiveMode": MessageLookupByLibrary.simpleMessage(
+      "内税（税込価格）",
+    ),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("税率 (%)"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("期間（年）"),
+    "everydayTimeSaved": m6,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage("チップ額"),
     "everydayTipPercent": MessageLookupByLibrary.simpleMessage("チップ (%)"),
     "everydayTipSplitter": MessageLookupByLibrary.simpleMessage("チップ・割り勘"),
+    "everydayTipSplitterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "割り勘、チップ計算、1人あたりの切り上げに対応",
+    ),
     "everydayToValue": MessageLookupByLibrary.simpleMessage("変更後の値"),
     "everydayTools": MessageLookupByLibrary.simpleMessage("日常ツール"),
     "everydayTotalContributions": MessageLookupByLibrary.simpleMessage(
@@ -357,9 +436,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTotalDays": MessageLookupByLibrary.simpleMessage("合計日数"),
     "everydayTotalInterest": MessageLookupByLibrary.simpleMessage("総利息"),
     "everydayTotalPayment": MessageLookupByLibrary.simpleMessage("総返済額"),
-    "everydayUnitCost": m6,
+    "everydayTripDistance": MessageLookupByLibrary.simpleMessage("走行距離"),
+    "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage("合計燃料費"),
+    "everydayUnitCost": m7,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage("単価比較"),
+    "everydayUnitPriceSubtitle": MessageLookupByLibrary.simpleMessage(
+      "容量や個数の異なる商品の単価（kg・L・個）を比較",
+    ),
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage("週と日"),
+    "everydayYearsMonths": m8,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("割引額"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage("システム外観に合わせる"),
     "followSystemThemeDescription": MessageLookupByLibrary.simpleMessage(
@@ -407,7 +492,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("下へ移動"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("上へ移動"),
     "formulaName": MessageLookupByLibrary.simpleMessage("数式名"),
-    "formulaNamedDifference": m7,
+    "formulaNamedDifference": m9,
     "formulaNew": MessageLookupByLibrary.simpleMessage("新しい数式"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("結果なし"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("保存"),
@@ -508,11 +593,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "選択中のテーマを保ったまま、数字とボタンの視認性を高めます。",
     ),
     "history": MessageLookupByLibrary.simpleMessage("履歴"),
+    "historyAverage": m10,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage("計算名"),
     "historyCopyAsTsv": MessageLookupByLibrary.simpleMessage("TSV でコピー"),
     "historyDeleted": MessageLookupByLibrary.simpleMessage("計算を削除しました"),
     "historyEarlier": MessageLookupByLibrary.simpleMessage("それ以前"),
     "historyEditCalculation": MessageLookupByLibrary.simpleMessage("計算を編集"),
+    "historyEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "計算履歴がここに表示され、検索・ピン留め・再利用ができます。",
+    ),
     "historyEntryActions": MessageLookupByLibrary.simpleMessage("計算の操作"),
     "historyExpressionHelp": MessageLookupByLibrary.simpleMessage(
       "例: (2 + 3) × 4 または 200 + 10%",
@@ -531,8 +620,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyRenameCalculation": MessageLookupByLibrary.simpleMessage("名前を変更"),
     "historyToday": MessageLookupByLibrary.simpleMessage("今日"),
     "historyUnpinCalculation": MessageLookupByLibrary.simpleMessage("ピン留めを解除"),
+    "historyUseAverage": MessageLookupByLibrary.simpleMessage("平均を使う"),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("合計を使う"),
-    "historyVisibleSum": m8,
+    "historyVisibleSum": m11,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("昨日"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("人数を増やす"),
     "inputSettings": MessageLookupByLibrary.simpleMessage("入力設定"),
@@ -547,6 +637,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "memoryClear": MessageLookupByLibrary.simpleMessage("メモリ消去"),
     "memoryRecall": MessageLookupByLibrary.simpleMessage("メモリ呼出"),
+    "memoryStore": MessageLookupByLibrary.simpleMessage("メモリに保存"),
     "memorySubtract": MessageLookupByLibrary.simpleMessage("メモリ減算"),
     "multiply": MessageLookupByLibrary.simpleMessage("掛ける"),
     "noCalculationsYet": MessageLookupByLibrary.simpleMessage("計算履歴はまだありません"),
@@ -630,7 +721,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "工学表記",
     ),
-    "scientificErrorPosition": m9,
+    "scientificErrorPosition": m12,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("計算"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage("指数入力"),
     "scientificExpression": MessageLookupByLibrary.simpleMessage("数式"),
@@ -666,8 +757,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "scientificTooDeep": MessageLookupByLibrary.simpleMessage("入れ子を減らしてください。"),
     "scientificTooLong": MessageLookupByLibrary.simpleMessage("式を短くしてください。"),
-    "scientificUnknownFunction": m10,
-    "scientificUnknownVariable": m11,
+    "scientificUnknownFunction": m13,
+    "scientificUnknownVariable": m14,
     "searchHistory": MessageLookupByLibrary.simpleMessage("履歴を検索"),
     "settings": MessageLookupByLibrary.simpleMessage("設定"),
     "shakeToUndo": MessageLookupByLibrary.simpleMessage("シェイクで元に戻す"),
@@ -688,14 +779,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "キーを押したときに控えめなクリック音を鳴らします",
     ),
+    "statsAppendDisplay": m15,
+    "statsCount": MessageLookupByLibrary.simpleMessage("個数"),
+    "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "上に数値を入力または貼り付けると統計が表示されます。",
+    ),
+    "statsInputHint": MessageLookupByLibrary.simpleMessage(
+      "例: 12.5, 18, 24.75, 30",
+    ),
+    "statsInputLabel": MessageLookupByLibrary.simpleMessage(
+      "数値リスト（カンマ・空白・改行区切り）",
+    ),
+    "statsMean": MessageLookupByLibrary.simpleMessage("平均値"),
+    "statsMedian": MessageLookupByLibrary.simpleMessage("中央値"),
+    "statsMinMax": MessageLookupByLibrary.simpleMessage("最小 / 最大"),
+    "statsSampleValues": MessageLookupByLibrary.simpleMessage("サンプル"),
+    "statsStdDev": MessageLookupByLibrary.simpleMessage("標準偏差 (σ)"),
+    "statsSum": MessageLookupByLibrary.simpleMessage("合計"),
     "subtract": MessageLookupByLibrary.simpleMessage("引く"),
     "theme": MessageLookupByLibrary.simpleMessage("テーマ"),
+    "themeActiveLabel": m16,
+    "themeFilterAll": MessageLookupByLibrary.simpleMessage("すべて"),
+    "themeFilterDark": MessageLookupByLibrary.simpleMessage("ダーク"),
+    "themeFilterLight": MessageLookupByLibrary.simpleMessage("ライト"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage("桁区切り"),
     "thousandsSeparatorDescription": MessageLookupByLibrary.simpleMessage(
       "1,234.56 のように大きな数値を3桁ごとに区切ります",
     ),
     "undo": MessageLookupByLibrary.simpleMessage("元に戻す"),
     "unitConverter": MessageLookupByLibrary.simpleMessage("単位換算"),
-    "useCurrentDisplay": m12,
+    "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "長さ・重さ・体積・温度・面積・速度・データ・時間・エネルギー・圧力",
+    ),
+    "useCurrentDisplay": m17,
   };
 }

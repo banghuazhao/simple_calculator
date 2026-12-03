@@ -29,12 +29,15 @@ class MorePage extends StatefulWidget {
   State<MorePage> createState() => _MorePageState();
 }
 
+enum _ThemeFilter { all, light, dark }
+
 class _MorePageState extends State<MorePage> {
   final ScrollController _themeScrollController = ScrollController();
   InterstitialAd? _interstitialAd;
   int _interstitialLoadAttempts = 0;
   bool _interstitialLoading = false;
   bool _themeChanged = false;
+  _ThemeFilter _themeFilter = _ThemeFilter.all;
   PremiumController? _premium;
 
   bool get _allowsAds =>
@@ -477,40 +480,119 @@ class _MorePageState extends State<MorePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _SettingsHeading(strings.theme),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        _SettingsHeading(strings.theme),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8, right: 4),
+                          child: Text(
+                            strings.themeActiveLabel(
+                              model.useCustomTheme
+                                  ? strings.customTheme
+                                  : ThemeModel.themeName(
+                                      model.activeThemeIndex,
+                                    ),
+                            ),
+                            key: const ValueKey('active-theme-badge'),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: model.mutedTextColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
                     _SettingsGroup(
                       child: Column(
                         children: [
                           const HighContrastSetting(),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: 204,
-                            child: ListView.separated(
-                              controller: _themeScrollController,
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              itemCount: ThemeModel.themeCount,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (context, index) => _ThemePreview(
-                                number: index + 1,
-                                name: ThemeModel.themeName(index),
-                                selected:
-                                    !model.useCustomTheme &&
-                                    index == model.activeThemeIndex,
-                                onTap: () {
-                                  if (!model.useCustomTheme &&
-                                      !model.followSystemTheme &&
-                                      index == model.themeColor) {
-                                    return;
-                                  }
-                                  model.switchTheme(index);
-                                  _themeChanged = true;
-                                },
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  for (final (filter, label) in [
+                                    (_ThemeFilter.all, strings.themeFilterAll),
+                                    (
+                                      _ThemeFilter.light,
+                                      strings.themeFilterLight,
+                                    ),
+                                    (
+                                      _ThemeFilter.dark,
+                                      strings.themeFilterDark,
+                                    ),
+                                  ])
+                                    ChoiceChip(
+                                      key: ValueKey(
+                                        'theme-filter-${filter.name}',
+                                      ),
+                                      label: Text(label),
+                                      selected: _themeFilter == filter,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (_) {
+                                        if (_themeFilter == filter) return;
+                                        setState(() => _themeFilter = filter);
+                                        if (_themeScrollController.hasClients) {
+                                          _themeScrollController.jumpTo(0);
+                                        }
+                                      },
+                                    ),
+                                ],
                               ),
                             ),
+                          ),
+                          Builder(
+                            builder: (context) {
+                              final visibleIndices = switch (_themeFilter) {
+                                _ThemeFilter.all => List<int>.generate(
+                                  ThemeModel.themeCount,
+                                  (i) => i,
+                                ),
+                                _ThemeFilter.light =>
+                                  ThemeModel.lightThemeIndices,
+                                _ThemeFilter.dark =>
+                                  ThemeModel.darkThemeIndices,
+                              };
+                              return SizedBox(
+                                height: 204,
+                                child: ListView.separated(
+                                  controller: _themeScrollController,
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  itemCount: visibleIndices.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (context, pos) {
+                                    final index = visibleIndices[pos];
+                                    return _ThemePreview(
+                                      number: index + 1,
+                                      name: ThemeModel.themeName(index),
+                                      selected:
+                                          !model.useCustomTheme &&
+                                          index == model.activeThemeIndex,
+                                      onTap: () {
+                                        if (!model.useCustomTheme &&
+                                            !model.followSystemTheme &&
+                                            index == model.themeColor) {
+                                          return;
+                                        }
+                                        model.switchTheme(index);
+                                        _themeChanged = true;
+                                      },
+                                    );
+                                  },
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(height: 8),
                           Divider(
@@ -734,15 +816,19 @@ class _ThemePreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: model.panelTextColor,
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: model.panelTextColor,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -860,14 +946,6 @@ class InputSettingsSection extends StatelessWidget {
                   subtitle: strings.commaDecimalDescription,
                   value: settings.commaDecimalEnabled,
                   onChanged: settings.setCommaDecimalEnabled,
-                ),
-                divider(),
-                switchRow(
-                  key: const ValueKey('memory-bar-setting'),
-                  title: strings.memoryBar,
-                  subtitle: strings.memoryBarDescription,
-                  value: settings.memoryBarEnabled,
-                  onChanged: settings.setMemoryBarEnabled,
                 ),
                 divider(),
                 switchRow(

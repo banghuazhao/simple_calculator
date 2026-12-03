@@ -4044,6 +4044,611 @@ class S {
       args: [],
     );
   }
+
+  /// `Store in memory`
+  String get memoryStore {
+    return Intl.message(
+      'Store in memory',
+      name: 'memoryStore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Avg: {average}`
+  String historyAverage(String average) {
+    return Intl.message(
+      'Avg: $average',
+      name: 'historyAverage',
+      desc: '',
+      args: [average],
+    );
+  }
+
+  /// `Use avg`
+  String get historyUseAverage {
+    return Intl.message(
+      'Use avg',
+      name: 'historyUseAverage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Completed calculations appear here so you can search, pin, or reuse them.`
+  String get historyEmptyHint {
+    return Intl.message(
+      'Completed calculations appear here so you can search, pin, or reuse them.',
+      name: 'historyEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get themeFilterAll {
+    return Intl.message('All', name: 'themeFilterAll', desc: '', args: []);
+  }
+
+  /// `Light`
+  String get themeFilterLight {
+    return Intl.message('Light', name: 'themeFilterLight', desc: '', args: []);
+  }
+
+  /// `Dark`
+  String get themeFilterDark {
+    return Intl.message('Dark', name: 'themeFilterDark', desc: '', args: []);
+  }
+
+  /// `Active: {name}`
+  String themeActiveLabel(String name) {
+    return Intl.message(
+      'Active: $name',
+      name: 'themeActiveLabel',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Current calculator value`
+  String get everydayCurrentCalculatorValue {
+    return Intl.message(
+      'Current calculator value',
+      name: 'everydayCurrentCalculatorValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shopping & dining`
+  String get everydayCategoryShopping {
+    return Intl.message(
+      'Shopping & dining',
+      name: 'everydayCategoryShopping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finance & business`
+  String get everydayCategoryFinance {
+    return Intl.message(
+      'Finance & business',
+      name: 'everydayCategoryFinance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Conversion, travel & data`
+  String get everydayCategoryConverters {
+    return Intl.message(
+      'Conversion, travel & data',
+      name: 'everydayCategoryConverters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Split bills, add tips, and round up per person`
+  String get everydayTipSplitterSubtitle {
+    return Intl.message(
+      'Split bills, add tips, and round up per person',
+      name: 'everydayTipSplitterSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compare price per kg, L, or item across packs`
+  String get everydayUnitPriceSubtitle {
+    return Intl.message(
+      'Compare price per kg, L, or item across packs',
+      name: 'everydayUnitPriceSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stacked discounts plus sales tax or inclusive GST/VAT`
+  String get everydayDiscountTaxSubtitle {
+    return Intl.message(
+      'Stacked discounts plus sales tax or inclusive GST/VAT',
+      name: 'everydayDiscountTaxSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Percentage change, markup, and profit margin`
+  String get everydayPercentToolsSubtitle {
+    return Intl.message(
+      'Percentage change, markup, and profit margin',
+      name: 'everydayPercentToolsSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Monthly payments, extra payoff savings, and compound growth`
+  String get everydayLoanCompoundSubtitle {
+    return Intl.message(
+      'Monthly payments, extra payoff savings, and compound growth',
+      name: 'everydayLoanCompoundSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Convert 20 currencies offline or refresh live rates`
+  String get currencyConverterSubtitle {
+    return Intl.message(
+      'Convert 20 currencies offline or refresh live rates',
+      name: 'currencyConverterSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Length, mass, volume, temp, area, speed, data, time, energy & pressure`
+  String get unitConverterSubtitle {
+    return Intl.message(
+      'Length, mass, volume, temp, area, speed, data, time, energy & pressure',
+      name: 'unitConverterSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Days and weekdays between dates or add/subtract days`
+  String get everydayDateCalculatorSubtitle {
+    return Intl.message(
+      'Days and weekdays between dates or add/subtract days',
+      name: 'everydayDateCalculatorSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fuel and trip cost`
+  String get everydayFuelTrip {
+    return Intl.message(
+      'Fuel and trip cost',
+      name: 'everydayFuelTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimate fuel needed, trip cost, and cost per passenger`
+  String get everydayFuelTripSubtitle {
+    return Intl.message(
+      'Estimate fuel needed, trip cost, and cost per passenger',
+      name: 'everydayFuelTripSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quick stats and average`
+  String get everydayQuickStats {
+    return Intl.message(
+      'Quick stats and average',
+      name: 'everydayQuickStats',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sum, mean, median, min/max, and standard deviation`
+  String get everydayQuickStatsSubtitle {
+    return Intl.message(
+      'Sum, mean, median, min/max, and standard deviation',
+      name: 'everydayQuickStatsSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add tax`
+  String get everydayTaxAddMode {
+    return Intl.message(
+      'Add tax',
+      name: 'everydayTaxAddMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tax included`
+  String get everydayTaxInclusiveMode {
+    return Intl.message(
+      'Tax included',
+      name: 'everydayTaxInclusiveMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pre-tax price`
+  String get everydayPreTaxAmount {
+    return Intl.message(
+      'Pre-tax price',
+      name: 'everydayPreTaxAmount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Extra monthly payment`
+  String get everydayExtraMonthlyPayment {
+    return Intl.message(
+      'Extra monthly payment',
+      name: 'everydayExtraMonthlyPayment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payoff time`
+  String get everydayPayoffTime {
+    return Intl.message(
+      'Payoff time',
+      name: 'everydayPayoffTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Interest saved`
+  String get everydayInterestSaved {
+    return Intl.message(
+      'Interest saved',
+      name: 'everydayInterestSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{years} yr {months} mo`
+  String everydayYearsMonths(int years, int months) {
+    return Intl.message(
+      '$years yr $months mo',
+      name: 'everydayYearsMonths',
+      desc: '',
+      args: [years, months],
+    );
+  }
+
+  /// `Saves {time}`
+  String everydayTimeSaved(String time) {
+    return Intl.message(
+      'Saves $time',
+      name: 'everydayTimeSaved',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Trip distance`
+  String get everydayTripDistance {
+    return Intl.message(
+      'Trip distance',
+      name: 'everydayTripDistance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fuel efficiency`
+  String get everydayFuelEfficiency {
+    return Intl.message(
+      'Fuel efficiency',
+      name: 'everydayFuelEfficiency',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fuel price`
+  String get everydayFuelPrice {
+    return Intl.message(
+      'Fuel price',
+      name: 'everydayFuelPrice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Passengers`
+  String get everydayPassengers {
+    return Intl.message(
+      'Passengers',
+      name: 'everydayPassengers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fuel needed`
+  String get everydayFuelNeeded {
+    return Intl.message(
+      'Fuel needed',
+      name: 'everydayFuelNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total trip cost`
+  String get everydayTripTotalCost {
+    return Intl.message(
+      'Total trip cost',
+      name: 'everydayTripTotalCost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cost per person`
+  String get everydayCostPerPerson {
+    return Intl.message(
+      'Cost per person',
+      name: 'everydayCostPerPerson',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Numbers (comma, space, or line separated)`
+  String get statsInputLabel {
+    return Intl.message(
+      'Numbers (comma, space, or line separated)',
+      name: 'statsInputLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `e.g. 12.5, 18, 24.75, 30`
+  String get statsInputHint {
+    return Intl.message(
+      'e.g. 12.5, 18, 24.75, 30',
+      name: 'statsInputHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add display ({value})`
+  String statsAppendDisplay(String value) {
+    return Intl.message(
+      'Add display ($value)',
+      name: 'statsAppendDisplay',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `Sample`
+  String get statsSampleValues {
+    return Intl.message(
+      'Sample',
+      name: 'statsSampleValues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Count`
+  String get statsCount {
+    return Intl.message('Count', name: 'statsCount', desc: '', args: []);
+  }
+
+  /// `Sum`
+  String get statsSum {
+    return Intl.message('Sum', name: 'statsSum', desc: '', args: []);
+  }
+
+  /// `Average (mean)`
+  String get statsMean {
+    return Intl.message(
+      'Average (mean)',
+      name: 'statsMean',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Median`
+  String get statsMedian {
+    return Intl.message('Median', name: 'statsMedian', desc: '', args: []);
+  }
+
+  /// `Min / Max`
+  String get statsMinMax {
+    return Intl.message('Min / Max', name: 'statsMinMax', desc: '', args: []);
+  }
+
+  /// `Std dev (σ)`
+  String get statsStdDev {
+    return Intl.message('Std dev (σ)', name: 'statsStdDev', desc: '', args: []);
+  }
+
+  /// `Enter or paste numbers above to see instant statistics.`
+  String get statsEmptyHint {
+    return Intl.message(
+      'Enter or paste numbers above to see instant statistics.',
+      name: 'statsEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Energy`
+  String get converterEnergy {
+    return Intl.message('Energy', name: 'converterEnergy', desc: '', args: []);
+  }
+
+  /// `Pressure`
+  String get converterPressure {
+    return Intl.message(
+      'Pressure',
+      name: 'converterPressure',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Joules`
+  String get converterJoule {
+    return Intl.message('Joules', name: 'converterJoule', desc: '', args: []);
+  }
+
+  /// `Kilojoules`
+  String get converterKilojoule {
+    return Intl.message(
+      'Kilojoules',
+      name: 'converterKilojoule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Calories`
+  String get converterCalorie {
+    return Intl.message(
+      'Calories',
+      name: 'converterCalorie',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Kilocalories`
+  String get converterKilocalorie {
+    return Intl.message(
+      'Kilocalories',
+      name: 'converterKilocalorie',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Watt-hours`
+  String get converterWattHour {
+    return Intl.message(
+      'Watt-hours',
+      name: 'converterWattHour',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Kilowatt-hours`
+  String get converterKilowattHour {
+    return Intl.message(
+      'Kilowatt-hours',
+      name: 'converterKilowattHour',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BTU`
+  String get converterBtu {
+    return Intl.message('BTU', name: 'converterBtu', desc: '', args: []);
+  }
+
+  /// `Bar`
+  String get converterBar {
+    return Intl.message('Bar', name: 'converterBar', desc: '', args: []);
+  }
+
+  /// `PSI`
+  String get converterPsi {
+    return Intl.message('PSI', name: 'converterPsi', desc: '', args: []);
+  }
+
+  /// `Kilopascals`
+  String get converterKilopascal {
+    return Intl.message(
+      'Kilopascals',
+      name: 'converterKilopascal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Atmospheres`
+  String get converterAtmosphere {
+    return Intl.message(
+      'Atmospheres',
+      name: 'converterAtmosphere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Millimetres of mercury`
+  String get converterMmHg {
+    return Intl.message(
+      'Millimetres of mercury',
+      name: 'converterMmHg',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin currency pair`
+  String get currencyPinPair {
+    return Intl.message(
+      'Pin currency pair',
+      name: 'currencyPinPair',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unpin currency pair`
+  String get currencyUnpinPair {
+    return Intl.message(
+      'Unpin currency pair',
+      name: 'currencyUnpinPair',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other currencies`
+  String get currencyPopularConversions {
+    return Intl.message(
+      'Other currencies',
+      name: 'currencyPopularConversions',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

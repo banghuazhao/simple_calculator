@@ -5,6 +5,7 @@ import 'package:simple_calculator/premium/expression_engine.dart';
 import 'package:simple_calculator/premium/formula_storage.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/unit_converter_page.dart';
+import 'package:simple_calculator/util/currency_converter.dart';
 import 'package:simple_calculator/util/history_storage.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
@@ -36,6 +37,34 @@ class BackupManager {
       }
     } catch (_) {}
 
+    List<List<String>>? pinnedCurrencyPairs;
+    try {
+      final rawCurrencyPinned = StorageManager.sharedPreferences?.getString(
+        CurrencyConverterStore.pinnedPairsKey,
+      );
+      if (rawCurrencyPinned != null) {
+        final decoded = jsonDecode(rawCurrencyPinned);
+        if (decoded is List) {
+          final parsed = <List<String>>[];
+          for (final item in decoded) {
+            if (item is List && item.length == 2) {
+              final f = item[0];
+              final t = item[1];
+              if (f is String &&
+                  t is String &&
+                  f != t &&
+                  CurrencyConverterStore.defaultRatesPerUsd.containsKey(f) &&
+                  CurrencyConverterStore.defaultRatesPerUsd.containsKey(t) &&
+                  !parsed.any((p) => p[0] == f && p[1] == t)) {
+                parsed.add([f, t]);
+              }
+            }
+          }
+          pinnedCurrencyPairs = parsed;
+        }
+      }
+    } catch (_) {}
+
     final payload = <String, Object?>{
       'app': appIdentifier,
       'version': currentVersion,
@@ -61,6 +90,7 @@ class BackupManager {
         'repeatEqualsEnabled': settings.repeatEqualsEnabled,
       },
       'pinnedUnitPairs': ?pinnedPairs,
+      'pinnedCurrencyPairs': ?pinnedCurrencyPairs,
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -169,6 +199,29 @@ class BackupManager {
       parsedPairs = list;
     }
 
+    List<List<String>>? parsedCurrencyPairs;
+    if (decoded.containsKey('pinnedCurrencyPairs')) {
+      final rawCurrencyPairs = decoded['pinnedCurrencyPairs'];
+      if (rawCurrencyPairs is! List) return false;
+      final list = <List<String>>[];
+      for (final item in rawCurrencyPairs) {
+        if (item is! List || item.length != 2) return false;
+        final f = item[0];
+        final t = item[1];
+        if (f is! String ||
+            t is! String ||
+            f == t ||
+            !CurrencyConverterStore.defaultRatesPerUsd.containsKey(f) ||
+            !CurrencyConverterStore.defaultRatesPerUsd.containsKey(t)) {
+          return false;
+        }
+        if (!list.any((p) => p[0] == f && p[1] == t)) {
+          list.add([f, t]);
+        }
+      }
+      parsedCurrencyPairs = list;
+    }
+
     try {
       if (parsedHistory != null) {
         await HistoryStorage.instance.save(parsedHistory);
@@ -190,6 +243,16 @@ class BackupManager {
             UnitConverterPage.pinnedPairsKey,
             jsonEncode(parsedPairs.map((p) => p.toJson()).toList()),
           );
+        }
+      }
+      if (parsedCurrencyPairs != null) {
+        final prefs = StorageManager.sharedPreferences;
+        if (prefs != null) {
+          await prefs.setString(
+            CurrencyConverterStore.pinnedPairsKey,
+            jsonEncode(parsedCurrencyPairs),
+          );
+          CurrencyConverterStore.instance.load();
         }
       }
       return true;

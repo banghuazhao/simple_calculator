@@ -27,6 +27,15 @@ class CurrencyConverterStore extends ChangeNotifier {
   static const _customRatesKey = 'currency_custom_rates_v1';
   static const _fromKey = 'currency_last_from_v1';
   static const _toKey = 'currency_last_to_v1';
+  static const pinnedPairsKey = 'currency_pinned_pairs_v1';
+  static const int _maxPinnedPairs = 10;
+
+  static const List<(String, String)> defaultPinnedPairs = [
+    ('USD', 'EUR'),
+    ('USD', 'GBP'),
+    ('USD', 'JPY'),
+    ('AUD', 'NZD'),
+  ];
 
   static const List<CurrencyInfo> currencies = [
     CurrencyInfo(code: 'USD', symbol: r'$', name: 'US Dollar'),
@@ -77,6 +86,7 @@ class CurrencyConverterStore extends ChangeNotifier {
 
   final Map<String, double> _rates = Map<String, double>.of(defaultRatesPerUsd);
   final Map<String, double> _customRates = {};
+  List<(String, String)> _pinnedPairs = List.of(defaultPinnedPairs);
   String? _updatedAtIso;
   String _lastFrom = 'USD';
   String _lastTo = 'EUR';
@@ -85,6 +95,10 @@ class CurrencyConverterStore extends ChangeNotifier {
   String? get updatedAtIso => _updatedAtIso;
   String get lastFrom => _lastFrom;
   String get lastTo => _lastTo;
+  List<(String, String)> get pinnedPairs => List.unmodifiable(_pinnedPairs);
+
+  bool isPairPinned(String from, String to) =>
+      _pinnedPairs.contains((from, to));
 
   static CurrencyInfo infoFor(String code) => currencies.firstWhere(
     (c) => c.code == code,
@@ -102,6 +116,7 @@ class CurrencyConverterStore extends ChangeNotifier {
       ..clear()
       ..addAll(defaultRatesPerUsd);
     _customRates.clear();
+    _pinnedPairs = List.of(defaultPinnedPairs);
     _updatedAtIso = null;
     _lastFrom = 'USD';
     _lastTo = 'EUR';
@@ -109,6 +124,30 @@ class CurrencyConverterStore extends ChangeNotifier {
     try {
       final prefs = StorageManager.sharedPreferences;
       if (prefs == null) return;
+
+      final rawPinned = prefs.getString(pinnedPairsKey);
+      if (rawPinned != null) {
+        final decoded = jsonDecode(rawPinned);
+        if (decoded is List) {
+          final parsed = <(String, String)>[];
+          for (final item in decoded) {
+            if (item is List && item.length == 2) {
+              final f = item[0];
+              final t = item[1];
+              if (f is String &&
+                  t is String &&
+                  f != t &&
+                  defaultRatesPerUsd.containsKey(f) &&
+                  defaultRatesPerUsd.containsKey(t) &&
+                  !parsed.contains((f, t))) {
+                parsed.add((f, t));
+              }
+            }
+            if (parsed.length == _maxPinnedPairs) break;
+          }
+          _pinnedPairs = parsed;
+        }
+      }
 
       final rawRates = prefs.getString(_ratesKey);
       if (rawRates != null) {
@@ -216,6 +255,37 @@ class CurrencyConverterStore extends ChangeNotifier {
       if (prefs == null) return;
       unawaited(prefs.setString(_customRatesKey, jsonEncode(_customRates)));
     } catch (_) {}
+  }
+
+  void togglePinPair(String from, String to) {
+    if (from == to ||
+        !defaultRatesPerUsd.containsKey(from) ||
+        !defaultRatesPerUsd.containsKey(to)) {
+      return;
+    }
+    final pair = (from, to);
+    if (_pinnedPairs.contains(pair)) {
+      _pinnedPairs.remove(pair);
+    } else {
+      if (_pinnedPairs.length >= _maxPinnedPairs) {
+        _pinnedPairs.removeLast();
+      }
+      _pinnedPairs.insert(0, pair);
+    }
+    try {
+      final prefs = StorageManager.sharedPreferences;
+      if (prefs != null) {
+        unawaited(
+          prefs.setString(
+            pinnedPairsKey,
+            jsonEncode([
+              for (final p in _pinnedPairs) [p.$1, p.$2],
+            ]),
+          ),
+        );
+      }
+    } catch (_) {}
+    notifyListeners();
   }
 
   /// Fetches live reference rates (base USD) from Frankfurter (ECB data),

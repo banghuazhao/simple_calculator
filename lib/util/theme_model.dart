@@ -229,15 +229,45 @@ class ThemeModel with ChangeNotifier {
           secondaryContainer: ink,
           onSecondaryContainer: backgroundColor,
           surface: surface,
+          surfaceContainerLowest: surface,
+          surfaceContainerLow: surface,
+          surfaceContainer: surface,
+          surfaceContainerHigh: surface,
+          surfaceContainerHighest: surface,
           onSurface: onSurface,
           onSurfaceVariant: onSurface,
           outline: panelBorderColor,
         );
+    final chipLabelColor = WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) return backgroundColor;
+      if (states.contains(WidgetState.disabled)) {
+        return onSurface.withValues(alpha: 0.38);
+      }
+      return onSurface;
+    });
     return base.copyWith(
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: backgroundColor,
       dividerColor: dividerColor,
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: ink,
+        disabledColor: surface.withValues(alpha: 0.5),
+        surfaceTintColor: Colors.transparent,
+        checkmarkColor: backgroundColor,
+        iconTheme: IconThemeData(color: onSurface, size: 16),
+        labelStyle: TextStyle(
+          color: chipLabelColor,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: backgroundColor,
+          fontWeight: FontWeight.w600,
+        ),
+        side: BorderSide(color: panelBorderColor),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: backgroundColor,
         surfaceTintColor: Colors.transparent,

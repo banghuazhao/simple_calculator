@@ -385,7 +385,16 @@ class _ScientificPageState extends State<ScientificPage> {
 
   Widget _editor(S strings, ThemeModel model, bool useTouchKeyboard) {
     final ink = model.readableTextColor;
-    final border = OutlineInputBorder(borderSide: BorderSide(color: ink));
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: model.highContrastEnabled ? ink : model.panelBorderColor,
+      ),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: ink, width: 2),
+    );
     final error = _errorText(strings);
     final result = _result;
     final displayedResult = result == null ? null : _formatResult(result);
@@ -430,8 +439,11 @@ class _ScientificPageState extends State<ScientificPage> {
             errorMaxLines: 4,
             border: border,
             enabledBorder: border,
+            focusedBorder: focusedBorder,
             errorBorder: border,
-            focusedErrorBorder: border,
+            focusedErrorBorder: focusedBorder,
+            filled: !model.highContrastEnabled,
+            fillColor: model.panelColor,
             suffixIcon: IconButton(
               tooltip: strings.clearInput,
               color: ink,

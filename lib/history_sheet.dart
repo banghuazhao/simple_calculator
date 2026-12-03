@@ -407,15 +407,29 @@ class _HistorySheetState extends State<HistorySheet> {
           _searchable(entry.name ?? '').contains(query);
     }).toList();
     final visibleSum = _sumResults(filtered);
+    final visibleAvg = visibleSum == null || filtered.isEmpty
+        ? null
+        : visibleSum / filtered.length;
     final formattedSum = visibleSum == null
         ? null
         : InputSettings.instance.formatDisplayNumber(
             Processor.formatResult(visibleSum),
           );
+    final formattedAvg = visibleAvg == null || !visibleAvg.isFinite
+        ? null
+        : InputSettings.instance.formatDisplayNumber(
+            Processor.formatResult(visibleAvg),
+          );
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final textColor = model.textColor1;
     final filterActive = query.isNotEmpty || _pinnedOnly;
+    final searchBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: model.highContrastEnabled ? textColor : model.panelBorderColor,
+      ),
+    );
 
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
@@ -545,6 +559,12 @@ class _HistorySheetState extends State<HistorySheet> {
                   decoration: InputDecoration(
                     labelText: strings.searchHistory,
                     labelStyle: TextStyle(color: textColor),
+                    filled: !model.highContrastEnabled,
+                    fillColor: model.panelColor,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     prefixIcon: Icon(Icons.search, color: textColor),
                     suffixIcon: _query.isEmpty
                         ? null
@@ -556,7 +576,11 @@ class _HistorySheetState extends State<HistorySheet> {
                             },
                             icon: Icon(Icons.close, color: textColor),
                           ),
-                    border: const OutlineInputBorder(),
+                    border: searchBorder,
+                    enabledBorder: searchBorder,
+                    focusedBorder: searchBorder.copyWith(
+                      borderSide: BorderSide(color: textColor, width: 2),
+                    ),
                   ),
                 ),
                 if (hasPinned || _pinnedOnly) ...[
@@ -589,13 +613,74 @@ class _HistorySheetState extends State<HistorySheet> {
             hasScrollBody: false,
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  !filterActive
-                      ? strings.noCalculationsYet
-                      : strings.noHistoryMatches,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: model.mutedTextColor, fontSize: 16),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (MediaQuery.textScalerOf(context).scale(14) <= 28) ...[
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: model.panelColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: model.panelBorderColor),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Icon(
+                            !filterActive
+                                ? Icons.history_rounded
+                                : Icons.search_off_rounded,
+                            size: 28,
+                            color: model.mutedTextColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Text(
+                      !filterActive
+                          ? strings.noCalculationsYet
+                          : strings.noHistoryMatches,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (!filterActive &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 28) ...[
+                      const SizedBox(height: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 280),
+                        child: Text(
+                          strings.historyEmptyHint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: model.mutedTextColor,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ] else if (filterActive) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: textColor,
+                          side: BorderSide(color: model.panelBorderColor),
+                        ),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() {
+                            _query = '';
+                            _pinnedOnly = false;
+                          });
+                        },
+                        icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                        label: Text(strings.clearSearch),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -644,42 +729,96 @@ class _HistorySheetState extends State<HistorySheet> {
                   decoration: BoxDecoration(
                     color: model.panelColor,
                     border: Border.all(color: model.panelBorderColor),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 6,
                     ),
-                    child: Row(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 2,
                       children: [
-                        Expanded(
-                          child: Text(
-                            strings.historyVisibleSum(
-                              filtered.length,
-                              formattedSum,
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              strings.historyVisibleSum(
+                                filtered.length,
+                                formattedSum,
+                              ),
+                              style: TextStyle(
+                                color: model.panelTextColor,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            style: TextStyle(
-                              color: model.panelTextColor,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            if (formattedAvg != null)
+                              Text(
+                                strings.historyAverage(formattedAvg),
+                                key: const ValueKey('history-visible-avg'),
+                                style: TextStyle(
+                                  color: model.panelTextColor.withValues(
+                                    alpha: model.highContrastEnabled
+                                        ? 1.0
+                                        : 0.78,
+                                  ),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
                         ),
-                        TextButton(
-                          onPressed: () {
-                            Processor.useResult(visibleSum);
-                            if (!widget.embedded) Navigator.pop(context);
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: model.panelTextColor,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: Text(strings.historyUseSum),
+                        Wrap(
+                          spacing: 2,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (visibleAvg != null && visibleAvg.isFinite)
+                              TextButton(
+                                key: const ValueKey('history-use-avg'),
+                                onPressed: () {
+                                  Processor.useResult(visibleAvg);
+                                  if (!widget.embedded) Navigator.pop(context);
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: model.panelTextColor,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: Text(strings.historyUseAverage),
+                              ),
+                            TextButton(
+                              onPressed: () {
+                                Processor.useResult(visibleSum);
+                                if (!widget.embedded) Navigator.pop(context);
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: model.panelTextColor,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: Text(strings.historyUseSum),
+                            ),
+                          ],
                         ),
                       ],
                     ),

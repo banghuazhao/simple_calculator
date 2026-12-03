@@ -558,5 +558,110 @@
         "type": "String"
       }
     }
+  },
+  "memoryStore": "Store in memory",
+  "historyAverage": "Avg: {average}",
+  "historyUseAverage": "Use avg",
+  "historyEmptyHint": "Completed calculations appear here so you can search, pin, or reuse them.",
+  "themeFilterAll": "All",
+  "themeFilterLight": "Light",
+  "themeFilterDark": "Dark",
+  "themeActiveLabel": "Active: {name}",
+  "everydayCurrentCalculatorValue": "Current calculator value",
+  "everydayCategoryShopping": "Shopping & dining",
+  "everydayCategoryFinance": "Finance & business",
+  "everydayCategoryConverters": "Conversion, travel & data",
+  "everydayTipSplitterSubtitle": "Split bills, add tips, and round up per person",
+  "everydayUnitPriceSubtitle": "Compare price per kg, L, or item across packs",
+  "everydayDiscountTaxSubtitle": "Stacked discounts plus sales tax or inclusive GST/VAT",
+  "everydayPercentToolsSubtitle": "Percentage change, markup, and profit margin",
+  "everydayLoanCompoundSubtitle": "Monthly payments, extra payoff savings, and compound growth",
+  "currencyConverterSubtitle": "Convert 20 currencies offline or refresh live rates",
+  "unitConverterSubtitle": "Length, mass, volume, temp, area, speed, data, time, energy & pressure",
+  "everydayDateCalculatorSubtitle": "Days and weekdays between dates or add/subtract days",
+  "everydayFuelTrip": "Fuel and trip cost",
+  "everydayFuelTripSubtitle": "Estimate fuel needed, trip cost, and cost per passenger",
+  "everydayQuickStats": "Quick stats and average",
+  "everydayQuickStatsSubtitle": "Sum, mean, median, min/max, and standard deviation",
+  "everydayTaxAddMode": "Add tax",
+  "everydayTaxInclusiveMode": "Tax included",
+  "everydayPreTaxAmount": "Pre-tax price",
+  "everydayExtraMonthlyPayment": "Extra monthly payment",
+  "everydayPayoffTime": "Payoff time",
+  "everydayInterestSaved": "Interest saved",
+  "everydayYearsMonths": "{years} yr {months} mo",
+  "everydayTimeSaved": "Saves {time}",
+  "everydayTripDistance": "Trip distance",
+  "everydayFuelEfficiency": "Fuel efficiency",
+  "everydayFuelPrice": "Fuel price",
+  "everydayPassengers": "Passengers",
+  "everydayFuelNeeded": "Fuel needed",
+  "everydayTripTotalCost": "Total trip cost",
+  "everydayCostPerPerson": "Cost per person",
+  "statsInputLabel": "Numbers (comma, space, or line separated)",
+  "statsInputHint": "e.g. 12.5, 18, 24.75, 30",
+  "statsAppendDisplay": "Add display ({value})",
+  "statsSampleValues": "Sample",
+  "statsCount": "Count",
+  "statsSum": "Sum",
+  "statsMean": "Average (mean)",
+  "statsMedian": "Median",
+  "statsMinMax": "Min / Max",
+  "statsStdDev": "Std dev (σ)",
+  "statsEmptyHint": "Enter or paste numbers above to see instant statistics.",
+  "converterEnergy": "Energy",
+  "converterPressure": "Pressure",
+  "converterJoule": "Joules",
+  "converterKilojoule": "Kilojoules",
+  "converterCalorie": "Calories",
+  "converterKilocalorie": "Kilocalories",
+  "converterWattHour": "Watt-hours",
+  "converterKilowattHour": "Kilowatt-hours",
+  "converterBtu": "BTU",
+  "converterBar": "Bar",
+  "converterPsi": "PSI",
+  "converterKilopascal": "Kilopascals",
+  "converterAtmosphere": "Atmospheres",
+  "converterMmHg": "Millimetres of mercury",
+  "currencyPinPair": "Pin currency pair",
+  "currencyUnpinPair": "Unpin currency pair",
+  "currencyPopularConversions": "Other currencies",
+  "@historyAverage": {
+    "placeholders": {
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "@themeActiveLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@everydayYearsMonths": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "@everydayTimeSaved": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@statsAppendDisplay": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

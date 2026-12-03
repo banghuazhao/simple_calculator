@@ -8,16 +8,16 @@ A clean, themeable, offline-first calculator app built with Flutter — availabl
 
 ## Features
 
-- **18 named themes + Custom theme builder** — switch palettes, sync automatically with system light/dark mode, or build a custom palette with live WCAG contrast checks (Premium)
+- **18 named themes + Custom theme builder** — browse All / Light / Dark palettes, sync automatically with system light/dark mode, or build a custom palette with live WCAG contrast checks (Premium)
 - **High contrast** — a saved accessibility option improves number and control contrast while preserving your selected colour theme
 - **9 in-app languages** — English, Simplified Chinese, Traditional Chinese, Spanish, German, French, Japanese, Korean, and Portuguese
-- **Rock-steady fixed-height display** — live calculation preview (`= …`) and expression rows use reserved slots so the display never jumps while typing
+- **Rock-steady fixed-height display** — live calculation preview (`= …`) and pill-styled editable operand chips use reserved slots so the display never jumps while typing
 - **Smart `C` / `AC`, Undo & Redo** — clear only the current entry (`C`) or all clear (`AC` / long-press `C`), with toolbar Undo/Redo buttons and shake-to-undo on mobile
-- **Memory & repeat equals** — optional `MC`, `MR`, `M+`, `M−` memory bar, repeat `=` toggle, key click sounds, and thousands / comma-decimal number formatting
-- **Calculation history** — retain up to 100 calculations across restarts, search and edit past calculations, pin & name entries, sum visible entries, reuse results, swipe to delete (with undo), or copy as plain text / TSV
-- **Copy, paste & operand correction** — tap the display to copy the number, copy full equations, paste formatted or scientific numbers, and tap either operand above the display to edit it without shifting the calculator layout
-- **Everyday tools** — tip & bill splitter (with per-person round-up), multi-item unit price comparator, discount & sales tax calculator, percentage change & profit margin, date difference & offset calculator, loan & compound interest calculator, and offline currency converter (with optional live ECB rate refresh & custom rate override)
-- **Offline unit converter** — convert across 8 categories (length, mass, volume, temperature, area, speed, data, time) with per-category remembered pairs, quick pinned presets, all-units breakdown, and one-tap reuse in the calculator
+- **Formatting & repeat equals** — repeat `=` toggle, key click sounds, haptic feedback, and thousands / comma-decimal number formatting
+- **Calculation history** — retain up to 100 calculations across restarts, search and edit past calculations, pin & name entries, view live Sum & Average of visible entries (with one-tap reuse), swipe to delete (with undo), or copy as plain text / TSV
+- **Copy, paste & operand correction** — compact vertical copy/paste controls on the display edge (plus tap-to-copy readout), copy full equations, paste formatted or scientific numbers, and tap either operand pill above the display to edit it without shifting the calculator layout
+- **Everyday tools** — categorized hub featuring tip & bill splitter (with per-person round-up), multi-item unit price comparator, discount & sales tax calculator (with both Add Tax and Inclusive GST/VAT reverse modes), percentage change & profit margin, loan & compound interest calculator (with extra monthly payment payoff time & interest savings), fuel & trip cost calculator (`L/100 km`, `km/L`, `MPG` + passenger split), quick statistics & average calculator (count, sum, mean, median, min/max, `σ`), date difference & offset calculator, and offline currency converter (with pinned pairs, multi-currency breakdown, live ECB rate refresh & custom rate override)
+- **Offline unit converter** — convert across 10 categories (length, mass, volume, temperature, area, speed, data, time, energy, pressure) with per-category remembered pairs, quick pinned presets, all-units breakdown, and one-tap reuse in the calculator
 - **SwiftSum Premium** — scientific calculator (with fixed-height live preview, fraction mode, engineering notation, Ans, history, and function graphing with roots, intersections & value tables), programmer base converter (`DEC`/`HEX`/`OCT`/`BIN` + bitwise ops), reusable formulas with scenario comparisons, custom theme builder, and ad-free experience
 - **Backup & restore (JSON)** — export and restore your history, saved formulas, themes, input settings, and pinned unit pairs across devices
 - **Platform polish** — macOS always-on-top window pin & remembered window size, iOS & Android Home Screen Quick Actions, tablet/desktop history sidebar, full keyboard shortcuts, and localized screen-reader support

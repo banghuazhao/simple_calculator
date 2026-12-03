@@ -8,6 +8,7 @@ import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/unit_converter_page.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/measurement_units.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
@@ -17,68 +18,240 @@ class EverydayToolsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = S.of(context);
+    final model = context.watch<ThemeModel>();
+    final showSubtitle = MediaQuery.textScalerOf(context).scale(14) <= 22;
+    final displayValue = Processor.currentNumericValue;
+    final hasDisplayValue =
+        displayValue != null && displayValue != 0 && displayValue.isFinite;
+    final formattedDisplay = hasDisplayValue
+        ? InputSettings.instance.formatDisplayNumber(
+            Processor.formatResult(displayValue),
+          )
+        : null;
 
-    Widget tool(String label, IconData icon, Widget destination) => _ToolPanel(
-      child: ListTile(
-        title: Text(label),
-        leading: Icon(icon),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(
-          context,
-        ).push<void>(MaterialPageRoute(builder: (_) => destination)),
+    Widget sectionHeading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: model.readableTextColor,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+          ),
+        ),
       ),
+    );
+
+    Widget tool(
+      String label,
+      String subtitle,
+      IconData icon,
+      Widget destination,
+    ) {
+      final badgeBg = model.highContrastEnabled
+          ? model.buttonColor3
+          : Color.alphaBlend(
+              model.buttonColor2.withValues(alpha: 0.18),
+              model.panelColor,
+            );
+      final badgeFg = ThemeModel.readableOn(badgeBg, model.panelTextColor);
+      return _ToolPanel(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 2,
+          ),
+          leading: DecoratedBox(
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(12),
+              border: model.highContrastEnabled
+                  ? Border.all(color: model.panelBorderColor)
+                  : null,
+            ),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(icon, size: 20, color: badgeFg),
+            ),
+          ),
+          title: Text(
+            label,
+            style: TextStyle(
+              color: model.panelTextColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: showSubtitle
+              ? Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: model.highContrastEnabled
+                        ? model.panelTextColor
+                        : model.panelTextColor.withValues(alpha: 0.72),
+                    fontSize: 12.5,
+                  ),
+                )
+              : null,
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: model.panelTextColor,
+          ),
+          onTap: () => Navigator.of(
+            context,
+          ).push<void>(MaterialPageRoute(builder: (_) => destination)),
+        ),
+      );
+    }
+
+    Widget gridOrStack(List<Widget> items) => LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 580 && showSubtitle) {
+          final rows = <Widget>[];
+          for (var i = 0; i < items.length; i += 2) {
+            if (i > 0) rows.add(const SizedBox(height: 8));
+            rows.add(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: items[i]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: i + 1 < items.length
+                        ? items[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            );
+          }
+          return Column(children: rows);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              items[i],
+            ],
+          ],
+        );
+      },
     );
 
     return _ToolPage(
       title: strings.everydayTools,
+      actions: [
+        if (formattedDisplay != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Tooltip(
+              message:
+                  '${strings.everydayCurrentCalculatorValue}: $formattedDisplay',
+              child: ActionChip(
+                key: const ValueKey('everyday-calculator-value-chip'),
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  Icons.calculate_outlined,
+                  size: 16,
+                  color: model.panelTextColor,
+                ),
+                label: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(
+                    formattedDisplay,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                onPressed: () => ClipboardHelper.copyNumber(
+                  context,
+                  Processor.formatResult(displayValue!),
+                ),
+              ),
+            ),
+          ),
+      ],
       children: [
-        tool(
-          strings.everydayTipSplitter,
-          Icons.receipt_long_outlined,
-          const _BillSplitterPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.everydayUnitPrice,
-          Icons.price_check,
-          const _UnitPricePage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.unitConverter,
-          Icons.swap_horiz,
-          const UnitConverterPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.everydayDiscountTax,
-          Icons.local_offer_outlined,
-          const _DiscountTaxPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.everydayPercentTools,
-          Icons.trending_up,
-          const _PercentToolsPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.everydayDateCalculator,
-          Icons.calendar_today_outlined,
-          const _DateCalculatorPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.everydayLoanCompound,
-          Icons.account_balance_outlined,
-          const _LoanCompoundPage(),
-        ),
-        const SizedBox(height: 8),
-        tool(
-          strings.currencyConverter,
-          Icons.currency_exchange,
-          const CurrencyConverterPage(),
-        ),
+        sectionHeading(strings.everydayCategoryShopping),
+        gridOrStack([
+          tool(
+            strings.everydayTipSplitter,
+            strings.everydayTipSplitterSubtitle,
+            Icons.receipt_long_outlined,
+            const _BillSplitterPage(),
+          ),
+          tool(
+            strings.everydayUnitPrice,
+            strings.everydayUnitPriceSubtitle,
+            Icons.price_check,
+            const _UnitPricePage(),
+          ),
+          tool(
+            strings.unitConverter,
+            strings.unitConverterSubtitle,
+            Icons.swap_horiz,
+            const UnitConverterPage(),
+          ),
+          tool(
+            strings.everydayDiscountTax,
+            strings.everydayDiscountTaxSubtitle,
+            Icons.local_offer_outlined,
+            const _DiscountTaxPage(),
+          ),
+        ]),
+        const SizedBox(height: 18),
+        sectionHeading(strings.everydayCategoryFinance),
+        gridOrStack([
+          tool(
+            strings.everydayPercentTools,
+            strings.everydayPercentToolsSubtitle,
+            Icons.trending_up,
+            const _PercentToolsPage(),
+          ),
+          tool(
+            strings.everydayLoanCompound,
+            strings.everydayLoanCompoundSubtitle,
+            Icons.account_balance_outlined,
+            const _LoanCompoundPage(),
+          ),
+          tool(
+            strings.currencyConverter,
+            strings.currencyConverterSubtitle,
+            Icons.currency_exchange,
+            const CurrencyConverterPage(),
+          ),
+        ]),
+        const SizedBox(height: 18),
+        sectionHeading(strings.everydayCategoryConverters),
+        gridOrStack([
+          tool(
+            strings.everydayFuelTrip,
+            strings.everydayFuelTripSubtitle,
+            Icons.local_gas_station_outlined,
+            const _FuelTripPage(),
+          ),
+          tool(
+            strings.everydayDateCalculator,
+            strings.everydayDateCalculatorSubtitle,
+            Icons.calendar_today_outlined,
+            const _DateCalculatorPage(),
+          ),
+          tool(
+            strings.everydayQuickStats,
+            strings.everydayQuickStatsSubtitle,
+            Icons.analytics_outlined,
+            const _QuickStatsPage(),
+          ),
+        ]),
       ],
     );
   }
@@ -780,11 +953,13 @@ class _DiscountTaxPage extends StatefulWidget {
 
 class _DiscountTaxPageState extends State<_DiscountTaxPage> {
   static const _discountPresets = [10, 20, 25, 30, 50];
+  static const _taxPresets = [5, 8, 10, 15, 20];
 
   final _price = TextEditingController();
   final _discount = TextEditingController(text: '20');
   final _extraDiscount = TextEditingController(text: '0');
   final _tax = TextEditingController(text: '0');
+  bool _taxInclusive = false;
 
   @override
   void dispose() {
@@ -838,6 +1013,7 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
             discountPercent: discVal,
             extraDiscountPercent: extraVal,
             taxPercent: taxVal,
+            taxInclusive: _taxInclusive,
           )
         : null;
     final displayValue = Processor.currentNumericValue;
@@ -845,6 +1021,25 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
     return _ToolPage(
       title: strings.everydayDiscountTax,
       children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            ChoiceChip(
+              key: const ValueKey('discount-tax-add-mode'),
+              label: Text(strings.everydayTaxAddMode),
+              selected: !_taxInclusive,
+              onSelected: (_) => setState(() => _taxInclusive = false),
+            ),
+            ChoiceChip(
+              key: const ValueKey('discount-tax-inclusive-mode'),
+              label: Text(strings.everydayTaxInclusiveMode),
+              selected: _taxInclusive,
+              onSelected: (_) => setState(() => _taxInclusive = true),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         _NumberField(
           controller: _price,
           label: strings.everydayOriginalPrice,
@@ -904,7 +1099,23 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
           onChanged: _update,
           last: true,
         ),
-        if (calc != null) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final preset in _taxPresets)
+              ChoiceChip(
+                label: Text('$preset%'),
+                selected: _tax.text.trim() == '$preset',
+                onSelected: (_) => _setField(_tax, '$preset'),
+              ),
+          ],
+        ),
+        if (calc != null &&
+            calc.finalPrice.isFinite &&
+            calc.preTaxPrice.isFinite &&
+            calc.taxAmount.isFinite) ...[
           const SizedBox(height: 16),
           _ToolPanel(
             child: Padding(
@@ -914,18 +1125,27 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _ResultAmount(
-                      label: strings.everydayYouSave,
-                      amount: calc.totalSavings.toStringAsFixed(2),
-                    ),
-                    if (calc.taxAmount > 0) ...[
+                    if (calc.totalSavings > 0 || !_taxInclusive) ...[
+                      _ResultAmount(
+                        label: strings.everydayYouSave,
+                        amount: calc.totalSavings.toStringAsFixed(2),
+                      ),
                       const SizedBox(height: 12),
+                    ],
+                    if (_taxInclusive) ...[
+                      _ResultAmount(
+                        label: strings.everydayPreTaxAmount,
+                        amount: calc.preTaxPrice.toStringAsFixed(2),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (calc.taxAmount > 0 || _taxInclusive) ...[
                       _ResultAmount(
                         label: strings.everydayTaxAmount,
                         amount: calc.taxAmount.toStringAsFixed(2),
                       ),
+                      const SizedBox(height: 12),
                     ],
-                    const SizedBox(height: 12),
                     _ResultAmount(
                       label: strings.everydayFinalPrice,
                       amount: calc.finalPrice.toStringAsFixed(2),
@@ -938,16 +1158,26 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
                         OutlinedButton.icon(
                           onPressed: () => ClipboardHelper.copy(
                             context,
-                            '${strings.everydayYouSave}: ${calc.totalSavings.toStringAsFixed(2)}\n'
-                            '${strings.everydayFinalPrice}: ${calc.finalPrice.toStringAsFixed(2)}',
+                            [
+                              if (calc.totalSavings > 0 || !_taxInclusive)
+                                '${strings.everydayYouSave}: ${calc.totalSavings.toStringAsFixed(2)}',
+                              if (_taxInclusive)
+                                '${strings.everydayPreTaxAmount}: ${calc.preTaxPrice.toStringAsFixed(2)}',
+                              if (calc.taxAmount > 0 || _taxInclusive)
+                                '${strings.everydayTaxAmount}: ${calc.taxAmount.toStringAsFixed(2)}',
+                              '${strings.everydayFinalPrice}: ${calc.finalPrice.toStringAsFixed(2)}',
+                            ].join('\n'),
                           ),
                           icon: const Icon(Icons.copy_outlined),
                           label: Text(strings.copySummary),
                         ),
                         FilledButton.icon(
                           onPressed: () {
+                            final target = _taxInclusive
+                                ? calc.preTaxPrice
+                                : calc.finalPrice;
                             Processor.useResult(
-                              double.parse(calc.finalPrice.toStringAsFixed(2)),
+                              double.parse(target.toStringAsFixed(2)),
                             );
                             Navigator.of(
                               context,
@@ -1311,6 +1541,7 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
   final _principal = TextEditingController(text: '250000');
   final _loanRate = TextEditingController(text: '6.5');
   final _loanYears = TextEditingController(text: '30');
+  final _extraLoan = TextEditingController(text: '0');
 
   // Compound inputs
   final _starting = TextEditingController(text: '10000');
@@ -1324,6 +1555,7 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
     _principal.dispose();
     _loanRate.dispose();
     _loanYears.dispose();
+    _extraLoan.dispose();
     _starting.dispose();
     _monthly.dispose();
     _compoundRate.dispose();
@@ -1351,6 +1583,9 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
     final principal = Processor.parseNumericInput(_principal.text);
     final loanRate = Processor.parseNumericInput(_loanRate.text);
     final loanYears = Processor.parseNumericInput(_loanYears.text);
+    final extraLoan = _extraLoan.text.trim().isEmpty
+        ? 0.0
+        : Processor.parseNumericInput(_extraLoan.text);
     final validLoan =
         principal != null &&
         principal > 0 &&
@@ -1359,12 +1594,15 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
         loanRate <= 1000 &&
         loanYears != null &&
         loanYears > 0 &&
-        loanYears <= 100;
+        loanYears <= 100 &&
+        extraLoan != null &&
+        extraLoan >= 0;
     final loan = validLoan
         ? LoanCalculation(
             principal: principal,
             annualRatePercent: loanRate,
             termYears: loanYears,
+            extraMonthlyPayment: extraLoan,
           )
         : null;
 
@@ -1464,6 +1702,16 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
                 ? strings.everydaySizeError
                 : null,
             onChanged: _update,
+          ),
+          const SizedBox(height: 12),
+          _NumberField(
+            key: const ValueKey('loan-extra-field'),
+            controller: _extraLoan,
+            label: strings.everydayExtraMonthlyPayment,
+            error: extraLoan == null || extraLoan < 0
+                ? strings.everydayNonnegativeError
+                : null,
+            onChanged: _update,
             last: true,
           ),
           if (loan != null && loan.monthlyPayment.isFinite) ...[
@@ -1490,6 +1738,23 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
                         label: strings.everydayTotalInterest,
                         amount: _formatMoney(loan.totalInterest),
                       ),
+                      if (loan.extraMonthlyPayment > 0 &&
+                          (loan.monthsSaved > 0 || loan.interestSaved > 0)) ...[
+                        const SizedBox(height: 12),
+                        Divider(height: 1, color: model.panelBorderColor),
+                        const SizedBox(height: 12),
+                        _ResultAmount(
+                          label: strings.everydayPayoffTime,
+                          amount:
+                              '${strings.everydayYearsMonths(loan.acceleratedMonths ~/ 12, loan.acceleratedMonths % 12)}'
+                              '${loan.monthsSaved > 0 ? ' · ${strings.everydayTimeSaved(strings.everydayYearsMonths(loan.monthsSaved ~/ 12, loan.monthsSaved % 12))}' : ''}',
+                        ),
+                        const SizedBox(height: 12),
+                        _ResultAmount(
+                          label: strings.everydayInterestSaved,
+                          amount: _formatMoney(loan.interestSaved),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
@@ -1498,9 +1763,17 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
                           OutlinedButton.icon(
                             onPressed: () => ClipboardHelper.copy(
                               context,
-                              '${strings.everydayMonthlyPayment}: ${_formatMoney(loan.monthlyPayment)}\n'
-                              '${strings.everydayTotalPayment}: ${_formatMoney(loan.totalPayment)}\n'
-                              '${strings.everydayTotalInterest}: ${_formatMoney(loan.totalInterest)}',
+                              [
+                                '${strings.everydayMonthlyPayment}: ${_formatMoney(loan.monthlyPayment)}',
+                                '${strings.everydayTotalPayment}: ${_formatMoney(loan.totalPayment)}',
+                                '${strings.everydayTotalInterest}: ${_formatMoney(loan.totalInterest)}',
+                                if (loan.extraMonthlyPayment > 0 &&
+                                    (loan.monthsSaved > 0 ||
+                                        loan.interestSaved > 0)) ...[
+                                  '${strings.everydayPayoffTime}: ${strings.everydayYearsMonths(loan.acceleratedMonths ~/ 12, loan.acceleratedMonths % 12)}',
+                                  '${strings.everydayInterestSaved}: ${_formatMoney(loan.interestSaved)}',
+                                ],
+                              ].join('\n'),
                             ),
                             icon: const Icon(Icons.copy_outlined, size: 18),
                             label: Text(strings.copySummary),
@@ -1651,6 +1924,488 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
   }
 }
 
+class _FuelTripPage extends StatefulWidget {
+  const _FuelTripPage();
+
+  @override
+  State<_FuelTripPage> createState() => _FuelTripPageState();
+}
+
+class _FuelTripPageState extends State<_FuelTripPage> {
+  FuelEfficiencyUnit _unit = FuelEfficiencyUnit.litersPer100Km;
+  final _distance = TextEditingController(text: '250');
+  final _efficiency = TextEditingController(text: '7.5');
+  final _fuelPrice = TextEditingController(text: '2.45');
+  final _passengers = TextEditingController(text: '1');
+
+  @override
+  void dispose() {
+    _distance.dispose();
+    _efficiency.dispose();
+    _fuelPrice.dispose();
+    _passengers.dispose();
+    super.dispose();
+  }
+
+  void _update(String _) => setState(() {});
+
+  void _stepPassengers(int delta) {
+    final current = int.tryParse(_passengers.text.trim()) ?? 1;
+    final next = current + delta;
+    if (next < 1) return;
+    setState(() {
+      final s = '$next';
+      _passengers.value = TextEditingValue(
+        text: s,
+        selection: TextSelection.collapsed(offset: s.length),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = S.of(context);
+    final model = context.watch<ThemeModel>();
+    final distance = Processor.parseNumericInput(_distance.text);
+    final efficiency = Processor.parseNumericInput(_efficiency.text);
+    final fuelPrice = Processor.parseNumericInput(_fuelPrice.text);
+    final passengers = int.tryParse(_passengers.text.trim());
+
+    final valid =
+        distance != null &&
+        distance > 0 &&
+        efficiency != null &&
+        efficiency > 0 &&
+        fuelPrice != null &&
+        fuelPrice >= 0 &&
+        passengers != null &&
+        passengers >= 1;
+    final calc = valid
+        ? FuelTripCalculation(
+            distance: distance,
+            efficiency: efficiency,
+            fuelPrice: fuelPrice,
+            unit: _unit,
+            passengers: passengers,
+          )
+        : null;
+    final displayValue = Processor.currentNumericValue;
+
+    return _ToolPage(
+      title: strings.everydayFuelTrip,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final unit in FuelEfficiencyUnit.values)
+              ChoiceChip(
+                key: ValueKey('fuel-unit-${unit.name}'),
+                label: Text(unit.label),
+                selected: _unit == unit,
+                onSelected: (_) => setState(() => _unit = unit),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _NumberField(
+          key: const ValueKey('fuel-distance-field'),
+          controller: _distance,
+          label: '${strings.everydayTripDistance} (${_unit.distanceSymbol})',
+          error: distance == null || distance <= 0
+              ? strings.everydaySizeError
+              : null,
+          onChanged: _update,
+        ),
+        if (displayValue != null && displayValue > 0) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ActionChip(
+              avatar: Icon(
+                Icons.calculate_outlined,
+                size: 16,
+                color: model.panelTextColor,
+              ),
+              label: Text(
+                strings.useCurrentDisplay(Processor.formatResult(displayValue)),
+              ),
+              onPressed: () => setState(() {
+                _distance.text = Processor.formatResult(displayValue);
+              }),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        _NumberField(
+          key: const ValueKey('fuel-efficiency-field'),
+          controller: _efficiency,
+          label: '${strings.everydayFuelEfficiency} (${_unit.label})',
+          error: efficiency == null || efficiency <= 0
+              ? strings.everydaySizeError
+              : null,
+          onChanged: _update,
+        ),
+        const SizedBox(height: 12),
+        _NumberField(
+          key: const ValueKey('fuel-price-field'),
+          controller: _fuelPrice,
+          label: '${strings.everydayFuelPrice} (/${_unit.fuelSymbol})',
+          error: fuelPrice == null || fuelPrice < 0
+              ? strings.everydayNonnegativeError
+              : null,
+          onChanged: _update,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _NumberField(
+                key: const ValueKey('fuel-passengers-field'),
+                controller: _passengers,
+                label: strings.everydayPassengers,
+                error: passengers == null || passengers < 1
+                    ? strings.everydayCountError
+                    : null,
+                onChanged: _update,
+                decimal: false,
+                last: true,
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: strings.decreasePeople,
+              color: model.readableTextColor,
+              onPressed: (passengers != null && passengers > 1)
+                  ? () => _stepPassengers(-1)
+                  : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            IconButton(
+              tooltip: strings.increasePeople,
+              color: model.readableTextColor,
+              onPressed: () => _stepPassengers(1),
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
+        if (calc != null &&
+            calc.fuelNeeded.isFinite &&
+            calc.totalCost.isFinite &&
+            calc.costPerPerson.isFinite) ...[
+          const SizedBox(height: 16),
+          _ToolPanel(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Semantics(
+                liveRegion: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ResultAmount(
+                      label: strings.everydayFuelNeeded,
+                      amount:
+                          '${Processor.formatResult(double.parse(calc.fuelNeeded.toStringAsFixed(2)))} ${_unit.fuelSymbol}',
+                    ),
+                    const SizedBox(height: 12),
+                    _ResultAmount(
+                      label: strings.everydayTripTotalCost,
+                      amount: calc.totalCost.toStringAsFixed(2),
+                    ),
+                    if (calc.passengers > 1) ...[
+                      const SizedBox(height: 12),
+                      _ResultAmount(
+                        label: strings.everydayCostPerPerson,
+                        amount: calc.costPerPerson.toStringAsFixed(2),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => ClipboardHelper.copy(
+                            context,
+                            [
+                              '${strings.everydayFuelNeeded}: ${calc.fuelNeeded.toStringAsFixed(2)} ${_unit.fuelSymbol}',
+                              '${strings.everydayTripTotalCost}: ${calc.totalCost.toStringAsFixed(2)}',
+                              if (calc.passengers > 1)
+                                '${strings.everydayCostPerPerson}: ${calc.costPerPerson.toStringAsFixed(2)}',
+                            ].join('\n'),
+                          ),
+                          icon: const Icon(Icons.copy_outlined, size: 18),
+                          label: Text(strings.copySummary),
+                        ),
+                        FilledButton.icon(
+                          onPressed: () {
+                            final target = calc.passengers > 1
+                                ? calc.costPerPerson
+                                : calc.totalCost;
+                            Processor.useResult(
+                              double.parse(target.toStringAsFixed(2)),
+                            );
+                            Navigator.of(
+                              context,
+                            ).popUntil((route) => route.isFirst);
+                          },
+                          icon: const Icon(Icons.calculate_outlined, size: 18),
+                          label: Text(strings.reuseResult),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _QuickStatsPage extends StatefulWidget {
+  const _QuickStatsPage();
+
+  @override
+  State<_QuickStatsPage> createState() => _QuickStatsPageState();
+}
+
+class _QuickStatsPageState extends State<_QuickStatsPage> {
+  final _input = TextEditingController(text: '12, 18, 24, 30, 42');
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _appendNumber(String value) {
+    final current = _input.text.trim();
+    final sep = InputSettings.instance.commaDecimalEnabled ? '; ' : ', ';
+    final updated = current.isEmpty ? value : '$current$sep$value';
+    setState(() {
+      _input.value = TextEditingValue(
+        text: updated,
+        selection: TextSelection.collapsed(offset: updated.length),
+      );
+    });
+  }
+
+  void _useInCalculator(double value) {
+    Processor.useResult(value);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  String _formatStat(double value) {
+    if (!value.isFinite) return '—';
+    if (value.abs() >= 0.001 && value.abs() < 1e12) {
+      final rounded = double.parse(value.toStringAsFixed(6));
+      return Processor.formatResult(rounded);
+    }
+    return Processor.formatResult(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = S.of(context);
+    final model = context.watch<ThemeModel>();
+    final parsed = QuickStatsCalculation.parseNumbers(_input.text);
+    final hasError = _input.text.trim().isNotEmpty && parsed == null;
+    final stats = parsed != null && parsed.isNotEmpty
+        ? QuickStatsCalculation(parsed)
+        : null;
+    final displayValue = Processor.currentNumericValue;
+
+    return _ToolPage(
+      title: strings.everydayQuickStats,
+      children: [
+        TextField(
+          key: const ValueKey('quick-stats-input'),
+          controller: _input,
+          minLines: 2,
+          maxLines: 5,
+          style: TextStyle(
+            color: model.readableTextColor,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          keyboardType: TextInputType.multiline,
+          inputFormatters: [LengthLimitingTextInputFormatter(2048)],
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: strings.statsInputLabel,
+            hintText: strings.statsInputHint,
+            errorText: hasError ? strings.formulaInvalidInput : null,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            if (displayValue != null && displayValue.isFinite)
+              Builder(
+                builder: (context) {
+                  final raw = Processor.formatResult(displayValue);
+                  final formatted = InputSettings.instance.commaDecimalEnabled
+                      ? raw.replaceFirst('.', ',')
+                      : raw;
+                  return ActionChip(
+                    key: const ValueKey('stats-append-display'),
+                    avatar: Icon(
+                      Icons.add,
+                      size: 16,
+                      color: model.panelTextColor,
+                    ),
+                    label: Text(strings.statsAppendDisplay(formatted)),
+                    onPressed: () => _appendNumber(formatted),
+                  );
+                },
+              ),
+            ActionChip(
+              key: const ValueKey('stats-sample-chip'),
+              label: Text(strings.statsSampleValues),
+              onPressed: () => setState(() {
+                final sample = InputSettings.instance.commaDecimalEnabled
+                    ? '12,5; 18; 24,75; 30; 42'
+                    : '12.5, 18, 24.75, 30, 42';
+                _input.value = TextEditingValue(
+                  text: sample,
+                  selection: TextSelection.collapsed(offset: sample.length),
+                );
+              }),
+            ),
+            if (_input.text.trim().isNotEmpty)
+              ActionChip(
+                key: const ValueKey('stats-clear-chip'),
+                label: Text(strings.clear),
+                onPressed: () => setState(_input.clear),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (stats == null)
+          _ToolPanel(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                strings.statsEmptyHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: model.panelTextColor),
+              ),
+            ),
+          )
+        else
+          _ToolPanel(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Semantics(
+                liveRegion: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsMean,
+                            amount: _formatStat(stats.mean),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsSum,
+                            amount: _formatStat(stats.sum),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsMedian,
+                            amount: _formatStat(stats.median),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsCount,
+                            amount: '${stats.count}',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsMinMax,
+                            amount:
+                                '${_formatStat(stats.min)} / ${_formatStat(stats.max)}',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ResultAmount(
+                            label: strings.statsStdDev,
+                            amount: _formatStat(stats.stdDev),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => ClipboardHelper.copy(
+                            context,
+                            '${strings.statsCount}: ${stats.count}\n'
+                            '${strings.statsSum}: ${_formatStat(stats.sum)}\n'
+                            '${strings.statsMean}: ${_formatStat(stats.mean)}\n'
+                            '${strings.statsMedian}: ${_formatStat(stats.median)}\n'
+                            '${strings.statsMinMax}: ${_formatStat(stats.min)} / ${_formatStat(stats.max)}\n'
+                            '${strings.statsStdDev}: ${_formatStat(stats.stdDev)}',
+                          ),
+                          icon: const Icon(Icons.copy_outlined, size: 18),
+                          label: Text(strings.copySummary),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('stats-use-sum'),
+                          onPressed: stats.sum.isFinite
+                              ? () => _useInCalculator(stats.sum)
+                              : null,
+                          icon: const Icon(Icons.functions, size: 18),
+                          label: Text(strings.historyUseSum),
+                        ),
+                        FilledButton.icon(
+                          key: const ValueKey('stats-use-mean'),
+                          onPressed: stats.mean.isFinite
+                              ? () => _useInCalculator(stats.mean)
+                              : null,
+                          icon: const Icon(Icons.calculate_outlined, size: 18),
+                          label: Text(strings.historyUseAverage),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _NumberField extends StatelessWidget {
   const _NumberField({
     super.key,
@@ -1692,17 +2447,31 @@ class _NumberField extends StatelessWidget {
 }
 
 class _ToolPage extends StatelessWidget {
-  const _ToolPage({required this.title, required this.children});
+  const _ToolPage({
+    required this.title,
+    required this.children,
+    this.actions,
+  });
 
   final String title;
   final List<Widget> children;
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) {
     final model = context.watch<ThemeModel>();
     final theme = Theme.of(context);
     final ink = model.readableTextColor;
-    final outline = OutlineInputBorder(borderSide: BorderSide(color: ink));
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: model.highContrastEnabled ? ink : model.panelBorderColor,
+      ),
+    );
+    final focusedOutline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: ink, width: 2),
+    );
     return Theme(
       data: theme.copyWith(
         textTheme: theme.textTheme.apply(
@@ -1721,8 +2490,13 @@ class _ToolPage extends StatelessWidget {
           error: ink,
         ),
         inputDecorationTheme: InputDecorationTheme(
+          filled: !model.highContrastEnabled,
+          fillColor: model.panelColor,
           border: outline,
           enabledBorder: outline,
+          focusedBorder: focusedOutline,
+          errorBorder: outline,
+          focusedErrorBorder: focusedOutline,
           errorMaxLines: 3,
         ),
       ),
@@ -1731,7 +2505,9 @@ class _ToolPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: model.backgroundColor,
           foregroundColor: ink,
+          scrolledUnderElevation: 0,
           title: Text(title),
+          actions: actions,
         ),
         body: SafeArea(
           top: false,
@@ -1763,7 +2539,7 @@ class _ToolPanel extends StatelessWidget {
     return Material(
       color: model.panelColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: model.panelBorderColor),
       ),
       clipBehavior: Clip.antiAlias,

@@ -33,19 +33,29 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(percent, savings, unit) =>
       "${percent}% 절약 (${unit}당 ${savings})";
 
-  static String m6(price, unit) => "${unit}당 ${price}";
+  static String m6(time) => "${time} 단축";
 
-  static String m7(alternate, baseline) => "차이 (${alternate} − ${baseline})";
+  static String m7(price, unit) => "${unit}당 ${price}";
 
-  static String m8(count, total) => "합계 (${count}): ${total}";
+  static String m8(years, months) => "${years}년 ${months}개월";
 
-  static String m9(message, position) => "${message} (${position}번째 문자)";
+  static String m9(alternate, baseline) => "차이 (${alternate} − ${baseline})";
 
-  static String m10(name) => "알 수 없는 함수입니다: ${name}";
+  static String m10(average) => "평균: ${average}";
 
-  static String m11(name) => "${name} 을(를) 숫자 또는 Ans로 바꾸세요.";
+  static String m11(count, total) => "합계 (${count}): ${total}";
 
-  static String m12(value) => "표시값 사용 (${value})";
+  static String m12(message, position) => "${message} (${position}번째 문자)";
+
+  static String m13(name) => "알 수 없는 함수입니다: ${name}";
+
+  static String m14(name) => "${name} 을(를) 숫자 또는 Ans로 바꾸세요.";
+
+  static String m15(value) => "현재 값 추가 (${value})";
+
+  static String m16(name) => "사용 중: ${name}";
+
+  static String m17(value) => "표시값 사용 (${value})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -153,11 +163,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterAllUnits": MessageLookupByLibrary.simpleMessage("모든 단위 변환"),
     "converterAmount": MessageLookupByLibrary.simpleMessage("값"),
     "converterArea": MessageLookupByLibrary.simpleMessage("넓이"),
+    "converterAtmosphere": MessageLookupByLibrary.simpleMessage("기압 (atm)"),
+    "converterBar": MessageLookupByLibrary.simpleMessage("바 (bar)"),
+    "converterBtu": MessageLookupByLibrary.simpleMessage("BTU"),
     "converterByte": MessageLookupByLibrary.simpleMessage("바이트"),
+    "converterCalorie": MessageLookupByLibrary.simpleMessage("칼로리 (cal)"),
     "converterCelsius": MessageLookupByLibrary.simpleMessage("섭씨"),
     "converterCentimeter": MessageLookupByLibrary.simpleMessage("센티미터"),
     "converterData": MessageLookupByLibrary.simpleMessage("데이터"),
     "converterDay": MessageLookupByLibrary.simpleMessage("일"),
+    "converterEnergy": MessageLookupByLibrary.simpleMessage("에너지"),
     "converterFahrenheit": MessageLookupByLibrary.simpleMessage("화씨"),
     "converterFoot": MessageLookupByLibrary.simpleMessage("피트"),
     "converterFrom": MessageLookupByLibrary.simpleMessage("변환 전"),
@@ -166,10 +181,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterHectare": MessageLookupByLibrary.simpleMessage("헥타르"),
     "converterHour": MessageLookupByLibrary.simpleMessage("시간"),
     "converterInch": MessageLookupByLibrary.simpleMessage("인치"),
+    "converterJoule": MessageLookupByLibrary.simpleMessage("줄 (J)"),
     "converterKelvin": MessageLookupByLibrary.simpleMessage("켈빈"),
     "converterKilobyte": MessageLookupByLibrary.simpleMessage("킬로바이트"),
+    "converterKilocalorie": MessageLookupByLibrary.simpleMessage(
+      "킬로칼로리 (kcal)",
+    ),
     "converterKilogram": MessageLookupByLibrary.simpleMessage("킬로그램"),
+    "converterKilojoule": MessageLookupByLibrary.simpleMessage("킬로줄 (kJ)"),
     "converterKilometer": MessageLookupByLibrary.simpleMessage("킬로미터"),
+    "converterKilopascal": MessageLookupByLibrary.simpleMessage("킬로파스칼 (kPa)"),
+    "converterKilowattHour": MessageLookupByLibrary.simpleMessage(
+      "킬로와트시 (kWh)",
+    ),
     "converterKmPerHour": MessageLookupByLibrary.simpleMessage("시속 (km/h)"),
     "converterKnot": MessageLookupByLibrary.simpleMessage("노트"),
     "converterLength": MessageLookupByLibrary.simpleMessage("길이"),
@@ -186,10 +210,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterMilliliter": MessageLookupByLibrary.simpleMessage("밀리리터"),
     "converterMillimeter": MessageLookupByLibrary.simpleMessage("밀리미터"),
     "converterMinute": MessageLookupByLibrary.simpleMessage("분"),
+    "converterMmHg": MessageLookupByLibrary.simpleMessage("수은주 밀리미터"),
     "converterOunce": MessageLookupByLibrary.simpleMessage("온스"),
     "converterPinPair": MessageLookupByLibrary.simpleMessage("단위 쌍 고정"),
     "converterPinnedPairs": MessageLookupByLibrary.simpleMessage("빠른 프리셋"),
     "converterPound": MessageLookupByLibrary.simpleMessage("파운드"),
+    "converterPressure": MessageLookupByLibrary.simpleMessage("압력"),
+    "converterPsi": MessageLookupByLibrary.simpleMessage("PSI"),
     "converterSecond": MessageLookupByLibrary.simpleMessage("초"),
     "converterSpeed": MessageLookupByLibrary.simpleMessage("속도"),
     "converterSquareCentimeter": MessageLookupByLibrary.simpleMessage("제곱센티미터"),
@@ -213,6 +240,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterUsFluidOunce": MessageLookupByLibrary.simpleMessage("미국 액량 온스"),
     "converterUsGallon": MessageLookupByLibrary.simpleMessage("미국 갤런"),
     "converterVolume": MessageLookupByLibrary.simpleMessage("부피"),
+    "converterWattHour": MessageLookupByLibrary.simpleMessage("와트시 (Wh)"),
     "converterWeek": MessageLookupByLibrary.simpleMessage("주"),
     "converterYard": MessageLookupByLibrary.simpleMessage("야드"),
     "copied": MessageLookupByLibrary.simpleMessage("복사됨"),
@@ -222,11 +250,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyResult": MessageLookupByLibrary.simpleMessage("결과 복사"),
     "copySummary": MessageLookupByLibrary.simpleMessage("요약 복사"),
     "currencyConverter": MessageLookupByLibrary.simpleMessage("환율 계산기"),
+    "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "20개 통화 오프라인 환산 및 실시간 환율 새로고침",
+    ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage("사용자 지정 환율"),
     "currencyCustomRateActive": MessageLookupByLibrary.simpleMessage(
       "사용자 지정 환율 사용 중",
     ),
     "currencyOfflineRates": MessageLookupByLibrary.simpleMessage("오프라인 기준 환율"),
+    "currencyPinPair": MessageLookupByLibrary.simpleMessage("통화 쌍 고정"),
+    "currencyPopularConversions": MessageLookupByLibrary.simpleMessage("기타 통화"),
     "currencyRate": MessageLookupByLibrary.simpleMessage("환율"),
     "currencyRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "환율을 새로고침하지 못했습니다. 저장된 환율을 사용합니다.",
@@ -236,6 +269,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "환율이 업데이트되었습니다.",
     ),
     "currencyResetRate": MessageLookupByLibrary.simpleMessage("환율 초기화"),
+    "currencyUnpinPair": MessageLookupByLibrary.simpleMessage("통화 쌍 고정 해제"),
     "currencyUpdatedAt": m0,
     "customTheme": MessageLookupByLibrary.simpleMessage("사용자 지정 테마"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage("사용자 지정 테마 적용"),
@@ -265,6 +299,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayBill": MessageLookupByLibrary.simpleMessage("결제 금액"),
     "everydayBillTotal": MessageLookupByLibrary.simpleMessage("팁 포함 합계"),
     "everydayBusinessDays": MessageLookupByLibrary.simpleMessage("영업일 (월–금)"),
+    "everydayCategoryConverters": MessageLookupByLibrary.simpleMessage(
+      "단위 변환, 이동 및 통계",
+    ),
+    "everydayCategoryFinance": MessageLookupByLibrary.simpleMessage(
+      "금융 및 비즈니스",
+    ),
+    "everydayCategoryShopping": MessageLookupByLibrary.simpleMessage("쇼핑 및 외식"),
     "everydayCompoundMonthly": MessageLookupByLibrary.simpleMessage("매월"),
     "everydayCompoundQuarterly": MessageLookupByLibrary.simpleMessage("분기별"),
     "everydayCompoundTab": MessageLookupByLibrary.simpleMessage("복리"),
@@ -273,14 +314,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "복리 주기",
     ),
     "everydayCost": MessageLookupByLibrary.simpleMessage("원가"),
+    "everydayCostPerPerson": MessageLookupByLibrary.simpleMessage("1인당 비용"),
     "everydayCount": MessageLookupByLibrary.simpleMessage("수량"),
     "everydayCountError": MessageLookupByLibrary.simpleMessage("양의 정수를 입력하세요."),
+    "everydayCurrentCalculatorValue": MessageLookupByLibrary.simpleMessage(
+      "현재 계산기 값",
+    ),
     "everydayDateAddTab": MessageLookupByLibrary.simpleMessage("날짜 더하기/빼기"),
     "everydayDateCalculator": MessageLookupByLibrary.simpleMessage("날짜 계산기"),
+    "everydayDateCalculatorSubtitle": MessageLookupByLibrary.simpleMessage(
+      "날짜 간 일수·영업일 계산 및 일수 더하기/빼기",
+    ),
     "everydayDateDifferenceTab": MessageLookupByLibrary.simpleMessage("날짜 차이"),
     "everydayDaysOffset": MessageLookupByLibrary.simpleMessage("일수 (음수는 빼기)"),
     "everydayDiscountPercent": MessageLookupByLibrary.simpleMessage("할인 (%)"),
     "everydayDiscountTax": MessageLookupByLibrary.simpleMessage("할인 및 세금"),
+    "everydayDiscountTaxSubtitle": MessageLookupByLibrary.simpleMessage(
+      "중복 할인 및 세금 별도/포함(부가세 역산) 계산",
+    ),
     "everydayEach": MessageLookupByLibrary.simpleMessage("개"),
     "everydayEndDate": MessageLookupByLibrary.simpleMessage("종료일"),
     "everydayEqualPrice": MessageLookupByLibrary.simpleMessage(
@@ -289,10 +340,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayExtraDiscountPercent": MessageLookupByLibrary.simpleMessage(
       "추가 할인 (%)",
     ),
+    "everydayExtraMonthlyPayment": MessageLookupByLibrary.simpleMessage(
+      "월 추가 상환액",
+    ),
     "everydayFinalBalance": MessageLookupByLibrary.simpleMessage("최종 잔액"),
     "everydayFinalPrice": MessageLookupByLibrary.simpleMessage("최종 가격"),
     "everydayFromValue": MessageLookupByLibrary.simpleMessage("이전 값"),
+    "everydayFuelEfficiency": MessageLookupByLibrary.simpleMessage("연비"),
+    "everydayFuelNeeded": MessageLookupByLibrary.simpleMessage("필요 연료량"),
+    "everydayFuelPrice": MessageLookupByLibrary.simpleMessage("연료 단가"),
+    "everydayFuelTrip": MessageLookupByLibrary.simpleMessage("연비 및 주행 비용"),
+    "everydayFuelTripSubtitle": MessageLookupByLibrary.simpleMessage(
+      "필요 연료량, 총 주유비 및 동승자 1인당 비용 계산",
+    ),
     "everydayInterestEarned": MessageLookupByLibrary.simpleMessage("이자 수익"),
+    "everydayInterestSaved": MessageLookupByLibrary.simpleMessage("절감 이자"),
     "everydayItemA": MessageLookupByLibrary.simpleMessage("상품 A"),
     "everydayItemACheaper": MessageLookupByLibrary.simpleMessage(
       "상품 A가 단위당 더 저렴합니다.",
@@ -303,6 +365,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayItemLabel": m2,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage("대출 및 복리"),
+    "everydayLoanCompoundSubtitle": MessageLookupByLibrary.simpleMessage(
+      "월 상환액, 추가 상환 이자 절감액 및 복리 수익",
+    ),
     "everydayLoanTab": MessageLookupByLibrary.simpleMessage("대출"),
     "everydayMargin": MessageLookupByLibrary.simpleMessage("이익률"),
     "everydayMarginTab": MessageLookupByLibrary.simpleMessage("마진"),
@@ -321,15 +386,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayOriginalPrice": MessageLookupByLibrary.simpleMessage("원래 가격"),
     "everydayPackCount": MessageLookupByLibrary.simpleMessage("묶음 수량"),
     "everydayPackageSize": MessageLookupByLibrary.simpleMessage("용량/크기"),
+    "everydayPassengers": MessageLookupByLibrary.simpleMessage("탑승 인원"),
+    "everydayPayoffTime": MessageLookupByLibrary.simpleMessage("상환 기간"),
     "everydayPeople": MessageLookupByLibrary.simpleMessage("인원수"),
     "everydayPeoplePay": m4,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("1인당 금액"),
     "everydayPercentChange": MessageLookupByLibrary.simpleMessage("증감률"),
     "everydayPercentChangeTab": MessageLookupByLibrary.simpleMessage("증감률"),
     "everydayPercentTools": MessageLookupByLibrary.simpleMessage("증감률 및 마진"),
+    "everydayPercentToolsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "증감률, 마크업 및 마진율 계산",
+    ),
+    "everydayPreTaxAmount": MessageLookupByLibrary.simpleMessage("세전 금액"),
     "everydayPrice": MessageLookupByLibrary.simpleMessage("가격"),
     "everydayPrincipal": MessageLookupByLibrary.simpleMessage("대출 금액"),
     "everydayProfit": MessageLookupByLibrary.simpleMessage("수익"),
+    "everydayQuickStats": MessageLookupByLibrary.simpleMessage("빠른 통계 및 평균"),
+    "everydayQuickStatsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "합계, 평균, 중앙값, 최소/최대 및 표준편차 계산",
+    ),
     "everydayRemoveItem": MessageLookupByLibrary.simpleMessage("상품 제거"),
     "everydayResultDate": MessageLookupByLibrary.simpleMessage("결과 날짜"),
     "everydaySavesPercent": m5,
@@ -339,21 +414,33 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayStartDate": MessageLookupByLibrary.simpleMessage("시작일"),
     "everydayStartingBalance": MessageLookupByLibrary.simpleMessage("초기 원금"),
+    "everydayTaxAddMode": MessageLookupByLibrary.simpleMessage("세금 별도"),
     "everydayTaxAmount": MessageLookupByLibrary.simpleMessage("세액"),
+    "everydayTaxInclusiveMode": MessageLookupByLibrary.simpleMessage("세금 포함"),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("세율 (%)"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("기간 (년)"),
+    "everydayTimeSaved": m6,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage("팁 금액"),
     "everydayTipPercent": MessageLookupByLibrary.simpleMessage("팁 (%)"),
     "everydayTipSplitter": MessageLookupByLibrary.simpleMessage("팁 및 더치페이"),
+    "everydayTipSplitterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "더치페이, 팁 계산 및 1인당 올림 정산",
+    ),
     "everydayToValue": MessageLookupByLibrary.simpleMessage("변경 값"),
     "everydayTools": MessageLookupByLibrary.simpleMessage("생활 도구"),
     "everydayTotalContributions": MessageLookupByLibrary.simpleMessage("총 납입금"),
     "everydayTotalDays": MessageLookupByLibrary.simpleMessage("총 일수"),
     "everydayTotalInterest": MessageLookupByLibrary.simpleMessage("총 이자"),
     "everydayTotalPayment": MessageLookupByLibrary.simpleMessage("총 상환액"),
-    "everydayUnitCost": m6,
+    "everydayTripDistance": MessageLookupByLibrary.simpleMessage("주행 거리"),
+    "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage("총 주행 비용"),
+    "everydayUnitCost": m7,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage("단가 비교"),
+    "everydayUnitPriceSubtitle": MessageLookupByLibrary.simpleMessage(
+      "용량·묶음별 kg, L, 개당 단가 비교",
+    ),
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage("주 및 일"),
+    "everydayYearsMonths": m8,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("할인 금액"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage("시스템 화면 모드 따르기"),
     "followSystemThemeDescription": MessageLookupByLibrary.simpleMessage(
@@ -403,7 +490,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("아래로 이동"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("위로 이동"),
     "formulaName": MessageLookupByLibrary.simpleMessage("수식 이름"),
-    "formulaNamedDifference": m7,
+    "formulaNamedDifference": m9,
     "formulaNew": MessageLookupByLibrary.simpleMessage("새 수식"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("결과 없음"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("저장"),
@@ -508,11 +595,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "선택한 테마를 유지하면서 숫자와 버튼의 대비를 높입니다.",
     ),
     "history": MessageLookupByLibrary.simpleMessage("기록"),
+    "historyAverage": m10,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage("계산 이름"),
     "historyCopyAsTsv": MessageLookupByLibrary.simpleMessage("TSV로 복사"),
     "historyDeleted": MessageLookupByLibrary.simpleMessage("계산이 삭제되었습니다"),
     "historyEarlier": MessageLookupByLibrary.simpleMessage("이전"),
     "historyEditCalculation": MessageLookupByLibrary.simpleMessage("계산 편집"),
+    "historyEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "완료된 계산이 여기에 표시되며 검색, 고정 또는 재사용할 수 있습니다.",
+    ),
     "historyEntryActions": MessageLookupByLibrary.simpleMessage("계산 작업"),
     "historyExpressionHelp": MessageLookupByLibrary.simpleMessage(
       "예: (2 + 3) × 4 또는 200 + 10%",
@@ -533,8 +624,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyRenameCalculation": MessageLookupByLibrary.simpleMessage("이름 변경"),
     "historyToday": MessageLookupByLibrary.simpleMessage("오늘"),
     "historyUnpinCalculation": MessageLookupByLibrary.simpleMessage("고정 해제"),
+    "historyUseAverage": MessageLookupByLibrary.simpleMessage("평균 사용"),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("합계 사용"),
-    "historyVisibleSum": m8,
+    "historyVisibleSum": m11,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("어제"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("인원 늘리기"),
     "inputSettings": MessageLookupByLibrary.simpleMessage("입력 설정"),
@@ -547,6 +639,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "memoryClear": MessageLookupByLibrary.simpleMessage("메모리 지우기"),
     "memoryRecall": MessageLookupByLibrary.simpleMessage("메모리 불러오기"),
+    "memoryStore": MessageLookupByLibrary.simpleMessage("메모리에 저장"),
     "memorySubtract": MessageLookupByLibrary.simpleMessage("메모리 빼기"),
     "multiply": MessageLookupByLibrary.simpleMessage("곱하기"),
     "noCalculationsYet": MessageLookupByLibrary.simpleMessage("계산 기록이 없습니다"),
@@ -634,7 +727,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "공학 표기법",
     ),
-    "scientificErrorPosition": m9,
+    "scientificErrorPosition": m12,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("계산"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage("지수 입력"),
     "scientificExpression": MessageLookupByLibrary.simpleMessage("수식"),
@@ -676,8 +769,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificTooLong": MessageLookupByLibrary.simpleMessage(
       "수식을 더 짧게 입력하세요.",
     ),
-    "scientificUnknownFunction": m10,
-    "scientificUnknownVariable": m11,
+    "scientificUnknownFunction": m13,
+    "scientificUnknownVariable": m14,
     "searchHistory": MessageLookupByLibrary.simpleMessage("기록 검색"),
     "settings": MessageLookupByLibrary.simpleMessage("설정"),
     "shakeToUndo": MessageLookupByLibrary.simpleMessage("흔들어 실행 취소"),
@@ -698,14 +791,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "계산기 키를 누를 때 은은한 클릭음을 재생합니다",
     ),
+    "statsAppendDisplay": m15,
+    "statsCount": MessageLookupByLibrary.simpleMessage("개수"),
+    "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "위에 숫자를 입력하거나 붙여넣으면 통계가 바로 표시됩니다.",
+    ),
+    "statsInputHint": MessageLookupByLibrary.simpleMessage(
+      "예: 12.5, 18, 24.75, 30",
+    ),
+    "statsInputLabel": MessageLookupByLibrary.simpleMessage(
+      "숫자 목록 (쉼표, 공백 또는 줄바꿈 구분)",
+    ),
+    "statsMean": MessageLookupByLibrary.simpleMessage("평균"),
+    "statsMedian": MessageLookupByLibrary.simpleMessage("중앙값"),
+    "statsMinMax": MessageLookupByLibrary.simpleMessage("최소 / 최대"),
+    "statsSampleValues": MessageLookupByLibrary.simpleMessage("예시"),
+    "statsStdDev": MessageLookupByLibrary.simpleMessage("표준편차 (σ)"),
+    "statsSum": MessageLookupByLibrary.simpleMessage("합계"),
     "subtract": MessageLookupByLibrary.simpleMessage("빼기"),
     "theme": MessageLookupByLibrary.simpleMessage("테마"),
+    "themeActiveLabel": m16,
+    "themeFilterAll": MessageLookupByLibrary.simpleMessage("전체"),
+    "themeFilterDark": MessageLookupByLibrary.simpleMessage("다크"),
+    "themeFilterLight": MessageLookupByLibrary.simpleMessage("라이트"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage("천 단위 구분 기호"),
     "thousandsSeparatorDescription": MessageLookupByLibrary.simpleMessage(
       "1,234.56처럼 큰 숫자를 3자리마다 구분합니다",
     ),
     "undo": MessageLookupByLibrary.simpleMessage("실행 취소"),
     "unitConverter": MessageLookupByLibrary.simpleMessage("단위 변환기"),
-    "useCurrentDisplay": m12,
+    "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
+      "길이, 무게, 부피, 온도, 면적, 속도, 데이터, 시간, 에너지 및 압력",
+    ),
+    "useCurrentDisplay": m17,
   };
 }

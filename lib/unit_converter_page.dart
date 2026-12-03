@@ -328,7 +328,14 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
     final theme = Theme.of(context);
     final foreground = model.readableTextColor;
     final fieldBorder = OutlineInputBorder(
-      borderSide: BorderSide(color: foreground),
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: model.highContrastEnabled ? foreground : model.panelBorderColor,
+      ),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: foreground, width: 2),
     );
     final inputText = _amount.text.trim();
     final amount = Processor.parseNumericInput(inputText);
@@ -353,9 +360,13 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
           onSurfaceVariant: foreground,
         ),
         inputDecorationTheme: InputDecorationTheme(
+          filled: !model.highContrastEnabled,
+          fillColor: model.panelColor,
           border: fieldBorder,
           enabledBorder: fieldBorder,
+          focusedBorder: focusedBorder,
           errorBorder: fieldBorder,
+          focusedErrorBorder: focusedBorder,
           errorStyle: TextStyle(color: foreground),
         ),
       ),
@@ -389,18 +400,21 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
                         for (final quantity in MeasurementQuantity.values)
                           ChoiceChip(
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             label: Text(quantity.label(strings)),
                             selected: _quantity == quantity,
                             onSelected: (_) => _setQuantity(quantity),
                           ),
                       ],
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: _amount,
                     style: TextStyle(color: foreground),
@@ -436,7 +450,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final from = _unitField(
@@ -477,7 +491,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       );
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: model.panelColor,
@@ -485,7 +499,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       child: Semantics(
                         liveRegion: true,
                         child: Row(
@@ -533,10 +547,10 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
+                      minimumSize: const Size(0, 46),
                     ),
                     onPressed: validResult
                         ? () {
@@ -550,7 +564,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                     label: Text(strings.reuseResult),
                   ),
                   if (_pinnedPairs.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     Text(
                       strings.converterPinnedPairs,
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -566,6 +580,9 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       children: [
                         for (final preset in _pinnedPairs)
                           ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             avatar: Icon(
                               Icons.push_pin_outlined,
                               size: 14,
@@ -579,12 +596,13 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                   ],
                   if (validResult && otherUnits.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    DecoratedBox(
+                    Material(
                       key: const ValueKey('converter-all-units'),
-                      decoration: BoxDecoration(
-                        color: model.panelColor,
-                        border: Border.all(color: model.panelBorderColor),
+                      color: model.panelColor,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: model.panelBorderColor),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16),

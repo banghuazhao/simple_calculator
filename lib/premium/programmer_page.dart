@@ -110,7 +110,16 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
     final model = context.watch<ThemeModel>();
     final theme = Theme.of(context);
     final ink = model.readableTextColor;
-    final border = OutlineInputBorder(borderSide: BorderSide(color: ink));
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: model.highContrastEnabled ? ink : model.panelBorderColor,
+      ),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: ink, width: 2),
+    );
     final a = _parse(_primary.text);
     final b = _parse(_secondary.text);
     final needsSecond =
@@ -164,8 +173,13 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
           outline: ink,
         ),
         inputDecorationTheme: InputDecorationTheme(
+          filled: !model.highContrastEnabled,
+          fillColor: model.panelColor,
           border: border,
           enabledBorder: border,
+          focusedBorder: focusedBorder,
+          errorBorder: border,
+          focusedErrorBorder: focusedBorder,
         ),
       ),
       child: Scaffold(

@@ -72,6 +72,14 @@ Map<String, String> calculatorMessages(S strings) => {
   'premiumWhatIfBaseline': strings.premiumWhatIfBaseline,
   'premiumWhatIfAlternate': strings.premiumWhatIfAlternate,
   'formulaCopyComparison': strings.formulaCopyComparison,
+  'memoryStore': strings.memoryStore,
+  'historyUseAverage': strings.historyUseAverage,
+  'everydayFuelTrip': strings.everydayFuelTrip,
+  'everydayQuickStats': strings.everydayQuickStats,
+  'converterEnergy': strings.converterEnergy,
+  'converterPressure': strings.converterPressure,
+  'themeFilterLight': strings.themeFilterLight,
+  'themeFilterDark': strings.themeFilterDark,
 };
 
 void main() {

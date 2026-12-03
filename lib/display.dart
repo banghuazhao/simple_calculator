@@ -47,22 +47,34 @@ class Display extends StatelessWidget {
     String label,
     TextStyle style,
     double slotHeight,
+    ThemeModel model,
   ) {
     final percent =
         operand.position == OperandPosition.right && rightOperandIsPercent;
     final value = '${_formatForDisplay(operand.display)}${percent ? '%' : ''}';
+    final ink = style.color ?? model.panelTextColor;
     return Flexible(
       child: Tooltip(
         message: label,
         child: TextButton(
           style: TextButton.styleFrom(
-            foregroundColor: style.color,
-            minimumSize: Size(48, math.min(48, slotHeight)),
+            foregroundColor: ink,
+            backgroundColor: ink.withValues(
+              alpha: model.highContrastEnabled ? 0.16 : 0.075,
+            ),
+            minimumSize: Size(44, math.min(34, slotHeight)),
             maximumSize: Size(double.infinity, slotHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            visualDensity: VisualDensity.standard,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: style.copyWith(decoration: TextDecoration.underline),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(color: model.panelBorderColor),
+            ),
+            textStyle: style.copyWith(
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           onPressed: () => onCorrectOperand!(operand),
           child: FittedBox(
@@ -83,6 +95,9 @@ class Display extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 160);
     final textColor = model.panelTextColor;
+    final actionIconColor = model.highContrastEnabled
+        ? textColor
+        : textColor.withValues(alpha: 0.65);
 
     final mainStyle =
         Theme.of(context).textTheme.displayMedium?.copyWith(
@@ -200,12 +215,18 @@ class Display extends StatelessWidget {
                                           strings.editFirstOperand,
                                           historyStyle,
                                           historySlotHeight,
+                                          model,
                                         ),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            operator,
-                                            style: historyStyle,
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              operator,
+                                              style: historyStyle,
+                                            ),
                                           ),
                                         ),
                                         if (right != null)
@@ -214,18 +235,24 @@ class Display extends StatelessWidget {
                                             strings.editSecondOperand,
                                             historyStyle,
                                             historySlotHeight,
+                                            model,
                                           ),
                                         if (copyCalculation != null) ...[
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              '=',
-                                              style: historyStyle,
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              left: 6,
+                                            ),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                '=',
+                                                style: historyStyle,
+                                              ),
                                             ),
                                           ),
                                           IconButton(
                                             tooltip: strings.copyCalculation,
-                                            color: textColor,
+                                            color: actionIconColor,
                                             style: IconButton.styleFrom(
                                               tapTargetSize:
                                                   MaterialTapTargetSize
@@ -295,25 +322,125 @@ class Display extends StatelessWidget {
                             Expanded(
                               child: Row(
                                 children: [
-                                  if (onPaste != null)
-                                    IconButton(
-                                      tooltip: strings.pasteNumber,
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.all(6),
-                                      constraints: BoxConstraints(
-                                        minWidth: 40,
-                                        minHeight: math.min(
-                                          40.0,
-                                          mainSlotHeight,
-                                        ),
-                                      ),
-                                      onPressed: onPaste,
-                                      icon: Icon(
-                                        Icons.content_paste_outlined,
-                                        color: textColor,
-                                        size: 20,
-                                      ),
+                                  if (!isError || onPaste != null) ...[
+                                    Builder(
+                                      builder: (context) {
+                                        final showCopy = !isError;
+                                        final showPaste = onPaste != null;
+                                        final buttonCount =
+                                            (showCopy ? 1 : 0) +
+                                            (showPaste ? 1 : 0);
+                                        final maxStackHeight = math.max(
+                                          0.0,
+                                          mainSlotHeight - 2,
+                                        );
+                                        final btnHeight = math.max(
+                                          0.0,
+                                          math.min(
+                                            34.0,
+                                            buttonCount > 1
+                                                ? (maxStackHeight - 1) / 2
+                                                : maxStackHeight,
+                                          ),
+                                        );
+                                        final iconSize = math.min(
+                                          18.0,
+                                          math.max(0.0, btnHeight - 4),
+                                        );
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            left: 4,
+                                            right: 6,
+                                          ),
+                                          child: DecoratedBox(
+                                            key: const ValueKey(
+                                              'display-clipboard-actions',
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: textColor.withValues(
+                                                alpha: model.highContrastEnabled
+                                                    ? 0.14
+                                                    : 0.055,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: model.highContrastEnabled
+                                                  ? Border.all(
+                                                      color: model
+                                                          .panelBorderColor,
+                                                    )
+                                                  : null,
+                                            ),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                if (showCopy)
+                                                  ExcludeSemantics(
+                                                    child: SizedBox(
+                                                      width: 36,
+                                                      height: btnHeight,
+                                                      child: InkWell(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
+                                                        onTap: copyNumber,
+                                                        child: Center(
+                                                          child: Icon(
+                                                            Icons.copy_outlined,
+                                                            color:
+                                                                actionIconColor,
+                                                            size: iconSize,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                if (showCopy &&
+                                                    showPaste &&
+                                                    maxStackHeight >= 2)
+                                                  Container(
+                                                    width: 20,
+                                                    height: 1,
+                                                    color: model
+                                                        .panelBorderColor
+                                                        .withValues(
+                                                          alpha: 0.55,
+                                                        ),
+                                                  ),
+                                                if (showPaste)
+                                                  SizedBox(
+                                                    width: 36,
+                                                    height: btnHeight,
+                                                    child: IconButton(
+                                                      tooltip:
+                                                          strings.pasteNumber,
+                                                      padding: EdgeInsets.zero,
+                                                      constraints:
+                                                          BoxConstraints.tightFor(
+                                                            width: 36,
+                                                            height: btnHeight,
+                                                          ),
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                      onPressed: onPaste,
+                                                      icon: Icon(
+                                                        Icons
+                                                            .content_paste_outlined,
+                                                        color: actionIconColor,
+                                                        size: iconSize,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
+                                  ],
                                   Expanded(
                                     child: Semantics(
                                       label: isError
@@ -338,37 +465,21 @@ class Display extends StatelessWidget {
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 8,
                                             ),
-                                            child: Row(
-                                              children: [
-                                                if (!isError) ...[
-                                                  Icon(
-                                                    Icons.copy_outlined,
-                                                    color: textColor,
-                                                    size: 20,
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                ],
-                                                Expanded(
-                                                  child: AnimatedSwitcher(
-                                                    duration:
-                                                        transitionDuration,
-                                                    child: Align(
-                                                      key: displayKey,
-                                                      alignment:
-                                                          Alignment.centerRight,
-                                                      heightFactor: 1,
-                                                      child: AutoSizeText(
-                                                        formattedCurrent,
-                                                        style: mainStyle,
-                                                        maxLines: 1,
-                                                        textAlign:
-                                                            TextAlign.right,
-                                                        minFontSize: 12,
-                                                      ),
-                                                    ),
-                                                  ),
+                                            child: AnimatedSwitcher(
+                                              duration: transitionDuration,
+                                              child: Align(
+                                                key: displayKey,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                heightFactor: 1,
+                                                child: AutoSizeText(
+                                                  formattedCurrent,
+                                                  style: mainStyle,
+                                                  maxLines: 1,
+                                                  textAlign: TextAlign.right,
+                                                  minFontSize: 12,
                                                 ),
-                                              ],
+                                              ),
                                             ),
                                           ),
                                         ),

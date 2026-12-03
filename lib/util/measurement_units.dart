@@ -8,7 +8,9 @@ enum MeasurementQuantity {
   area,
   speed,
   data,
-  time;
+  time,
+  energy,
+  pressure;
 
   List<MeasurementUnit> get units => switch (this) {
     length => const [
@@ -75,6 +77,22 @@ enum MeasurementQuantity {
       MeasurementUnit.day,
       MeasurementUnit.week,
     ],
+    energy => const [
+      MeasurementUnit.kilojoule,
+      MeasurementUnit.kilocalorie,
+      MeasurementUnit.joule,
+      MeasurementUnit.calorie,
+      MeasurementUnit.kilowattHour,
+      MeasurementUnit.wattHour,
+      MeasurementUnit.btu,
+    ],
+    pressure => const [
+      MeasurementUnit.psi,
+      MeasurementUnit.bar,
+      MeasurementUnit.kilopascal,
+      MeasurementUnit.atmosphere,
+      MeasurementUnit.mmHg,
+    ],
   };
 
   String label(S strings) => switch (this) {
@@ -86,6 +104,8 @@ enum MeasurementQuantity {
     speed => strings.converterSpeed,
     data => strings.converterData,
     time => strings.converterTime,
+    energy => strings.converterEnergy,
+    pressure => strings.converterPressure,
   };
 }
 
@@ -152,7 +172,23 @@ enum MeasurementUnit {
   minute('min', 60),
   hour('h', 3600),
   day('d', 86400),
-  week('wk', 604800);
+  week('wk', 604800),
+
+  // Energy (base: joule)
+  joule('J', 1),
+  kilojoule('kJ', 1000),
+  calorie('cal', 4.184),
+  kilocalorie('kcal', 4184),
+  wattHour('Wh', 3600),
+  kilowattHour('kWh', 3600000),
+  btu('BTU', 1055.05585262),
+
+  // Pressure (base: kilopascal)
+  kilopascal('kPa', 1),
+  bar('bar', 100),
+  psi('psi', 6.894757293168),
+  atmosphere('atm', 101.325),
+  mmHg('mmHg', 0.133322387415);
 
   const MeasurementUnit(this.symbol, [this.factor = 1]);
 
@@ -208,6 +244,18 @@ enum MeasurementUnit {
     hour => strings.converterHour,
     day => strings.converterDay,
     week => strings.converterWeek,
+    joule => strings.converterJoule,
+    kilojoule => strings.converterKilojoule,
+    calorie => strings.converterCalorie,
+    kilocalorie => strings.converterKilocalorie,
+    wattHour => strings.converterWattHour,
+    kilowattHour => strings.converterKilowattHour,
+    btu => strings.converterBtu,
+    kilopascal => strings.converterKilopascal,
+    bar => strings.converterBar,
+    psi => strings.converterPsi,
+    atmosphere => strings.converterAtmosphere,
+    mmHg => strings.converterMmHg,
   };
 
   double convertTo(

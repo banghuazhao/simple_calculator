@@ -229,88 +229,6 @@ class _CalculatorState extends State<Calculator> {
     );
   }
 
-  Widget _memoryBar(
-    BuildContext context,
-    CalcState state,
-    ThemeModel model,
-    S strings,
-  ) {
-    final ink = model.panelTextColor;
-    final hasMemory = state.memory != null;
-    Widget button(String label, String tooltip, VoidCallback? onPressed) =>
-        Expanded(
-          child: Tooltip(
-            message: tooltip,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: ink,
-                disabledForegroundColor: ink.withValues(alpha: 0.35),
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onPressed: onPressed == null
-                  ? null
-                  : () {
-                      unawaited(InputFeedback.keyClick());
-                      onPressed();
-                    },
-              child: Text(label),
-            ),
-          ),
-        );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
-      child: DecoratedBox(
-        key: const ValueKey('calculator-memory-bar'),
-        decoration: BoxDecoration(
-          color: model.panelColor,
-          border: Border.all(color: model.panelBorderColor),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            button(
-              'MC',
-              strings.memoryClear,
-              hasMemory ? Processor.memoryClear : null,
-            ),
-            button(
-              'MR',
-              strings.memoryRecall,
-              hasMemory ? Processor.memoryRecall : null,
-            ),
-            button('M+', strings.memoryAdd, Processor.memoryAdd),
-            button('M−', strings.memorySubtract, Processor.memorySubtract),
-            if (hasMemory)
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: Text(
-                    'M: ${InputSettings.instance.formatDisplayNumber(state.memory!)}',
-                    key: const ValueKey('calculator-memory-value'),
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<ThemeModel>(context);
@@ -475,19 +393,6 @@ class _CalculatorState extends State<Calculator> {
                   onPaste: () => ClipboardHelper.paste(context),
                 ),
               ),
-            ),
-            ListenableBuilder(
-              listenable: InputSettings.instance,
-              builder: (context, _) {
-                if (!InputSettings.instance.memoryBarEnabled) {
-                  return const SizedBox.shrink();
-                }
-                return ValueListenableBuilder<CalcState>(
-                  valueListenable: _calcState,
-                  builder: (_, state, _) =>
-                      _memoryBar(context, state, model, strings),
-                );
-              },
             ),
             ValueListenableBuilder<CalcState>(
               valueListenable: _calcState,
