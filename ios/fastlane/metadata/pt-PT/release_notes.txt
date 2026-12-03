@@ -1,0 +1,4 @@
+- Explore Everyday tools para calcular custos de combustível e de viagem, obter estatísticas rápidas, apurar o preço sem IVA e simular amortizações adicionais de empréstimos.
+- Fixe pares de moedas e veja o detalhe das conversões em tempo real. Converta também unidades de energia e pressão.
+- Reutilize médias de History e copie ou cole a partir do ecrã da calculadora.
+- Filtre por temas claros ou escuros e aproveite o contraste melhorado nos temas escuros.

@@ -1,0 +1,4 @@
+- Amb Everyday tools pots calcular el cost del combustible i dels viatges, obtenir estadístiques ràpides, desglossar el GST o l’IVA d’un preu final i calcular l’efecte de fer pagaments addicionals d’un préstec.
+- Fixa parells de divises, consulta el desglossament de la conversió en directe i converteix unitats d’energia i de pressió.
+- Reutilitza les mitjanes de History i copia o enganxa directament a la pantalla de la calculadora.
+- Filtra els temes clars i foscos i gaudeix d’un contrast més marcat als temes foscos.

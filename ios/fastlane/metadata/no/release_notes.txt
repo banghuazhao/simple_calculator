@@ -1,0 +1,4 @@
+- Bruk Everyday tools til å beregne drivstoff- og reiseutgifter, se enkel statistikk, finne GST eller mva. i en totalpris og sjekke hva ekstra avdrag betyr for lånet ditt.
+- Fest valutapar, se detaljer om omregningen i sanntid og konverter enheter for energi og trykk.
+- Bruk gjennomsnitt fra History på nytt, og kopier eller lim inn direkte på kalkulatorskjermen.
+- Filtrer etter lyse eller mørke temaer, og få tydeligere kontrast i mørke temaer.

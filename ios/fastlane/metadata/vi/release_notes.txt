@@ -1,0 +1,4 @@
+- Khám phá Everyday tools để tính chi phí nhiên liệu và đi lại, xem thống kê nhanh, tính ngược giá trước thuế và ước tính khi trả thêm tiền vay.
+- Ghim các cặp tiền tệ và xem ngay chi tiết quy đổi. Bạn cũng có thể chuyển đổi đơn vị năng lượng và áp suất.
+- Dùng lại giá trị trung bình từ History và sao chép hoặc dán ngay trên màn hình máy tính.
+- Lọc giao diện sáng hoặc tối, với độ tương phản rõ hơn ở các giao diện tối.

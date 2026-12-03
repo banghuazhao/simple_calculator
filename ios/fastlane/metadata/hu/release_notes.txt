@@ -1,0 +1,4 @@
+- Az Everyday tools segítségével kiszámíthatod az üzemanyag- és utazási költségeket, gyorsan megnézheted a statisztikákat, meghatározhatod a GST vagy az áfa összegét a bruttó árból, és ellenőrizheted a hitel-előtörlesztés hatását.
+- Rögzíts devizapárokat, nézd meg az átváltások részleteit valós időben, és válts át energia- és nyomás-mértékegységeket.
+- Használd újra a History részben látható átlagokat, és másolj vagy illessz be közvetlenül a számológép kijelzőjén.
+- Szűrj világos vagy sötét témákra, és élvezd a sötét témák jobb kontrasztját.

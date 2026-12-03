@@ -1,0 +1,4 @@
+- Everyday tools hilft dir, Sprit- und Fahrtkosten zu berechnen, Statistiken zu erstellen, die MwSt. herauszurechnen und Sondertilgungen zu planen.
+- Hefte Währungspaare an und sieh die Umrechnung für mehrere Währungen auf einen Blick. Rechne auch Energie- und Druckeinheiten um.
+- Übernimm Durchschnittswerte aus History und kopiere Werte direkt auf der Rechneranzeige oder füge sie dort ein.
+- Filtere nach hellen oder dunklen Designs. Dunkle Designs haben jetzt stärkere Kontraste.

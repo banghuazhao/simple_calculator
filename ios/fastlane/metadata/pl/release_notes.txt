@@ -1,0 +1,4 @@
+- W Everyday tools możesz obliczyć koszty paliwa i podróży, szybko sprawdzić statystyki, wyliczyć GST lub VAT z ceny brutto i sprawdzić, co daje nadpłata kredytu.
+- Przypinaj pary walutowe, wyświetlaj szczegóły przeliczeń na bieżąco i przeliczaj jednostki energii oraz ciśnienia.
+- Korzystaj ponownie ze średnich z sekcji History i kopiuj lub wklejaj bezpośrednio na ekranie kalkulatora.
+- Filtruj jasne lub ciemne motywy i korzystaj z wyraźniejszego kontrastu w ciemnych motywach.

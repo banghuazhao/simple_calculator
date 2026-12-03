@@ -1,0 +1,4 @@
+- Uz Everyday tools izračunajte troškove goriva i putovanja, pogledajte brzu statistiku, izdvojite GST ili PDV iz konačne cijene i provjerite učinak dodatnih uplata na kredit.
+- Prikvačite valutne parove, pratite pojedinosti konverzije uživo i pretvarajte jedinice energije i tlaka.
+- Ponovno upotrijebite prosjeke iz odjeljka History i kopirajte ili zalijepite izravno na zaslonu kalkulatora.
+- Filtrirajte svijetle ili tamne teme i uživajte u jasnijem kontrastu tamnih tema.

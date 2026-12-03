@@ -1,0 +1,4 @@
+- Använd Everyday tools för att räkna ut bränsle- och resekostnader, få snabbstatistik, räkna fram priset före moms och testa extra amorteringar.
+- Fäst valutapar och se omräkningarna direkt. Omvandla även energi- och tryckenheter.
+- Återanvänd medelvärden från History och kopiera eller klistra in direkt på miniräknarens skärm.
+- Filtrera bland ljusa och mörka teman. Mörka teman har fått tydligare kontrast.

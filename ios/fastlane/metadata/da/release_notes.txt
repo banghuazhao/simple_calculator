@@ -1,0 +1,4 @@
+- Brug Everyday tools til at beregne brændstof- og rejseudgifter, se hurtige statistikker, finde GST eller moms i en pris inklusive afgift og beregne effekten af ekstra afdrag på lån.
+- Fastgør valutapar, se detaljer om omregningen med det samme, og omregn energi- og trykenheder.
+- Brug gennemsnit fra History igen, og kopiér eller indsæt direkte på lommeregnerens display.
+- Filtrér efter lyse eller mørke temaer, og få tydeligere kontrast i de mørke temaer.

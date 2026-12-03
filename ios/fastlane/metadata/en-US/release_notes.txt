@@ -1,0 +1,4 @@
+- Explore Everyday tools for fuel and trip costs, quick stats, reverse GST/VAT, and extra loan payments.
+- Pin currency pairs and see live conversion breakdowns. Convert energy and pressure units.
+- Reuse averages from History and copy or paste from the calculator display.
+- Filter themes by light or dark and enjoy clearer contrast in dark themes.

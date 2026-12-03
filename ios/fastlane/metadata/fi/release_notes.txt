@@ -1,0 +1,4 @@
+- Everyday tools auttaa laskemaan polttoaine- ja matkakulut, tarkistamaan tilastot, erottamaan GST:n tai ALV:n verollisesta hinnasta ja arvioimaan lainan lisälyhennysten vaikutuksen.
+- Kiinnitä valuuttapareja, katso muunnoksen erittely reaaliajassa ja muunna energian ja paineen yksiköitä.
+- Käytä Historyn keskiarvoja uudelleen ja kopioi tai liitä suoraan laskimen näytöllä.
+- Suodata teemoja vaaleisiin ja tummiin ja hyödynnä tummien teemojen selkeämpi kontrasti.

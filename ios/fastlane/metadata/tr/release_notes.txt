@@ -1,0 +1,4 @@
+- Everyday tools ile yakıt ve yol masraflarını hesaplayın, hızlı istatistiklere bakın, KDV hariç fiyatı bulun ve ek kredi ödemelerini hesaplayın.
+- Döviz çiftlerini sabitleyin ve dönüşüm sonuçlarını anında görün. Enerji ve basınç birimlerini de dönüştürün.
+- History’deki ortalamaları yeniden kullanın ve hesap makinesi ekranından kopyalayın veya doğrudan ekrana yapıştırın.
+- Açık veya koyu temaları filtreleyin. Koyu temalarda kontrast artık daha belirgin.

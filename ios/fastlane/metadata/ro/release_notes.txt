@@ -1,0 +1,4 @@
+- Folosește Everyday tools pentru a calcula costul carburantului și al călătoriei, a obține statistici rapide, a afla prețul fără TVA și a simula rambursări anticipate.
+- Fixează perechi valutare și vezi în timp real rezultatele conversiilor. Convertește și unități de energie și presiune.
+- Refolosește mediile din History și copiază sau lipește valori direct de pe afișajul calculatorului.
+- Filtrează temele după aspectul deschis sau întunecat și bucură-te de un contrast mai clar în temele întunecate.

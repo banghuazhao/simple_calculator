@@ -1,0 +1,4 @@
+- Explora Everyday tools para calcular gastos de combustible y viaje, obtener estadísticas rápidas, desglosar el IVA incluido y simular amortizaciones anticipadas.
+- Fija pares de divisas y consulta el desglose de las conversiones al instante. Convierte también unidades de energía y presión.
+- Reutiliza las medias de History y copia o pega desde la pantalla de la calculadora.
+- Filtra por temas claros u oscuros y disfruta de un contraste más nítido en los temas oscuros.
