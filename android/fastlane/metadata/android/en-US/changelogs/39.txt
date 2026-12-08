@@ -1,0 +1,1 @@
+- Fix Android crashes on some devices during startup and ads.
