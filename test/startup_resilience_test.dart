@@ -112,6 +112,24 @@ void main() {
     await AdsManager.disposeAd(_DisposeFailingAd());
   });
 
+  test('blank ad units are not requested', () {
+    expect(AdsManager.isUsableAdUnit(''), isFalse);
+    expect(AdsManager.isUsableAdUnit('   '), isFalse);
+    expect(
+      AdsManager.isUsableAdUnit('ca-app-pub-3940256099942544/6300978111'),
+      isTrue,
+    );
+  });
+
+  test('app-open ads are not shown during process startup', () async {
+    final manager = AppOpenAdManager(
+      adsAllowed: () => true,
+      processStartedAt: DateTime.now(),
+    );
+    await manager.showAdIfAvailable();
+    expect(manager.isAdAvailable, isFalse);
+  });
+
   testWidgets('orientation failure cannot prevent the first calculator frame',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

@@ -124,6 +124,7 @@ class _CalculatorState extends State<Calculator> {
     _bannerLoading = true;
     try {
       if (!await AdsManager.initialize() || !mounted || !_allowsAds) return;
+      if (!AdsManager.isUsableAdUnit(AdsManager.bannerAdUnitId)) return;
       final ad = BannerAd(
         adUnitId: AdsManager.bannerAdUnitId,
         size: AdSize.banner,
@@ -408,7 +409,7 @@ class _CalculatorState extends State<Calculator> {
               SizedBox(
                 height: 50,
                 child: _isAdLoaded && _ad != null
-                    ? AdWidget(ad: _ad!)
+                    ? AdWidget(key: ObjectKey(_ad), ad: _ad!)
                     : const SizedBox.shrink(),
               )
             else if (Platform.isMacOS)

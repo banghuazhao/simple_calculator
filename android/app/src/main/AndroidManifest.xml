@@ -13,6 +13,15 @@
        <meta-data
            android:name="com.google.android.gms.ads.APPLICATION_ID"
            android:value="${admobAppId}"/>
+        <!-- AdMob otherwise starts measurement before the first frame. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
+            android:value="true"/>
+        <!-- Play vitals: Impeller Vulkan + the always-on banner SIGSEGV on
+             Samsung/Mali devices. Calculator UI does not need Impeller. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false"/>
 
         <activity
             android:name=".MainActivity"

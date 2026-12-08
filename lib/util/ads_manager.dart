@@ -37,6 +37,9 @@ class AdsManager {
   /// Ad services are optional and never gate the calculator's first frame.
   static Future<bool> initialize() => _initialization ??= _initialize();
 
+  /// GMA native code can abort on an empty unit id; skip those requests.
+  static bool isUsableAdUnit(String unitId) => unitId.trim().isNotEmpty;
+
   static Future<bool> _initialize() async {
     if (disableAllAdsForScreenshot ||
         (!Platform.isAndroid && !Platform.isIOS)) {
@@ -174,14 +177,23 @@ class AdState {
 /// Loads and shows App Open ads on app foreground, with a cooldown so a user
 /// flipping in and out of the app isn't bombarded.
 class AppOpenAdManager {
-  AppOpenAdManager({bool Function()? adsAllowed}) : _adsAllowed = adsAllowed;
+  AppOpenAdManager({
+    bool Function()? adsAllowed,
+    DateTime? processStartedAt,
+  })  : _adsAllowed = adsAllowed,
+        _processStartedAt = processStartedAt ?? DateTime.now();
 
   final bool Function()? _adsAllowed;
+  final DateTime _processStartedAt;
   AppOpenAd? _appOpenAd;
   bool _isLoadingAd = false;
   bool _isShowingAd = false;
   DateTime? _appOpenLoadTime;
   DateTime? _lastShowTime;
+
+  /// Full-screen ads during the first seconds after process start coincide
+  /// with Flutter/GMA setup and show up as launch crashes in Play vitals.
+  static const Duration minProcessAgeBeforeShow = Duration(seconds: 8);
 
   /// Maximum time a loaded ad stays fresh before we reload (Google guidance).
   final Duration maxCacheDuration = const Duration(hours: 4);
@@ -209,7 +221,12 @@ class AppOpenAdManager {
   }
 
   Future<void> loadAd() async {
-    if (!_canLoadOrShow || _isLoadingAd || isAdAvailable) return;
+    if (!_canLoadOrShow ||
+        _isLoadingAd ||
+        isAdAvailable ||
+        !AdsManager.isUsableAdUnit(AdsManager.appOpenAdUnitId)) {
+      return;
+    }
     _isLoadingAd = true;
     try {
       if (!await AdsManager.initialize() || !_canLoadOrShow) {
@@ -246,6 +263,10 @@ class AppOpenAdManager {
   Future<void> showAdIfAvailable() async {
     if (!_canLoadOrShow) return;
     if (_isShowingAd || AdState.isShowingFullScreenAd) return;
+    if (DateTime.now().difference(_processStartedAt) <
+        minProcessAgeBeforeShow) {
+      return;
+    }
 
     if (!isAdAvailable || _isExpired) {
       discardCachedAd();
