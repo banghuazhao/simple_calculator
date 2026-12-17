@@ -60,6 +60,14 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+            // Release is minified by R8 in full mode; debug is not. Anything
+            // reached only by reflection has to be named in proguard-rules.pro
+            // or it is stripped, and the failure shows up only in shipped
+            // builds. See that file for the startup crash that prompted this.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
