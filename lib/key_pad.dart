@@ -15,16 +15,26 @@ class KeyPad extends StatelessWidget {
   final bool clearShowsAllClear;
   final bool canClearEntry;
 
+  Widget _row(List<CalculatorKey> keys) {
+    return Expanded(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final key in keys) Expanded(child: key)],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = S.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      // Fit the entire grid in the space left by safe areas and other panes.
+      child: AspectRatio(
+        aspectRatio: 4 / 5,
+        child: Column(
+          children: [
+            _row([
               CalculatorKey(
                 symbol: Keys.clear,
                 labelOverride: clearShowsAllClear ? 'AC' : null,
@@ -42,11 +52,8 @@ class KeyPad extends StatelessWidget {
                 symbol: Keys.divide,
                 isActive: activeOperator == Keys.divide.value,
               ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+            ]),
+            _row([
               const CalculatorKey(symbol: Keys.seven),
               const CalculatorKey(symbol: Keys.eight),
               const CalculatorKey(symbol: Keys.nine),
@@ -54,11 +61,8 @@ class KeyPad extends StatelessWidget {
                 symbol: Keys.multiply,
                 isActive: activeOperator == Keys.multiply.value,
               ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+            ]),
+            _row([
               const CalculatorKey(symbol: Keys.four),
               const CalculatorKey(symbol: Keys.five),
               const CalculatorKey(symbol: Keys.six),
@@ -66,11 +70,8 @@ class KeyPad extends StatelessWidget {
                 symbol: Keys.subtract,
                 isActive: activeOperator == Keys.subtract.value,
               ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+            ]),
+            _row([
               const CalculatorKey(symbol: Keys.one),
               const CalculatorKey(symbol: Keys.two),
               const CalculatorKey(symbol: Keys.three),
@@ -78,18 +79,15 @@ class KeyPad extends StatelessWidget {
                 symbol: Keys.add,
                 isActive: activeOperator == Keys.add.value,
               ),
-            ],
-          ),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+            ]),
+            _row(const [
               CalculatorKey(symbol: Keys.zero),
               CalculatorKey(symbol: Keys.decimal),
               CalculatorKey(symbol: Keys.back),
               CalculatorKey(symbol: Keys.equals),
-            ],
-          ),
-        ],
+            ]),
+          ],
+        ),
       ),
     );
   }

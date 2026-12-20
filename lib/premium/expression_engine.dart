@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+typedef BinaryArithmetic = double Function(double left, String op, double right);
+
 /// Evaluates scientific expressions without changing the calculator's input
 /// or history. Supports explicit and implicit multiplication (e.g. `2pi`,
 /// `2(3 + 4)`, `2sin(30)`).
@@ -10,7 +12,8 @@ class ExpressionEngine {
     String expression, {
     Map<String, double> variables = const {},
     bool degrees = true,
-  }) => _ExpressionParser(expression).parse()((
+    BinaryArithmetic? arithmetic,
+  }) => _ExpressionParser(expression, arithmetic: arithmetic).parse()((
     variables: variables,
     degrees: degrees,
   ));
@@ -116,7 +119,23 @@ typedef _ScientificFunction = double Function(double, bool);
 typedef _UnaryOperation = double Function(double);
 
 class _ExpressionParser {
-  _ExpressionParser(this._source);
+  _ExpressionParser(this._source, {this.arithmetic});
+
+  // History shares the parser's precedence and grouping but uses the basic
+  // keypad's decimal arithmetic. Compiled graphs retain native operations.
+  final BinaryArithmetic? arithmetic;
+
+  _Operation _arithmetic(String symbol) {
+    final evaluate = arithmetic;
+    if (evaluate != null) return (a, b) => evaluate(a, symbol, b);
+    return switch (symbol) {
+      '+' => (a, b) => a + b,
+      '-' => (a, b) => a - b,
+      '*' => (a, b) => a * b,
+      '/' => _divide,
+      _ => throw ArgumentError.value(symbol),
+    };
+  }
 
   static const _maxNesting = 32;
   static final _whitespace = RegExp(r'\s*');
@@ -187,10 +206,10 @@ class _ExpressionParser {
     while (true) {
       if (_take('+')) {
         final offset = _offset - 1;
-        left = _binary(left, _product(depth), (a, b) => a + b, offset);
+        left = _binary(left, _product(depth), _arithmetic('+'), offset);
       } else if (_take('-')) {
         final offset = _offset - 1;
-        left = _binary(left, _product(depth), (a, b) => a - b, offset);
+        left = _binary(left, _product(depth), _arithmetic('-'), offset);
       } else {
         return left;
       }
@@ -202,13 +221,13 @@ class _ExpressionParser {
     while (true) {
       if (_take('*')) {
         final offset = _offset - 1;
-        left = _binary(left, _unary(depth), (a, b) => a * b, offset);
+        left = _binary(left, _unary(depth), _arithmetic('*'), offset);
       } else if (_take('/')) {
         final offset = _offset - 1;
-        left = _binary(left, _unary(depth), _divide, offset);
+        left = _binary(left, _unary(depth), _arithmetic('/'), offset);
       } else if (_hasImplicitFactor()) {
         final offset = _offset;
-        left = _binary(left, _powerTerm(depth), (a, b) => a * b, offset);
+        left = _binary(left, _powerTerm(depth), _arithmetic('*'), offset);
       } else {
         return left;
       }

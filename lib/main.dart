@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -58,12 +59,16 @@ Future<void> main() async {
   runApp(CalculatorApp(premiumController: premium));
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    // Preserve the existing phone orientation preference without making a
-    // platform orientation response a prerequisite for opening the app.
-    unawaited(_runOptionalService('orientation', () {
-      return SystemChrome.setPreferredOrientations(
-          [DeviceOrientation.portraitUp]);
-    }));
+    // Let iOS use the orientations declared in Info.plist as the window changes.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      unawaited(
+        _runOptionalService('orientation', () {
+          return SystemChrome.setPreferredOrientations([
+            DeviceOrientation.portraitUp,
+          ]);
+        }),
+      );
+    }
     if (Platform.isMacOS) {
       unawaited(_runOptionalService('desktop window', () async {
         await DesktopWindow.setMinWindowSize(const Size(320, 540));

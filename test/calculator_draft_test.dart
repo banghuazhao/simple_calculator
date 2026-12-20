@@ -46,6 +46,7 @@ CalculatorDraft _numberDraft(String text) => (
   valB: null,
   op: null,
   percentB: false,
+  placeholder: null,
   result: null,
 );
 
@@ -108,6 +109,31 @@ void main() {
     expect(Processor.state.binaryOperator, '×');
     expect(Processor.state.current, '3');
     expect(Processor.historyLog, hasLength(2));
+  });
+
+  test('a cleared entry allows changing operators after restart', () async {
+    _press([Keys.eight, Keys.divide, Keys.four]);
+    Processor.clearEntry();
+    await _restart();
+    expect(Processor.state.current, '0');
+    expect(Processor.state.history, '8 ÷');
+    expect(Processor.state.preview, isNull);
+
+    _press([Keys.multiply, Keys.two, Keys.equals]);
+    expect(Processor.state.current, '16');
+    expect(Processor.historyLog.single.equation, '8 × 2 =');
+  });
+
+  test('a pending negative sign survives restart and undo', () async {
+    _press([Keys.five, Keys.add, Keys.sign]);
+    await _restart();
+    expect(Processor.state.current, '-0');
+    expect(Processor.state.preview, isNull);
+    _press([Keys.three]);
+    expect(Processor.state.preview, '2');
+    Processor.undo();
+    _press([Keys.one, Keys.equals]);
+    expect(Processor.state.current, '4');
   });
 
   test('retains an incomplete decimal exactly as entered', () async {
@@ -177,6 +203,14 @@ void main() {
         'not JSON',
         jsonEncode({...valid, 'version': 2}),
         jsonEncode({...valid, 'operator': '='}),
+        jsonEncode({...valid, 'placeholder': 'zero'}),
+        jsonEncode({...valid, 'operator': '+', 'placeholder': 'invalid'}),
+        jsonEncode({
+          ...valid,
+          'operator': '+',
+          'placeholder': 'negativeZero',
+          'right': {'text': '1'},
+        }),
         jsonEncode({
           ...valid,
           'right': {'text': '3'},

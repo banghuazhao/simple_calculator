@@ -13,6 +13,8 @@ A clean, themeable, offline-first calculator app built with Flutter — availabl
 - **9 in-app languages** — English, Simplified Chinese, Traditional Chinese, Spanish, German, French, Japanese, Korean, and Portuguese
 - **Rock-steady fixed-height display** — live calculation preview (`= …`) and pill-styled editable operand chips use reserved slots so the display never jumps while typing
 - **Smart `C` / `AC`, Undo & Redo** — clear only the current entry (`C`) or all clear (`AC` / long-press `C`), with toolbar Undo/Redo buttons and shake-to-undo on mobile
+- **Negative numbers and corrections** — press `±` before or after entering either number. After division by zero or overflow, use Backspace to edit the input or `C` to replace the second number. On a hardware keyboard, `F9` changes the sign and either `.` or `,` enters a decimal point.
+- **Decimal calculations** — the live preview, keypad and history editor share the same arithmetic for everyday decimals and percentages. With an operator waiting, a result from a tool or a history total fills the second number.
 - **Formatting & repeat equals** — repeat `=` toggle, key click sounds, haptic feedback, and thousands / comma-decimal number formatting
 - **Calculation history** — retain up to 100 calculations across restarts, search and edit past calculations, pin & name entries, view live Sum & Average of visible entries (with one-tap reuse), swipe to delete (with undo), or copy as plain text / TSV
 - **Copy, paste & operand correction** — compact vertical copy/paste controls on the display edge (plus tap-to-copy readout), copy full equations, paste formatted or scientific numbers, and tap either operand pill above the display to edit it without shifting the calculator layout
@@ -28,6 +30,7 @@ A clean, themeable, offline-first calculator app built with Flutter — availabl
 | Area | Package |
 |---|---|
 | State management | `provider` |
+| Decimal arithmetic | `rational` |
 | Ads | `google_mobile_ads` |
 | Tracking consent | `app_tracking_transparency` |
 | Localization | `flutter_localizations` + `intl` |
@@ -43,6 +46,7 @@ lib/
 ├── display.dart                  # Fixed-height display with live preview & swipe-to-backspace
 ├── key_pad.dart                  # Calculator keypad with active operator & smart C/AC
 ├── processor.dart                # Calculation, smart clear, undo/redo, memory & history logic
+├── basic_arithmetic.dart         # Decimal and percentage operations for keypad and history
 ├── history_sheet.dart            # Searchable, grouped, pinnable history sheet & sidebar
 ├── everyday_tools_page.dart      # Tip, unit price, discount/tax, margin, date, loan & compound
 ├── currency_converter_page.dart  # Offline currency converter with live refresh & custom rates

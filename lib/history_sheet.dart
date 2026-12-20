@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:simple_calculator/basic_arithmetic.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/history_expression.dart';
 import 'package:simple_calculator/processor.dart';
@@ -31,7 +32,7 @@ class _HistorySheetState extends State<HistorySheet> {
   static final _groupedNumber = RegExp(r'^\d{1,3}(?:,\d{3})+(?:\.\d*)?$');
 
   final TextEditingController _search = TextEditingController();
-  StreamSubscription<CalcState>? _processorSub;
+  StreamSubscription<void>? _historySub;
   String _query = '';
   bool _pinnedOnly = false;
   int _deletionRevision = 0;
@@ -40,7 +41,7 @@ class _HistorySheetState extends State<HistorySheet> {
   void initState() {
     super.initState();
     if (widget.embedded) {
-      _processorSub = Processor.listen((_) {
+      _historySub = Processor.historyChanges.listen((_) {
         if (mounted) setState(() {});
       });
     }
@@ -49,7 +50,7 @@ class _HistorySheetState extends State<HistorySheet> {
   @override
   void dispose() {
     _deletionRevision++;
-    unawaited(_processorSub?.cancel());
+    unawaited(_historySub?.cancel());
     _search.dispose();
     super.dispose();
   }
@@ -182,7 +183,7 @@ class _HistorySheetState extends State<HistorySheet> {
     for (final entry in entries) {
       final value = double.tryParse(entry.preciseResult);
       if (value == null || !value.isFinite) return null;
-      total += value;
+      total = BasicArithmetic.evaluate(total, '+', value);
       if (!total.isFinite) return null;
     }
     return total;
@@ -409,7 +410,7 @@ class _HistorySheetState extends State<HistorySheet> {
     final visibleSum = _sumResults(filtered);
     final visibleAvg = visibleSum == null || filtered.isEmpty
         ? null
-        : visibleSum / filtered.length;
+        : BasicArithmetic.evaluate(visibleSum, '÷', filtered.length.toDouble());
     final formattedSum = visibleSum == null
         ? null
         : InputSettings.instance.formatDisplayNumber(

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -185,20 +184,7 @@ class _CalculatorKeyState extends State<CalculatorKey>
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<ThemeModel>(context);
-    final screenSize = MediaQuery.of(context).size;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    double size = (screenSize.width - 40) / 4;
-    if (size > 150) size = 150;
-    // Landscape tablets and resizable windows can be wide but short. Android
-    // 16 may ignore portrait locks, so height must cap the keypad at every size.
-    final availableHeight =
-        screenSize.height - MediaQuery.paddingOf(context).vertical;
-    final heightBased = max(
-      0.0,
-      (availableHeight * 0.60 - 40) / 5,
-    );
-    size = min(size, heightBased);
 
     final Color baseColor;
     switch (widget.symbol.type) {
@@ -238,11 +224,10 @@ class _CalculatorKeyState extends State<CalculatorKey>
             (widget.symbol == Keys.decimal
                 ? InputSettings.instance.decimalSeparator
                 : widget.symbol.value);
-        final keyFace = Padding(
-          padding: const EdgeInsets.all(4),
-          child: SizedBox(
-            width: max(0.0, size - 8),
-            height: max(0.0, size - 8),
+        final keyFace = SizedBox.square(
+          dimension: kMinInteractiveDimension,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
             child: Container(
               decoration: BoxDecoration(
                 color: color,

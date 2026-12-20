@@ -138,6 +138,11 @@ void main() {
       (LogicalKeyboardKey.slash, '/', false, Keys.divide),
       (LogicalKeyboardKey.digit5, '%', true, Keys.percent),
       (LogicalKeyboardKey.period, '.', false, Keys.decimal),
+      (LogicalKeyboardKey.comma, ',', false, Keys.decimal),
+      // Some layouts produce punctuation on other keys or with Shift.
+      (LogicalKeyboardKey.keyM, ',', false, Keys.decimal),
+      (LogicalKeyboardKey.comma, '.', true, Keys.decimal),
+      (LogicalKeyboardKey.f9, null, false, Keys.sign),
       (LogicalKeyboardKey.equal, '=', false, Keys.equals),
       (LogicalKeyboardKey.enter, null, false, Keys.equals),
       (LogicalKeyboardKey.numpadEnter, null, false, Keys.equals),
@@ -148,6 +153,8 @@ void main() {
       (LogicalKeyboardKey.numpadMultiply, '*', false, Keys.multiply),
       (LogicalKeyboardKey.numpadDivide, '/', false, Keys.divide),
       (LogicalKeyboardKey.numpadDecimal, '.', false, Keys.decimal),
+      (LogicalKeyboardKey.numpadDecimal, ',', false, Keys.decimal),
+      (LogicalKeyboardKey.numpadComma, null, false, Keys.decimal),
     ];
     for (final example in cases) {
       final before = events.length;
@@ -182,6 +189,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, [Keys.one]);
 
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.f9);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.f9);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.f9);
+    await tester.pumpAndSettle();
+    expect(events, [Keys.one, Keys.sign]);
+
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyZ, character: 'z');
     await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyZ, character: 'z');
@@ -212,6 +225,8 @@ void main() {
         await tester.sendKeyDownEvent(modifier);
         await _press(tester, LogicalKeyboardKey.digit1, character: '1');
         await _press(tester, LogicalKeyboardKey.equal, character: '+');
+        await _press(tester, LogicalKeyboardKey.comma, character: ',');
+        await _press(tester, LogicalKeyboardKey.f9);
         await tester.sendKeyUpEvent(modifier);
       }
       await _press(tester, LogicalKeyboardKey.keyA, character: 'a');
@@ -219,6 +234,29 @@ void main() {
       expect(undos, 2);
     },
   );
+
+  testWidgets('calculator shortcuts leave a focused text field alone', (
+    tester,
+  ) async {
+    final events = <KeySymbol>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CalculatorShortcuts(
+            onKey: events.add,
+            onUndo: () {},
+            child: const TextField(),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    await _press(tester, LogicalKeyboardKey.comma, character: ',');
+    await _press(tester, LogicalKeyboardKey.f9);
+    expect(events, isEmpty);
+  });
 
   for (final route in <(String, String)>[
     ('Open dialog', 'Close dialog'),
@@ -240,6 +278,8 @@ void main() {
       await tester.tap(find.text(route.$1));
       await tester.pumpAndSettle();
       await _press(tester, LogicalKeyboardKey.digit9, character: '9');
+      await _press(tester, LogicalKeyboardKey.comma, character: ',');
+      await _press(tester, LogicalKeyboardKey.f9);
       await _press(
         tester,
         LogicalKeyboardKey.equal,

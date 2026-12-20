@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -130,7 +131,7 @@ void main() {
     expect(manager.isAdAvailable, isFalse);
   });
 
-  testWidgets('orientation failure cannot prevent the first calculator frame',
+  testWidgets('startup respects iOS rotation and tolerates Android lock failure',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     var orientationRequested = false;
@@ -148,7 +149,10 @@ void main() {
     await app.main();
     await tester.pumpAndSettle();
     expect(find.byType(app.CalculatorApp), findsOneWidget);
-    expect(orientationRequested, isTrue);
+    expect(orientationRequested, defaultTargetPlatform == TargetPlatform.android);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: const TargetPlatformVariant({
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  }));
 }

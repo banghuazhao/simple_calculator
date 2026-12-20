@@ -389,6 +389,97 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a zero divisor can be fixed in place on a small screen', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.localesTestValue = [const Locale('zh')];
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      await tester.pumpWidget(const CalculatorApp());
+      await tester.pumpAndSettle();
+      final panel = find.byKey(const ValueKey('display-panel'));
+      final initialRect = tester.getRect(panel);
+      for (final symbol in ['8', '÷', '0', '=']) {
+        await press(tester, symbol);
+      }
+      final hint = find.text(S.current.scientificDivideByZero);
+      expect(hint, findsOneWidget);
+      expect(tester.getRect(panel), initialRect);
+      expect(find.byTooltip(S.current.editSecondOperand), findsOneWidget);
+      expect(Processor.historyLog, isEmpty);
+
+      await press(tester, 'C');
+      expect(hint, findsNothing);
+      expect(current(tester), '0');
+      await press(tester, '2');
+      expect(find.text('= 4'), findsOneWidget);
+      await press(tester, '=');
+      expect(Processor.historyLog.single.equation, '8 ÷ 2 =');
+      expect(tester.getRect(panel), initialRect);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('overflow explains the error and keeps the first number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const CalculatorApp());
+      await tester.pumpAndSettle();
+      expect(Processor.paste('1e308'), isTrue);
+      for (final symbol in ['×', '9', '=']) {
+        await press(tester, symbol);
+      }
+      expect(find.text(S.current.scientificOverflow), findsOneWidget);
+      expect(Processor.historyLog, isEmpty);
+      await press(tester, '⌫');
+      expect(find.text(S.current.scientificOverflow), findsNothing);
+      await press(tester, '1');
+      await press(tester, '=');
+      expect(Processor.currentNumericValue, 1e308);
+      expect(Processor.historyLog, hasLength(1));
+    });
+
+    testWidgets('a matching preview stays visible, including percentages', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const CalculatorApp());
+      await tester.pumpAndSettle();
+      for (final symbol in ['1', '0', '0', '×', '1', '0', '%']) {
+        await press(tester, symbol);
+      }
+      expect(current(tester), '10');
+      expect(find.text('= 10'), findsOneWidget);
+      await press(tester, '=');
+      expect(find.text('= 10'), findsNothing);
+      expect(current(tester), '10');
+    });
+
+    testWidgets('the sidebar updates on completion and reuses a decimal sum', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 850);
+      await tester.pumpWidget(const CalculatorApp());
+      await tester.pumpAndSettle();
+      expect(find.byType(HistorySheet), findsOneWidget);
+      for (final symbol in ['1', '÷', '1', '0', '=', '2', '÷', '1', '0', '=']) {
+        await press(tester, symbol);
+      }
+      expect(find.text(S.current.historyVisibleSum(2, '0.3')), findsOneWidget);
+      for (final symbol in ['.', '3', '-']) {
+        await press(tester, symbol);
+      }
+      await tester.tap(find.text(S.current.historyUseSum));
+      await tester.pumpAndSettle();
+      expect(find.text('= 0'), findsOneWidget);
+      await press(tester, '=');
+      expect(current(tester), '0');
+      expect(Processor.historyLog.first.equation, '0.3 - 0.3 =');
+    });
+
     testWidgets('an unfinished calculation accepts a corrected operand', (
       tester,
     ) async {

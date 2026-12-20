@@ -230,6 +230,58 @@ class _CalculatorState extends State<Calculator> {
     );
   }
 
+  Widget _buildInputArea(BuildContext context, BoxConstraints constraints) {
+    // Short windows have room for two 260-point panes, but little room
+    // for a readable display above five rows of keys.
+    final sideBySide =
+        constraints.maxWidth >= 520 && constraints.maxHeight < 360;
+    return ValueListenableBuilder<CalcState>(
+      valueListenable: _calcState,
+      builder: (context, state, _) {
+        final display = Display(
+          current: state.current,
+          history: state.history,
+          isResult: state.isResult,
+          preview: state.preview,
+          error: state.error,
+          leftOperand: state.leftOperand,
+          rightOperand: state.rightOperand,
+          binaryOperator: state.binaryOperator,
+          rightOperandIsPercent: state.rightOperandIsPercent,
+          onCorrectOperand: _correctOperand,
+          onBackspace: () => input.KeyController.fire(
+            input.KeyEvent(const CalculatorKey(symbol: Keys.back)),
+          ),
+          onPaste: () => ClipboardHelper.paste(context),
+        );
+        final keypad = KeyPad(
+          activeOperator: state.isResult ? null : state.binaryOperator,
+          clearShowsAllClear: state.clearShowsAllClear,
+          canClearEntry: state.canClearEntry,
+        );
+        if (sideBySide) {
+          return Row(
+            children: [
+              Expanded(child: display),
+              Expanded(child: Center(child: keypad)),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Expanded(child: display),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight * 2 / 3,
+              ),
+              child: keypad,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<ThemeModel>(context);
@@ -246,13 +298,16 @@ class _CalculatorState extends State<Calculator> {
     final strings = S.of(context);
     final toolbarColor = model.readableTextColor;
 
-    final compactToolbar = screenSize.width < 380;
-    final toolbarButtonConstraints = compactToolbar
-        ? const BoxConstraints(minWidth: 38, minHeight: 44)
-        : const BoxConstraints(minWidth: 44, minHeight: 48);
-    final toolbarPadding = compactToolbar
-        ? const EdgeInsets.all(6)
-        : const EdgeInsets.all(8);
+    final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
+    final safeWidth =
+        screenSize.width - MediaQuery.paddingOf(context).horizontal;
+    final compactToolbar = safeWidth < 380;
+    // Keep all six Premium actions reachable in a 276-point safe area.
+    final toolbarButtonStyle = IconButton.styleFrom(
+      minimumSize: compactToolbar ? const Size.square(44) : const Size(44, 48),
+      padding: EdgeInsets.all(compactToolbar ? 6 : 8),
+      tapTargetSize: compactToolbar ? MaterialTapTargetSize.shrinkWrap : null,
+    );
 
     final calculatorColumn = Center(
       child: ConstrainedBox(
@@ -260,13 +315,14 @@ class _CalculatorState extends State<Calculator> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: compactToolbar ? 6 : 12,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     tooltip: strings.settings,
-                    constraints: toolbarButtonConstraints,
-                    padding: toolbarPadding,
+                    style: toolbarButtonStyle,
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const MorePage()),
@@ -292,7 +348,7 @@ class _CalculatorState extends State<Calculator> {
                       ),
                     ),
                   ),
-                  if (defaultTargetPlatform == TargetPlatform.macOS)
+                  if (isMacOS)
                     ListenableBuilder(
                       listenable: DesktopWindowHelper.instance,
                       builder: (_, _) {
@@ -300,8 +356,7 @@ class _CalculatorState extends State<Calculator> {
                         return IconButton(
                           key: const ValueKey('toolbar-pin-window-button'),
                           tooltip: strings.alwaysOnTop,
-                          constraints: toolbarButtonConstraints,
-                          padding: toolbarPadding,
+                          style: toolbarButtonStyle,
                           onPressed: () => unawaited(
                             DesktopWindowHelper.instance.toggleAlwaysOnTop(),
                           ),
@@ -315,8 +370,7 @@ class _CalculatorState extends State<Calculator> {
                   if (showPremiumTools)
                     IconButton(
                       tooltip: strings.premiumTools,
-                      constraints: toolbarButtonConstraints,
-                      padding: toolbarPadding,
+                      style: toolbarButtonStyle,
                       onPressed: () => Navigator.of(context).push<void>(
                         MaterialPageRoute(
                           builder: (_) => const PremiumPage(),
@@ -329,8 +383,7 @@ class _CalculatorState extends State<Calculator> {
                     ),
                   IconButton(
                     tooltip: strings.everydayTools,
-                    constraints: toolbarButtonConstraints,
-                    padding: toolbarPadding,
+                    style: toolbarButtonStyle,
                     onPressed: _openEverydayTools,
                     icon: Icon(
                       Icons.grid_view_rounded,
@@ -344,8 +397,7 @@ class _CalculatorState extends State<Calculator> {
                       children: [
                         IconButton(
                           tooltip: strings.undo,
-                          constraints: toolbarButtonConstraints,
-                          padding: toolbarPadding,
+                          style: toolbarButtonStyle,
                           onPressed: state.canUndo ? Processor.undo : null,
                           color: toolbarColor,
                           disabledColor: toolbarColor.withValues(alpha: 0.35),
@@ -354,8 +406,7 @@ class _CalculatorState extends State<Calculator> {
                         IconButton(
                           key: const ValueKey('toolbar-redo-button'),
                           tooltip: strings.redo,
-                          constraints: toolbarButtonConstraints,
-                          padding: toolbarPadding,
+                          style: toolbarButtonStyle,
                           onPressed: state.canRedo ? Processor.redo : null,
                           color: toolbarColor,
                           disabledColor: toolbarColor.withValues(alpha: 0.35),
@@ -366,54 +417,27 @@ class _CalculatorState extends State<Calculator> {
                   ),
                   IconButton(
                     tooltip: strings.history,
-                    constraints: toolbarButtonConstraints,
-                    padding: toolbarPadding,
+                    style: toolbarButtonStyle,
                     onPressed: _handleHistoryAction,
                     icon: Icon(Icons.history, color: toolbarColor),
                   ),
                 ],
               ),
             ),
-            // Display fills all available space above keypad
-            Expanded(
-              child: ValueListenableBuilder<CalcState>(
-                valueListenable: _calcState,
-                builder: (_, state, _) => Display(
-                  current: state.current,
-                  history: state.history,
-                  isResult: state.isResult,
-                  preview: state.preview,
-                  leftOperand: state.leftOperand,
-                  rightOperand: state.rightOperand,
-                  binaryOperator: state.binaryOperator,
-                  rightOperandIsPercent: state.rightOperandIsPercent,
-                  onCorrectOperand: _correctOperand,
-                  onBackspace: () => input.KeyController.fire(
-                    input.KeyEvent(const CalculatorKey(symbol: Keys.back)),
-                  ),
-                  onPaste: () => ClipboardHelper.paste(context),
-                ),
-              ),
-            ),
-            ValueListenableBuilder<CalcState>(
-              valueListenable: _calcState,
-              builder: (_, state, _) => KeyPad(
-                activeOperator: state.isResult ? null : state.binaryOperator,
-                clearShowsAllClear: state.clearShowsAllClear,
-                canClearEntry: state.canClearEntry,
-              ),
-            ),
+            Expanded(child: LayoutBuilder(builder: _buildInputArea)),
             SizedBox(height: screenHeight <= 740 ? 8 : 24),
             // Banner ad
-            if (!Platform.isMacOS && allowsAds)
+            if (!isMacOS && allowsAds && safeWidth >= AdSize.banner.width)
               SizedBox(
-                height: 50,
+                width: AdSize.banner.width.toDouble(),
+                height: AdSize.banner.height.toDouble(),
                 child: _isAdLoaded && _ad != null
                     ? AdWidget(key: ObjectKey(_ad), ad: _ad!)
                     : const SizedBox.shrink(),
               )
-            else if (Platform.isMacOS)
-              const SizedBox(height: 20),
+            else
+              // Keep the bottom keys tappable while clipboard feedback is visible.
+              const SizedBox(height: 24),
             const SizedBox(height: 8),
           ],
         ),

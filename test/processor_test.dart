@@ -43,6 +43,33 @@ void main() {
     await subscription.cancel();
   });
 
+  test('a sign can precede digits on either side of an operator', () async {
+    await press([Keys.sign, Keys.decimal, Keys.five]);
+    expect(state.current, '-0.5');
+    await press([Keys.sign]);
+    expect(state.current, '0.5');
+
+    await press([Keys.add, Keys.sign, Keys.back]);
+    expect(state.history, '0.5 +');
+    expect(state.rightOperand, isNull);
+    await press([Keys.sign, Keys.three]);
+    expect(state.current, '-3');
+    expect(state.preview, '-2.5');
+    await press([Keys.equals]);
+    expect(state.current, '-2.5');
+  });
+
+  test('a pending sign does not commit a zero operand', () async {
+    await press([Keys.eight, Keys.divide, Keys.sign]);
+    expect(state.current, '-0');
+    expect(state.preview, isNull);
+    await press([Keys.sign, Keys.multiply, Keys.sign, Keys.decimal, Keys.five]);
+    expect(state.preview, '-4');
+    expect(Processor.historyLog, isEmpty);
+    await press([Keys.equals]);
+    expect(Processor.historyLog.single.equation, '8 × -0.5 =');
+  });
+
   test(
     'backspacing the last negative digit allows percent and further input',
     () async {
@@ -169,6 +196,65 @@ void main() {
     expect(state.current, '1');
   });
 
+  test('decimal chains and history reruns carry no hidden residue', () async {
+    await press([Keys.decimal, Keys.one, Keys.add, Keys.decimal, Keys.two]);
+    expect(state.preview, '0.3');
+    await press([Keys.subtract, Keys.decimal, Keys.three]);
+    expect(state.preview, '0');
+    final sum = Processor.historyLog.single;
+    expect(sum.preciseResult, '0.3');
+    await press([Keys.equals]);
+    expect(Processor.currentNumericValue, 0);
+
+    expect(Processor.rerunHistory(sum.expression), isTrue);
+    expect(Processor.currentNumericValue, 0.3);
+    await press([
+      Keys.subtract,
+      Keys.decimal,
+      Keys.two,
+      Keys.subtract,
+      Keys.decimal,
+      Keys.one,
+      Keys.equals,
+    ]);
+    expect(state.current, '0');
+    expect(Processor.rerunHistory('2(0.1 + 0.2) - 0.6'), isTrue);
+    expect(Processor.currentNumericValue, 0);
+    expect(Processor.rerunHistory('2 ÷ (0.1 + 0.2 - 0.3)'), isFalse);
+  });
+
+  test(
+    'percentages and decimal factors can be used in further calculations',
+    () async {
+      await press([Keys.two, Keys.add, Keys.seven, Keys.percent, Keys.equals]);
+      expect(Processor.currentNumericValue, 2.14);
+      expect(Processor.rerunHistory('0.1 + 20%'), isTrue);
+      expect(Processor.currentNumericValue, 0.12);
+      await press([Keys.divide, Keys.decimal, Keys.one, Keys.equals]);
+      expect(Processor.currentNumericValue, 1.2);
+      await press([Keys.multiply, Keys.decimal, Keys.three, Keys.equals]);
+      expect(Processor.currentNumericValue, 0.36);
+    },
+  );
+
+  test('small differences and full-precision operands are retained', () async {
+    expect(Processor.rerunHistory('1.00000000000001 - 1'), isTrue);
+    expect(Processor.currentNumericValue, 1e-14);
+    expect(Processor.rerunHistory('1e-200 ÷ 2'), isTrue);
+    expect(Processor.currentNumericValue, 5e-201);
+    await press([
+      Keys.one,
+      Keys.divide,
+      Keys.three,
+      Keys.multiply,
+      Keys.three,
+      Keys.subtract,
+      Keys.one,
+      Keys.equals,
+    ]);
+    expect(state.current, '0');
+  });
+
   test('the largest finite pasted value remains usable', () async {
     final maximum = double.maxFinite.toString();
     expect(Processor.parsePastedNumber(maximum), maximum);
@@ -236,6 +322,66 @@ void main() {
       expect(Processor.historyLog.single.result, '5');
     },
   );
+
+  test('backspace lets the user replace a zero divisor after =', () async {
+    await press([Keys.eight, Keys.divide, Keys.zero, Keys.equals]);
+    expect(state.current, 'Error');
+    await press([Keys.back]);
+    expect(state.history, '8 ÷');
+    expect(state.isResult, isFalse);
+    await press([Keys.two, Keys.equals]);
+    expect(state.current, '4');
+    expect(Processor.historyLog.single.equation, '8 ÷ 2 =');
+  });
+
+  test(
+    'changing operators skips a cleared entry but uses typed zero',
+    () async {
+      await press([Keys.eight, Keys.multiply, Keys.four]);
+      expect(state.preview, '32');
+      Processor.clearEntry();
+      await flushStates();
+      expect(state.current, '0');
+      expect(state.preview, isNull);
+      await press([Keys.add]);
+      expect(state.history, '8 +');
+      expect(Processor.historyLog, isEmpty);
+
+      await press([Keys.multiply, Keys.zero, Keys.add]);
+      expect(state.history, '0 +');
+      expect(Processor.historyLog.single.equation, '8 × 0 =');
+    },
+  );
+
+  test(
+    'the history sidebar skips keystrokes that do not change the log',
+    () async {
+      var updates = 0;
+      final listener = Processor.historyChanges.listen((_) => updates++);
+      addTearDown(listener.cancel);
+      await press([Keys.one, Keys.add, Keys.two, Keys.back, Keys.three]);
+      expect(updates, 0);
+      await press([Keys.equals]);
+      expect(updates, 1);
+      await undo();
+      expect(updates, 1);
+      Processor.clearHistory();
+      await flushStates();
+      expect(updates, 2);
+    },
+  );
+
+  test('a tool result fills the pending operand in one undo step', () async {
+    await press([Keys.eight, Keys.multiply]);
+    Processor.useResult(2.5);
+    await flushStates();
+    expect(state.current, '2.5');
+    expect(state.preview, '20');
+    await undo();
+    expect(state.history, '8 ×');
+    expect(state.rightOperand, isNull);
+    expect(Processor.historyLog, isEmpty);
+  });
 
   test(
     'undo is safe when empty and restores each input and result step',

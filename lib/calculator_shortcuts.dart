@@ -128,7 +128,9 @@ class CalculatorShortcuts extends StatefulWidget {
       LogicalKeyboardKey.equal: Keys.equals,
       LogicalKeyboardKey.backspace: Keys.back,
       LogicalKeyboardKey.escape: Keys.clear,
+      LogicalKeyboardKey.f9: Keys.sign,
       LogicalKeyboardKey.period: Keys.decimal,
+      LogicalKeyboardKey.comma: Keys.decimal,
       LogicalKeyboardKey.minus: Keys.subtract,
       LogicalKeyboardKey.slash: Keys.divide,
       LogicalKeyboardKey.numpadAdd: Keys.add,
@@ -136,6 +138,7 @@ class CalculatorShortcuts extends StatefulWidget {
       LogicalKeyboardKey.numpadMultiply: Keys.multiply,
       LogicalKeyboardKey.numpadDivide: Keys.divide,
       LogicalKeyboardKey.numpadDecimal: Keys.decimal,
+      LogicalKeyboardKey.numpadComma: Keys.decimal,
     };
     for (final entry in keys.entries) {
       bindings[SingleActivator(entry.key, includeRepeats: false)] =
@@ -149,6 +152,7 @@ class CalculatorShortcuts extends StatefulWidget {
       '%': Keys.percent,
       '=': Keys.equals,
       '.': Keys.decimal,
+      ',': Keys.decimal,
     }.entries) {
       bindings[CharacterActivator(entry.key, includeRepeats: false)] =
           _CalculatorKeyIntent(entry.value);

@@ -994,96 +994,17 @@ class _BackupSection extends StatelessWidget {
   }
 
   Future<void> _importBackup(BuildContext context) async {
-    final model = context.read<ThemeModel>();
-    final strings = S.of(context);
-    final controller = TextEditingController();
-    final restored = await showDialog<bool>(
+    final jsonText = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        final ink = model.readableTextColor;
-        final outline = OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: ink),
-        );
-        return AlertDialog(
-          backgroundColor: model.backgroundColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: model.panelBorderColor),
-          ),
-          title: Text(strings.backupImport, style: TextStyle(color: ink)),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('backup-import-field'),
-                  controller: controller,
-                  minLines: 4,
-                  maxLines: 8,
-                  style: TextStyle(color: ink, fontSize: 12),
-                  decoration: InputDecoration(
-                    hintText: strings.backupPasteHint,
-                    hintStyle: TextStyle(color: ink.withValues(alpha: 0.6)),
-                    border: outline,
-                    enabledBorder: outline,
-                    focusedBorder: outline.copyWith(
-                      borderSide: BorderSide(color: ink, width: 2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      try {
-                        final data = await Clipboard.getData(
-                          Clipboard.kTextPlain,
-                        );
-                        if (data?.text != null) {
-                          controller.text = data!.text!;
-                        }
-                      } catch (_) {}
-                    },
-                    icon: Icon(Icons.content_paste_outlined, color: ink),
-                    label: Text(
-                      strings.pasteNumber,
-                      style: TextStyle(color: ink),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(strings.cancel, style: TextStyle(color: ink)),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: ink,
-                foregroundColor: model.backgroundColor,
-              ),
-              onPressed: () async {
-                final ok = await BackupManager.importJson(
-                  controller.text,
-                  model,
-                );
-                if (!dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop(ok);
-              },
-              child: Text(strings.backupImportAction),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _BackupImportDialog(),
     );
-    controller.dispose();
-    if (!context.mounted || restored == null) return;
+    if (!context.mounted || jsonText == null) return;
+    final restored = await BackupManager.importJson(
+      jsonText,
+      context.read<ThemeModel>(),
+    );
+    if (!context.mounted) return;
+    final strings = S.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -1130,6 +1051,98 @@ class _BackupSection extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BackupImportDialog extends StatefulWidget {
+  const _BackupImportDialog();
+
+  @override
+  State<_BackupImportDialog> createState() => _BackupImportDialogState();
+}
+
+class _BackupImportDialogState extends State<_BackupImportDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _paste() async {
+    try {
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      if (mounted && text != null) _controller.text = text;
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = context.watch<ThemeModel>();
+    final strings = S.of(context);
+    final ink = model.readableTextColor;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: ink),
+    );
+    return AlertDialog(
+      scrollable: true,
+      backgroundColor: model.backgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: model.panelBorderColor),
+      ),
+      title: Text(strings.backupImport, style: TextStyle(color: ink)),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('backup-import-field'),
+              controller: _controller,
+              minLines: 4,
+              maxLines: 8,
+              style: TextStyle(color: ink, fontSize: 12),
+              decoration: InputDecoration(
+                hintText: strings.backupPasteHint,
+                hintStyle: TextStyle(color: ink.withValues(alpha: 0.6)),
+                border: outline,
+                enabledBorder: outline,
+                focusedBorder: outline.copyWith(
+                  borderSide: BorderSide(color: ink, width: 2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _paste,
+                icon: Icon(Icons.content_paste_outlined, color: ink),
+                label: Text(strings.pasteNumber, style: TextStyle(color: ink)),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.cancel, style: TextStyle(color: ink)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: ink,
+            foregroundColor: model.backgroundColor,
+          ),
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(strings.backupImportAction),
         ),
       ],
     );

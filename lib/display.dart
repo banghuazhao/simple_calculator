@@ -18,6 +18,7 @@ class Display extends StatelessWidget {
     required this.history,
     this.isResult = false,
     this.preview,
+    this.error,
     this.leftOperand,
     this.rightOperand,
     this.binaryOperator,
@@ -31,6 +32,7 @@ class Display extends StatelessWidget {
   final String history;
   final bool isResult;
   final String? preview;
+  final CalculationError? error;
   final OperandEdit? leftOperand;
   final OperandEdit? rightOperand;
   final String? binaryOperator;
@@ -144,8 +146,12 @@ class Display extends StatelessWidget {
         final left = leftOperand;
         final right = rightOperand;
         final operator = binaryOperator;
-        final showPreview =
-            preview != null && !isResult && !isError && preview != current;
+        final errorHint = switch (error) {
+          CalculationError.divideByZero => strings.scientificDivideByZero,
+          CalculationError.overflow => strings.scientificOverflow,
+          null => null,
+        };
+        final showPreview = preview != null && !isResult && !isError;
 
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -186,6 +192,7 @@ class Display extends StatelessWidget {
 
                 return Align(
                   alignment: Alignment.bottomCenter,
+                  heightFactor: 1,
                   child: SizedBox(
                     height: panelHeight,
                     child: Material(
@@ -495,7 +502,28 @@ class Display extends StatelessWidget {
                                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
                                 child: AnimatedSwitcher(
                                   duration: transitionDuration,
-                                  child: showPreview
+                                  child: errorHint != null
+                                      ? Semantics(
+                                          key: const ValueKey(
+                                            'display-error-hint',
+                                          ),
+                                          liveRegion: true,
+                                          child: Align(
+                                            alignment: Alignment.centerRight,
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                errorHint,
+                                                style: previewStyle.copyWith(
+                                                  color: textColor,
+                                                ),
+                                                maxLines: 1,
+                                                softWrap: false,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : showPreview
                                       ? Align(
                                           key: const ValueKey(
                                             'display-live-preview-visible',

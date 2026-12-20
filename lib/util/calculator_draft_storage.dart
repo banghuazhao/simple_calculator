@@ -11,10 +11,15 @@ import 'package:simple_calculator/util/storage_manager.dart';
 
 typedef CalculatorNumber = ({String text, double? preciseValue});
 typedef CalculatorResult = ({String equation, CalculatorNumber number});
+
+/// A readout shown while the operator still awaits its first input digit.
+enum EntryPlaceholder { zero, negativeZero }
+
 typedef CalculatorDraft = ({
   CalculatorNumber valA,
   CalculatorNumber? valB,
   KeySymbol? op,
+  EntryPlaceholder? placeholder,
   bool percentB,
   CalculatorResult? result,
 });
@@ -58,10 +63,20 @@ class CalculatorDraftStorage {
         _ => null,
       };
       final percent = decoded['percent'];
+      final placeholder = switch (decoded['placeholder']) {
+        'zero' => EntryPlaceholder.zero,
+        'negativeZero' => EntryPlaceholder.negativeZero,
+        _ => null,
+      };
       if (left == null ||
           (decoded['right'] != null && right == null) ||
           (decoded['operator'] != null && operator == null) ||
           (right != null && operator == null) ||
+          (decoded['placeholder'] != null && placeholder == null) ||
+          (placeholder != null &&
+              (operator == null ||
+                  right != null ||
+                  decoded['result'] != null)) ||
           percent is! bool ||
           (percent && right == null)) {
         return null;
@@ -91,6 +106,7 @@ class CalculatorDraftStorage {
         valA: left,
         valB: right,
         op: operator,
+        placeholder: placeholder,
         percentB: percent,
         result: result,
       );
@@ -112,6 +128,7 @@ class CalculatorDraftStorage {
           'left': _numberToJson(draft.valA),
           if (draft.valB case final right?) 'right': _numberToJson(right),
           'operator': ?draft.op?.value,
+          'placeholder': ?draft.placeholder?.name,
           'percent': draft.percentB,
           if (result != null)
             'result': result == calculatorErrorResult

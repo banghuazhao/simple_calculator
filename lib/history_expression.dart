@@ -1,3 +1,4 @@
+import 'package:simple_calculator/basic_arithmetic.dart';
 import 'package:simple_calculator/premium/expression_engine.dart';
 
 /// The arithmetic supported by the history editor.
@@ -20,33 +21,28 @@ class HistoryExpression {
   static String normalize(String expression) =>
       expression.trim().replaceAll(_whitespace, ' ');
 
-  static double percentOperand(
-    double base,
-    String operator,
-    double percentage,
-  ) {
-    final fraction = percentage / 100;
-    return switch (operator) {
-      '+' || '-' || '−' => base * fraction,
-      _ => fraction,
-    };
-  }
-
   static double evaluate(String expression) {
     if (expression.isEmpty || expression.length > maxLength) {
       throw const FormatException('Invalid history expression length');
     }
     final input = expression.replaceAll('−', '-');
-    final binaryPercent = _binaryPercent.firstMatch(input);
-    if (binaryPercent != null) {
-      final base = _finite(double.parse(binaryPercent[1]!));
-      final operator = binaryPercent[2]!;
-      final percentage = _finite(double.parse(binaryPercent[3]!));
-      final operand = _finite(percentOperand(base, operator, percentage));
-      return ExpressionEngine.evaluate('$base $operator $operand');
+    final binary = _binaryPercent.firstMatch(input);
+    if (binary != null) {
+      return _finite(
+        BasicArithmetic.evaluate(
+          double.parse(binary[1]!),
+          binary[2]!,
+          double.parse(binary[3]!),
+          percent: true,
+        ),
+      );
     }
     final percent = _percent.firstMatch(input);
-    if (percent != null) return _finite(double.parse(percent[1]!)) / 100;
+    if (percent != null) {
+      return _finite(
+        BasicArithmetic.evaluate(double.parse(percent[1]!), '÷', 100),
+      );
+    }
     if (!_numericOperators.hasMatch(input)) {
       throw const FormatException('Expected an arithmetic expression');
     }
@@ -56,7 +52,10 @@ class HistoryExpression {
     if (nonNumbers.contains('e') || nonNumbers.contains('E')) {
       throw const FormatException('Expected a number');
     }
-    return ExpressionEngine.evaluate(input);
+    return ExpressionEngine.evaluate(
+      input,
+      arithmetic: BasicArithmetic.evaluate,
+    );
   }
 
   static double _finite(double value) {

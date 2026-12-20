@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:simple_calculator/basic_arithmetic.dart';
 import 'package:simple_calculator/calculator_key.dart';
 import 'package:simple_calculator/history_expression.dart';
 import 'package:simple_calculator/key_controller.dart';
@@ -12,6 +13,8 @@ import 'package:simple_calculator/util/storage_manager.dart';
 enum OperandPosition { left, right }
 
 enum OperandCorrection { applied, invalid, stale }
+
+enum CalculationError { divideByZero, overflow }
 
 /// The value seen when opening the number editor. The revision keeps a dialog
 /// opened for an older calculation from changing the current one.
@@ -37,6 +40,7 @@ class CalcState {
   final bool canUndo;
   final bool canRedo;
   final String? preview; // live preview before pressing =
+  final CalculationError? error;
   final String? memory; // formatted saved memory value, if non-null
   final OperandEdit? leftOperand;
   final OperandEdit? rightOperand;
@@ -52,6 +56,7 @@ class CalcState {
     this.canUndo = false,
     this.canRedo = false,
     this.preview,
+    this.error,
     this.memory,
     this.leftOperand,
     this.rightOperand,
@@ -115,13 +120,15 @@ typedef _Snapshot = CalculatorDraft;
 
 abstract class Processor {
   static const _Number _zero = (text: '0', preciseValue: null);
+  static const _Number _negativeZero = (text: '-0', preciseValue: null);
   static const _error = calculatorErrorResult;
   static const _memoryKey = 'calculator_memory_v1';
-  static const int maxInputDigits = 15;
+  static const int maxInputDigits = BasicArithmetic.significantDigits;
 
   static KeySymbol? _operator;
   static _Number _valA = _zero;
   static _Number? _valB;
+  static EntryPlaceholder? _placeholder;
   static bool _percentB = false;
   static _Calculation? _result;
   static int _inputRevision = 0;
@@ -134,22 +141,33 @@ abstract class Processor {
 
   static final StreamController<CalcState> _controller =
       StreamController<CalcState>.broadcast();
+  static final _historyChanges = StreamController<void>.broadcast();
 
   static StreamSubscription<CalcState> listen(
     void Function(CalcState) handler,
   ) => _controller.stream.listen(handler);
+
+  /// Sidebars only need to rebuild when the log itself changes.
+  static Stream<void> get historyChanges => _historyChanges.stream;
 
   static void refresh() => _controller.add(_calcState);
 
   /// The latest state is also available synchronously for the first frame.
   static CalcState get state => _calcState;
 
+  static _Number get _activeNumber =>
+      _result?.number ??
+      _valB ??
+      switch (_placeholder) {
+        EntryPlaceholder.zero => _zero,
+        EntryPlaceholder.negativeZero => _negativeZero,
+        null => _valA,
+      };
+
   /// Current displayed finite numeric value, useful for bridging to tools.
   static double? get currentNumericValue {
-    final result = _result;
-    if (result == _error) return null;
-    final active = result?.number ?? (_valB ?? _valA);
-    final value = _valueOf(active);
+    if (_result == _error) return null;
+    final value = _valueOf(_activeNumber);
     return value != null && value.isFinite ? value : null;
   }
 
@@ -164,33 +182,26 @@ abstract class Processor {
   static bool get hasMemory => _memory != null;
   static double? get memoryValue => _memory;
 
-  static String? _computePreview() {
-    if (_result != null) return null;
-    final operator = _operator;
-    final right = _valB;
-    if (operator == null || right == null) return null;
-    final a = _valueOf(_valA);
-    final rightValue = _valueOf(right);
-    if (a == null || rightValue == null || !a.isFinite || !rightValue.isFinite) {
-      return null;
-    }
-    final b = _percentB
-        ? HistoryExpression.percentOperand(a, operator.value, rightValue)
-        : rightValue;
-    final value = switch (operator) {
-      Keys.divide => a / b,
-      Keys.multiply => a * b,
-      Keys.subtract => a - b,
-      _ => a + b,
-    };
-    if (!value.isFinite) return null;
-    return formatResult(value);
-  }
+  static double _evaluate(KeySymbol operator, _Number right) =>
+      BasicArithmetic.evaluate(
+        _valueOf(_valA) ?? double.nan,
+        operator.value,
+        _valueOf(right) ?? double.nan,
+        percent: _percentB,
+      );
 
   static CalcState get _calcState {
     final result = _result;
     final operator = _operator;
     final right = _valB;
+    final preview = result == null && operator != null && right != null
+        ? _evaluate(operator, right)
+        : null;
+    final error = result != _error
+        ? null
+        : operator == Keys.divide && right != null && _valueOf(right) == 0
+        ? CalculationError.divideByZero
+        : CalculationError.overflow;
     final expression = operator == null
         ? ''
         : '${_valA.text} ${operator.value}${_percentB ? ' ${right!.text}%' : ''}';
@@ -198,12 +209,15 @@ abstract class Processor {
     // left or right operand. Basic results keep their original operands.
     final editable = result == null || operator != null || result == _error;
     return CalcState(
-      current: result?.number.text ?? (right ?? _valA).text,
+      current: _activeNumber.text,
       history: result?.equation ?? expression,
       isResult: result != null,
       canUndo: canUndo,
       canRedo: canRedo,
-      preview: _computePreview(),
+      preview: preview != null && preview.isFinite
+          ? formatResult(preview)
+          : null,
+      error: error,
       memory: _memory == null ? null : formatResult(_memory!),
       leftOperand: editable ? _editFor(OperandPosition.left, _valA) : null,
       rightOperand: right == null
@@ -211,15 +225,8 @@ abstract class Processor {
           : _editFor(OperandPosition.right, right),
       binaryOperator: operator?.value,
       rightOperandIsPercent: _percentB,
-      clearShowsAllClear:
-          result == null &&
-          operator != null &&
-          (right == null || right == _zero),
-      canClearEntry:
-          result == null &&
-          operator != null &&
-          right != null &&
-          right != _zero,
+      clearShowsAllClear: result == null && operator != null && !_canClearEntry,
+      canClearEntry: _canClearEntry,
     );
   }
 
@@ -231,7 +238,10 @@ abstract class Processor {
         revision: _inputRevision,
       );
 
-  static void dispose() => _controller.close();
+  static void dispose() {
+    _controller.close();
+    _historyChanges.close();
+  }
 
   // ── Memory ───────────────────────────────────────────────────────────────
 
@@ -280,7 +290,7 @@ abstract class Processor {
   static void memoryAdd() {
     final value = currentNumericValue;
     if (value == null) return;
-    final updated = (_memory ?? 0) + value;
+    final updated = BasicArithmetic.evaluate(_memory ?? 0, '+', value);
     if (!updated.isFinite) return;
     _memory = updated;
     _saveMemory();
@@ -290,7 +300,7 @@ abstract class Processor {
   static void memorySubtract() {
     final value = currentNumericValue;
     if (value == null) return;
-    final updated = (_memory ?? 0) - value;
+    final updated = BasicArithmetic.evaluate(_memory ?? 0, '-', value);
     if (!updated.isFinite) return;
     _memory = updated;
     _saveMemory();
@@ -300,18 +310,7 @@ abstract class Processor {
   static void memoryRecall() {
     final value = _memory;
     if (value == null || !value.isFinite) return;
-    final before = _snapshot;
-    final number = _formattedNumber(value);
-    if (_result != null) {
-      _clear();
-      _valA = number;
-    } else if (_operator == null) {
-      _valA = number;
-    } else {
-      _valB = number;
-      _percentB = false;
-    }
-    _finishAction(before);
+    _enterNumber(_formattedNumber(value));
   }
 
   // ── Undo & Redo ──────────────────────────────────────────────────────────
@@ -320,6 +319,7 @@ abstract class Processor {
     valA: _valA,
     valB: _valB,
     op: _operator,
+    placeholder: _placeholder,
     percentB: _percentB,
     result: _result,
   );
@@ -368,6 +368,7 @@ abstract class Processor {
     _valA = snapshot.valA;
     _valB = snapshot.valB;
     _operator = snapshot.op;
+    _placeholder = snapshot.placeholder;
     _percentB = snapshot.percentB;
     _result = snapshot.result;
   }
@@ -407,9 +408,11 @@ abstract class Processor {
       if (entry.id >= _historyIdSeq) _historyIdSeq = entry.id + 1;
     }
     if (_historyIdSeq > HistoryStorage.maxId) _historyIdSeq = 0;
+    _historyChanges.add(null);
   }
 
   static void _saveHistory() {
+    _historyChanges.add(null);
     unawaited(
       HistoryStorage.instance.save(
         _history.map(
@@ -566,17 +569,19 @@ abstract class Processor {
   static bool paste(String text) {
     final value = parseNumericInput(text);
     if (value == null) return false;
+    _enterNumber(_formattedNumber(value));
+    return true;
+  }
+
+  static void _enterNumber(_Number number) {
     final before = _snapshot;
     if (_result != null) _clear();
-    final number = _formattedNumber(value);
     if (_operator == null) {
       _valA = number;
     } else {
-      _valB = number;
-      _percentB = false;
+      _replaceRight(number);
     }
     _finishAction(before);
-    return true;
   }
 
   /// Load a history result back into the calculator as the current value, or
@@ -592,25 +597,24 @@ abstract class Processor {
         ? null
         : double.tryParse(preciseResult);
     final number = _number(result, preciseValue: preciseValue);
-    if (asOperandIfPending &&
-        _result == null &&
-        _operator != null &&
-        _valB == null) {
-      final before = _snapshot;
-      _valB = number;
-      _percentB = false;
-      _finishAction(before);
-      return;
-    }
-    _useNumber(number);
+    _useNumber(number, asOperandIfPending: asOperandIfPending);
   }
 
   /// Send a result from another tool to the calculator without rounding it.
   static void useResult(double value) {
-    if (value.isFinite) _useNumber(_formattedNumber(value));
+    if (value.isFinite) {
+      _useNumber(_formattedNumber(value), asOperandIfPending: true);
+    }
   }
 
-  static void _useNumber(_Number number) {
+  static void _useNumber(_Number number, {required bool asOperandIfPending}) {
+    if (asOperandIfPending &&
+        _operator != null &&
+        _valB == null &&
+        _result == null) {
+      _enterNumber(number);
+      return;
+    }
     final before = _snapshot;
     _clear();
     _valA = number;
@@ -658,14 +662,15 @@ abstract class Processor {
     _finishAction(before);
   }
 
+  static bool get _canClearEntry =>
+      (_result == null || _result == _error) &&
+      (_valB != null || _placeholder == EntryPlaceholder.negativeZero);
+
   static void clearEntry() {
     final before = _snapshot;
-    if (_result == null &&
-        _operator != null &&
-        _valB != null &&
-        _valB != _zero) {
-      _valB = _zero;
-      _percentB = false;
+    if (_canClearEntry) {
+      _result = null;
+      _replaceRight(null, placeholder: EntryPlaceholder.zero);
     } else {
       _clear();
     }
@@ -673,7 +678,12 @@ abstract class Processor {
   }
 
   static void _handleFunction(KeySymbol symbol) {
-    if (_result != null) _condense();
+    if (_result == _error && symbol == Keys.back) {
+      // Edit the operand that failed, keeping the rest of the expression.
+      _result = null;
+    } else if (_result != null) {
+      _condense();
+    }
 
     switch (symbol) {
       case Keys.clear:
@@ -718,10 +728,12 @@ abstract class Processor {
     if (_result != null) _condense();
 
     _operator = symbol;
+    _placeholder = null;
   }
 
   static _Number _trimTrailingDecimal(_Number number) {
     final text = number.text;
+    if (text == '-0') return _zero;
     if (!text.endsWith('.')) return number;
     final trimmed = text.substring(0, text.length - 1);
     return trimmed == '-0'
@@ -737,8 +749,10 @@ abstract class Processor {
     if (_operator == null) {
       _valA = _appendInput(_valA, value);
     } else {
-      _valB = _appendInput(_percentB ? _zero : _valB ?? _zero, value);
-      _percentB = false;
+      final start = _placeholder == EntryPlaceholder.negativeZero
+          ? _negativeZero
+          : _zero;
+      _replaceRight(_appendInput(_percentB ? _zero : _valB ?? start, value));
     }
   }
 
@@ -750,6 +764,7 @@ abstract class Processor {
       return _number('$text.');
     }
     if (_countDigits(text) >= maxInputDigits) return number;
+    if (text == '-0') return _number('-$value');
     return _number(text == '0' ? value : '$text$value');
   }
 
@@ -759,8 +774,10 @@ abstract class Processor {
   static void _back() {
     if (_percentB) {
       _percentB = false;
+    } else if (_placeholder != null) {
+      _placeholder = null;
     } else if (_valB != null) {
-      _valB = _backspaceValue(_valB!);
+      _replaceRight(_backspaceValue(_valB!));
     } else if (_operator != null) {
       _operator = null;
     } else if (_valA.text != '0') {
@@ -779,19 +796,28 @@ abstract class Processor {
     return remaining.isEmpty ? null : _number(remaining);
   }
 
+  static void _replaceRight(_Number? number, {EntryPlaceholder? placeholder}) {
+    _valB = number;
+    _placeholder = placeholder;
+    _percentB = false;
+  }
+
   static void _clear() {
     _valA = _zero;
-    _valB = null;
-    _percentB = false;
+    _replaceRight(null);
     _operator = null;
     _result = null;
   }
 
   static void _sign() {
-    if (_valB != null) {
-      _valB = _negate(_valB!);
-    } else if (_valA.text != '0') {
+    if (_operator == null) {
       _valA = _negate(_valA);
+    } else if (_valB == null) {
+      _placeholder = _placeholder == EntryPlaceholder.negativeZero
+          ? EntryPlaceholder.zero
+          : EntryPlaceholder.negativeZero;
+    } else {
+      _valB = _negate(_valB!);
     }
   }
 
@@ -805,6 +831,7 @@ abstract class Processor {
   }
 
   static void _percent() {
+    if (_placeholder != null) return;
     final value = _valueOf(_valB ?? _valA);
     if (value == null || !value.isFinite) {
       _result = _error;
@@ -814,7 +841,7 @@ abstract class Processor {
       _valB = _trimTrailingDecimal(_valB!);
       _percentB = true;
     } else if (_valA.text != '0') {
-      _valA = _formattedNumber(value / 100);
+      _valA = _formattedNumber(BasicArithmetic.evaluate(value, '÷', 100));
     }
   }
 
@@ -822,26 +849,7 @@ abstract class Processor {
     final operator = _operator;
     final right = _valB;
     if (operator == null || right == null) return;
-    final a = _valueOf(_valA);
-    final rightValue = _valueOf(right);
-    if (a == null ||
-        rightValue == null ||
-        !a.isFinite ||
-        !rightValue.isFinite) {
-      _result = _error;
-      return;
-    }
-
-    final b = _percentB
-        ? HistoryExpression.percentOperand(a, operator.value, rightValue)
-        : rightValue;
-    final result = switch (operator) {
-      Keys.divide => a / b,
-      Keys.multiply => a * b,
-      Keys.subtract => a - b,
-      _ => a + b,
-    };
-
+    final result = _evaluate(operator, right);
     if (!result.isFinite) {
       _result = _error;
       return;
@@ -895,7 +903,9 @@ abstract class Processor {
   static String formatResult(double value) {
     // Round away binary floating-point noise (0.1 + 0.2 = 0.3, not
     // 0.30000000000000004) while keeping 15 significant digits.
-    final rounded = double.parse(value.toStringAsPrecision(15));
+    final rounded = double.parse(
+      value.toStringAsPrecision(BasicArithmetic.significantDigits),
+    );
     if (rounded == 0) return '0';
     final str = (rounded.isFinite ? rounded : value).toString();
     final exponentIndex = str.indexOf('e');
