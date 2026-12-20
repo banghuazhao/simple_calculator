@@ -10,6 +10,7 @@ import 'package:simple_calculator/premium/scientific_graph_page.dart';
 import 'package:simple_calculator/premium/scientific_history.dart';
 import 'package:simple_calculator/premium/scientific_history_page.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
@@ -461,23 +462,38 @@ class _ScientificPageState extends State<ScientificPage> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                livePreview != null
-                    ? '= ${_formatResult(livePreview)}'
-                    : strings.scientificExpressionHelp,
-                key: livePreview != null
-                    ? const ValueKey('scientific-live-preview')
-                    : const ValueKey('scientific-expression-help'),
-                maxLines: 1,
-                softWrap: false,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: livePreview != null
-                      ? ink
-                      : (model.highContrastEnabled
-                            ? ink
-                            : ink.withValues(alpha: 0.7)),
-                  fontWeight: livePreview != null ? FontWeight.w600 : null,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              child: AnimatedSwitcher(
+                duration: AppMotion.duration(context, AppMotion.fast),
+                switchInCurve: AppMotion.emphasized,
+                switchOutCurve: AppMotion.exitCurve,
+                transitionBuilder: (child, animation) =>
+                    AppMotion.fadeSlideTransition(
+                      child,
+                      animation,
+                      beginOffset: const Offset(0, 0.2),
+                    ),
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [...previousChildren, ?currentChild],
+                ),
+                child: Text(
+                  livePreview != null
+                      ? '= ${_formatResult(livePreview)}'
+                      : strings.scientificExpressionHelp,
+                  key: livePreview != null
+                      ? const ValueKey('scientific-live-preview')
+                      : const ValueKey('scientific-expression-help'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: livePreview != null
+                        ? ink
+                        : (model.highContrastEnabled
+                              ? ink
+                              : ink.withValues(alpha: 0.7)),
+                    fontWeight: livePreview != null ? FontWeight.w600 : null,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),
@@ -516,68 +532,82 @@ class _ScientificPageState extends State<ScientificPage> {
             ),
           ],
         ),
-        if (result != null && displayedResult != null) ...[
-          const SizedBox(height: 8),
-          DecoratedBox(
-            key: _resultAnchor,
-            decoration: BoxDecoration(
-              color: model.panelColor,
-              border: Border.all(color: model.panelBorderColor),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.scientificResult,
-                                style: TextStyle(color: model.panelTextColor),
-                              ),
-                              SelectableText(
-                                displayedResult,
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(
-                                      color: model.panelTextColor,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
+        AnimatedReveal(
+          key: _resultAnchor,
+          visible: result != null && displayedResult != null,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: AnimatedContainer(
+              duration: AppMotion.duration(context, AppMotion.theme),
+              curve: AppMotion.curve,
+              decoration: BoxDecoration(
+                color: model.panelColor,
+                border: Border.all(color: model.panelBorderColor),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.scientificResult,
+                                  style: TextStyle(color: model.panelTextColor),
+                                ),
+                                if (displayedResult != null)
+                                  AnimatedValueSwitcher(
+                                    valueKey: displayedResult,
+                                    scale: true,
+                                    child: SelectableText(
+                                      displayedResult,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineSmall
+                                          ?.copyWith(
+                                            color: model.panelTextColor,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
                                     ),
-                              ),
-                            ],
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
+                        if (displayedResult != null)
+                          IconButton(
+                            tooltip: strings.copyResult,
+                            icon: Icon(
+                              Icons.copy_outlined,
+                              color: model.panelTextColor,
+                            ),
+                            onPressed: () =>
+                                ClipboardHelper.copy(context, displayedResult),
+                          ),
+                      ],
+                    ),
+                    if (result != null)
+                      TextButton.icon(
+                        onPressed: () => _useResult(result),
+                        icon: const Icon(Icons.calculate_outlined),
+                        label: Text(strings.reuseResult),
                       ),
-                      IconButton(
-                        tooltip: strings.copyResult,
-                        icon: Icon(
-                          Icons.copy_outlined,
-                          color: model.panelTextColor,
-                        ),
-                        onPressed: () =>
-                            ClipboardHelper.copy(context, displayedResult),
-                      ),
-                    ],
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _useResult(result),
-                    icon: const Icon(Icons.calculate_outlined),
-                    label: Text(strings.reuseResult),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }
@@ -613,28 +643,36 @@ class _ScientificPageState extends State<ScientificPage> {
       primary ? model.backgroundColor : model.textColor2,
     );
     final tooltip = _keyTooltip(key, strings);
-    final button = TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor: foreground,
-        backgroundColor: background,
-        padding: const EdgeInsets.all(4),
-        minimumSize: const Size(0, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        side: model.highContrastEnabled ? BorderSide(color: foreground) : null,
-      ),
-      onPressed: () => _pressKey(key),
-      child: key == '⌫'
-          ? const Icon(Icons.backspace_outlined, size: 20)
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                key,
-                style: TextStyle(
-                  fontSize: key.length > 1 ? 14 : 20,
-                  fontWeight: FontWeight.w600,
+    final button = PressScale(
+      pressedScale: 0.93,
+      hoverScale: 1.02,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: foreground,
+          backgroundColor: background,
+          padding: const EdgeInsets.all(4),
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          side: model.highContrastEnabled
+              ? BorderSide(color: foreground)
+              : null,
+        ),
+        onPressed: () => _pressKey(key),
+        child: key == '⌫'
+            ? const Icon(Icons.backspace_outlined, size: 20)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  key,
+                  style: TextStyle(
+                    fontSize: key.length > 1 ? 14 : 20,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
+      ),
     );
     return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
@@ -657,35 +695,51 @@ class _ScientificPageState extends State<ScientificPage> {
               ],
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                FilterChip(
-                  key: const ValueKey('scientific-2nd-chip'),
-                  label: const Text('2nd'),
-                  selected: _secondFunctions,
-                  onSelected: (selected) =>
-                      setState(() => _secondFunctions = selected),
-                ),
-                for (final name in _secondFunctions
-                    ? _extraFunctions
-                    : _basicFunctions)
+            AnimatedSwitcher(
+              duration: AppMotion.duration(context, AppMotion.medium),
+              switchInCurve: AppMotion.emphasized,
+              switchOutCurve: AppMotion.exitCurve,
+              transitionBuilder: (child, animation) =>
+                  AppMotion.fadeSlideTransition(
+                    child,
+                    animation,
+                    beginOffset: const Offset(0, 0.08),
+                  ),
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: AlignmentDirectional.topStart,
+                children: [...previousChildren, ?currentChild],
+              ),
+              child: Wrap(
+                key: ValueKey(_secondFunctions),
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilterChip(
+                    key: const ValueKey('scientific-2nd-chip'),
+                    label: const Text('2nd'),
+                    selected: _secondFunctions,
+                    onSelected: (selected) =>
+                        setState(() => _secondFunctions = selected),
+                  ),
+                  for (final name in _secondFunctions
+                      ? _extraFunctions
+                      : _basicFunctions)
+                    ActionChip(
+                      label: Text(name),
+                      onPressed: () {
+                        unawaited(InputFeedback.keyClick());
+                        _insert(name, function: true);
+                      },
+                    ),
                   ActionChip(
-                    label: Text(name),
+                    label: const Text('e'),
                     onPressed: () {
                       unawaited(InputFeedback.keyClick());
-                      _insert(name, function: true);
+                      _insert('e');
                     },
                   ),
-                ActionChip(
-                  label: const Text('e'),
-                  onPressed: () {
-                    unawaited(InputFeedback.keyClick());
-                    _insert('e');
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         );
@@ -729,8 +783,13 @@ class _ScientificPageState extends State<ScientificPage> {
                 tooltip: _showKeyboard
                     ? strings.scientificHideKeyboard
                     : strings.scientificShowKeyboard,
-                icon: Icon(
-                  _showKeyboard ? Icons.keyboard_hide : Icons.keyboard_outlined,
+                icon: AnimatedIconSwap(
+                  child: Icon(
+                    _showKeyboard
+                        ? Icons.keyboard_hide
+                        : Icons.keyboard_outlined,
+                    key: ValueKey(_showKeyboard),
+                  ),
                 ),
                 onPressed: _toggleKeyboard,
               ),

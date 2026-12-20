@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/key_controller.dart' as keycontroller;
 import 'package:simple_calculator/key_symbol.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
@@ -59,23 +60,24 @@ class _CalculatorKeyState extends State<CalculatorKey>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 85),
-    reverseDuration: const Duration(milliseconds: 140),
+    duration: const Duration(milliseconds: 75),
+    reverseDuration: const Duration(milliseconds: 165),
   );
   late final Animation<double> _scale = Tween<double>(
     begin: 1.0,
-    end: 0.965,
+    end: 0.935,
   ).animate(
     CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeOutCubic,
+      reverseCurve: const Cubic(0.18, 1.12, 0.36, 1.0),
     ),
   );
 
   Timer? _holdDelay;
   Timer? _repeatTimer;
   bool _repeated = false;
+  bool _pressed = false;
   bool _hovered = false;
 
   @override
@@ -92,10 +94,17 @@ class _CalculatorKeyState extends State<CalculatorKey>
     _repeatTimer = null;
   }
 
+  void _setPressed(bool value) {
+    if (_pressed != value && mounted) {
+      setState(() => _pressed = value);
+    }
+  }
+
   void _onTapDown(TapDownDetails _) {
     _repeated = false;
+    _setPressed(true);
     unawaited(InputFeedback.keyClick());
-    if (!MediaQuery.disableAnimationsOf(context)) _controller.forward();
+    if (!AppMotion.reduceMotion(context)) _controller.forward();
     if (widget.symbol == Keys.back) {
       _cancelRepeat();
       _holdDelay = Timer(const Duration(milliseconds: 380), () {
@@ -116,6 +125,7 @@ class _CalculatorKeyState extends State<CalculatorKey>
 
   void _onTapUp(TapUpDetails _) {
     _cancelRepeat();
+    _setPressed(false);
     _controller.reverse();
     if (!_repeated) {
       _fireKey();
@@ -133,6 +143,7 @@ class _CalculatorKeyState extends State<CalculatorKey>
 
   void _onSemanticTap() {
     unawaited(InputFeedback.keyClick());
+    _setPressed(false);
     _controller.reverse();
     _fireKey();
   }
@@ -140,12 +151,14 @@ class _CalculatorKeyState extends State<CalculatorKey>
   void _onTapCancel() {
     _cancelRepeat();
     _repeated = false;
+    _setPressed(false);
     _controller.reverse();
   }
 
   void _onLongPress() {
     _cancelRepeat();
     _repeated = false;
+    _setPressed(false);
     _controller.reverse();
     unawaited(InputFeedback.mediumImpact());
     widget.onLongPress?.call();
@@ -204,7 +217,11 @@ class _CalculatorKeyState extends State<CalculatorKey>
     final Color foreground = isActive
         ? ThemeModel.readableOn(rawColor, baseColor)
         : baseForeground;
-    final Color color = _hovered && !model.highContrastEnabled
+    final Color color = model.highContrastEnabled
+        ? rawColor
+        : _pressed
+        ? Color.alphaBlend(foreground.withValues(alpha: 0.14), rawColor)
+        : _hovered
         ? Color.alphaBlend(foreground.withValues(alpha: 0.08), rawColor)
         : rawColor;
 
@@ -215,6 +232,11 @@ class _CalculatorKeyState extends State<CalculatorKey>
           fontWeight: isEquals || isActive ? FontWeight.w700 : FontWeight.w500,
         ) ??
         const TextStyle();
+    final surfaceDuration = AppMotion.duration(
+      context,
+      _pressed ? const Duration(milliseconds: 70) : AppMotion.theme,
+    );
+    final labelDuration = AppMotion.duration(context, AppMotion.fast);
 
     return ListenableBuilder(
       listenable: InputSettings.instance,
@@ -228,7 +250,9 @@ class _CalculatorKeyState extends State<CalculatorKey>
           dimension: kMinInteractiveDimension,
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Container(
+            child: AnimatedContainer(
+              duration: surfaceDuration,
+              curve: AppMotion.curve,
               decoration: BoxDecoration(
                 color: color,
                 border: model.highContrastEnabled
@@ -244,17 +268,53 @@ class _CalculatorKeyState extends State<CalculatorKey>
                         width: 2,
                       )
                     : null,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(
+                  !reduceMotion && _pressed ? 22 : 16,
+                ),
               ),
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(displayLabel, style: style),
+                  child: AnimatedDefaultTextStyle(
+                    duration: surfaceDuration,
+                    curve: AppMotion.curve,
+                    style: style,
+                    child: labelDuration == Duration.zero
+                        ? Text(displayLabel)
+                        : AnimatedSwitcher(
+                            duration: labelDuration,
+                            switchInCurve: AppMotion.emphasized,
+                            switchOutCurve: AppMotion.exitCurve,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: animation.drive(
+                                      Tween<double>(begin: 0.82, end: 1.0),
+                                    ),
+                                    child: child,
+                                  ),
+                                ),
+                            child: Text(
+                              displayLabel,
+                              key: ValueKey(displayLabel),
+                            ),
+                          ),
+                  ),
                 ),
               ),
             ),
           ),
         );
+
+        final interactiveFace = reduceMotion
+            ? keyFace
+            : AnimatedScale(
+                scale: _hovered && !_pressed ? 1.02 : 1.0,
+                duration: AppMotion.fast,
+                curve: AppMotion.emphasized,
+                child: ScaleTransition(scale: _scale, child: keyFace),
+              );
 
         return Semantics(
           label: _accessibilityLabel(S.of(context)),
@@ -273,9 +333,7 @@ class _CalculatorKeyState extends State<CalculatorKey>
               onTapUp: _onTapUp,
               onTapCancel: _onTapCancel,
               onLongPress: widget.onLongPress == null ? null : _onLongPress,
-              child: reduceMotion
-                  ? keyFace
-                  : ScaleTransition(scale: _scale, child: keyFace),
+              child: interactiveFace,
             ),
           ),
         );

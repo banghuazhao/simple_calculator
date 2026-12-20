@@ -6,12 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
-class Display extends StatelessWidget {
+class Display extends StatefulWidget {
   const Display({
     super.key,
     required this.current,
@@ -41,6 +42,34 @@ class Display extends StatelessWidget {
   final VoidCallback? onBackspace;
   final VoidCallback? onPaste;
 
+  @override
+  State<Display> createState() => _DisplayState();
+}
+
+class _DisplayState extends State<Display> with SingleTickerProviderStateMixin {
+  int _errorShakeCount = 0;
+  double _swipeDirection = -1;
+  late final AnimationController _swipeNudge = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+  );
+
+  @override
+  void didUpdateWidget(covariant Display oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final isError = widget.current == 'Error' || widget.error != null;
+    final wasError = oldWidget.current == 'Error' || oldWidget.error != null;
+    if (isError && (!wasError || widget.error != oldWidget.error)) {
+      _errorShakeCount++;
+    }
+  }
+
+  @override
+  void dispose() {
+    _swipeNudge.dispose();
+    super.dispose();
+  }
+
   String _formatForDisplay(String s) =>
       InputSettings.instance.formatDisplayNumber(s);
 
@@ -52,36 +81,45 @@ class Display extends StatelessWidget {
     ThemeModel model,
   ) {
     final percent =
-        operand.position == OperandPosition.right && rightOperandIsPercent;
+        operand.position == OperandPosition.right &&
+        widget.rightOperandIsPercent;
     final value = '${_formatForDisplay(operand.display)}${percent ? '%' : ''}';
     final ink = style.color ?? model.panelTextColor;
     return Flexible(
-      child: Tooltip(
-        message: label,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: ink,
-            backgroundColor: ink.withValues(
-              alpha: model.highContrastEnabled ? 0.16 : 0.075,
+      child: PressScale(
+        pressedScale: 0.94,
+        child: Tooltip(
+          message: label,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: ink,
+              backgroundColor: ink.withValues(
+                alpha: model.highContrastEnabled ? 0.16 : 0.075,
+              ),
+              minimumSize: Size(44, math.min(34, slotHeight)),
+              maximumSize: Size(double.infinity, slotHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: model.panelBorderColor),
+              ),
+              textStyle: style.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-            minimumSize: Size(44, math.min(34, slotHeight)),
-            maximumSize: Size(double.infinity, slotHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            visualDensity: VisualDensity.compact,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: model.panelBorderColor),
+            onPressed: () => widget.onCorrectOperand!(operand),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedValueSwitcher(
+                valueKey: value,
+                alignment: Alignment.center,
+                slideOffset: const Offset(0, 0.18),
+                child: Text(value, maxLines: 1, softWrap: false),
+              ),
             ),
-            textStyle: style.copyWith(
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          onPressed: () => onCorrectOperand!(operand),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value, maxLines: 1, softWrap: false),
           ),
         ),
       ),
@@ -93,9 +131,12 @@ class Display extends StatelessWidget {
     final strings = S.of(context);
     final model = Provider.of<ThemeModel>(context);
     final compact = MediaQuery.sizeOf(context).height <= 740;
-    final transitionDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 160);
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final transitionDuration = AppMotion.duration(
+      context,
+      const Duration(milliseconds: 180),
+    );
+    final themeDuration = AppMotion.duration(context, AppMotion.theme);
     final textColor = model.panelTextColor;
     final actionIconColor = model.highContrastEnabled
         ? textColor
@@ -130,6 +171,11 @@ class Display extends StatelessWidget {
     return ListenableBuilder(
       listenable: InputSettings.instance,
       builder: (context, _) {
+        final current = widget.current;
+        final history = widget.history;
+        final isResult = widget.isResult;
+        final preview = widget.preview;
+        final error = widget.error;
         final isError = current == 'Error';
         final formattedCurrent = isError
             ? strings.error
@@ -143,9 +189,9 @@ class Display extends StatelessWidget {
         final copyCalculation = isResult && !isError && history.isNotEmpty
             ? () => ClipboardHelper.copy(context, '$history $current')
             : null;
-        final left = leftOperand;
-        final right = rightOperand;
-        final operator = binaryOperator;
+        final left = widget.leftOperand;
+        final right = widget.rightOperand;
+        final operator = widget.binaryOperator;
         final errorHint = switch (error) {
           CalculationError.divideByZero => strings.scientificDivideByZero,
           CalculationError.overflow => strings.scientificOverflow,
@@ -155,13 +201,17 @@ class Display extends StatelessWidget {
 
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: onBackspace == null
+          onHorizontalDragEnd: widget.onBackspace == null
               ? null
               : (details) {
                   final velocity = details.primaryVelocity ?? 0;
                   if (velocity.abs() >= 150) {
                     unawaited(InputFeedback.lightImpact());
-                    onBackspace!();
+                    if (!reduceMotion) {
+                      _swipeDirection = velocity < 0 ? -1 : 1;
+                      _swipeNudge.forward(from: 0);
+                    }
+                    widget.onBackspace!();
                   }
                 },
           child: Padding(
@@ -190,6 +240,121 @@ class Display extends StatelessWidget {
                   innerHeight - historySlotHeight - previewSlotHeight,
                 );
 
+                final Widget historySlotChild;
+                if (left != null &&
+                    operator != null &&
+                    widget.onCorrectOperand != null) {
+                  historySlotChild = Row(
+                    key: const ValueKey('display-operands'),
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      _operand(
+                        left,
+                        strings.editFirstOperand,
+                        historyStyle,
+                        historySlotHeight,
+                        model,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedValueSwitcher(
+                            valueKey: operator,
+                            alignment: Alignment.center,
+                            slideOffset: const Offset(0, 0.16),
+                            child: Text(operator, style: historyStyle),
+                          ),
+                        ),
+                      ),
+                      if (right != null)
+                        _operand(
+                          right,
+                          strings.editSecondOperand,
+                          historyStyle,
+                          historySlotHeight,
+                          model,
+                        ),
+                      if (copyCalculation != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('=', style: historyStyle),
+                          ),
+                        ),
+                        PressScale(
+                          pressedScale: 0.88,
+                          child: IconButton(
+                            tooltip: strings.copyCalculation,
+                            color: actionIconColor,
+                            style: IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints(
+                              minWidth: 48,
+                              minHeight: math.min(48.0, historySlotHeight),
+                              maxHeight: historySlotHeight,
+                            ),
+                            onPressed: copyCalculation,
+                            icon: const Icon(Icons.copy_outlined, size: 18),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                } else if (history.isNotEmpty) {
+                  historySlotChild = Semantics(
+                    key: const ValueKey('display-history-line'),
+                    label: copyCalculation == null
+                        ? history
+                        : strings.copyCalculation,
+                    value: copyCalculation == null ? null : history,
+                    button: copyCalculation != null,
+                    onTap: copyCalculation,
+                    excludeSemantics: true,
+                    child: InkWell(
+                      excludeFromSemantics: true,
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: copyCalculation,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: AnimatedSwitcher(
+                          duration: transitionDuration,
+                          switchInCurve: AppMotion.emphasized,
+                          switchOutCurve: AppMotion.exitCurve,
+                          transitionBuilder: (child, animation) =>
+                              AppMotion.fadeSlideTransition(
+                                child,
+                                animation,
+                                beginOffset: const Offset(0, 0.14),
+                              ),
+                          child: Align(
+                            key: ValueKey(history),
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                history,
+                                style: historyStyle,
+                                textAlign: TextAlign.right,
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                } else {
+                  historySlotChild = const SizedBox.shrink(
+                    key: ValueKey('display-history-empty'),
+                  );
+                }
+
                 return Align(
                   alignment: Alignment.bottomCenter,
                   heightFactor: 1,
@@ -197,6 +362,7 @@ class Display extends StatelessWidget {
                     height: panelHeight,
                     child: Material(
                       key: const ValueKey('display-panel'),
+                      animationDuration: themeDuration,
                       color: model.panelColor,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
@@ -210,130 +376,36 @@ class Display extends StatelessWidget {
                           children: [
                             SizedBox(
                               height: historySlotHeight,
-                              child:
-                                  left != null &&
-                                      operator != null &&
-                                      onCorrectOperand != null
-                                  ? Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
+                              child: AnimatedSwitcher(
+                                duration: transitionDuration,
+                                switchInCurve: AppMotion.emphasized,
+                                switchOutCurve: AppMotion.exitCurve,
+                                transitionBuilder: (child, animation) =>
+                                    AppMotion.fadeSlideTransition(
+                                      child,
+                                      animation,
+                                      beginOffset: const Offset(0, 0.14),
+                                    ),
+                                layoutBuilder:
+                                    (currentChild, previousChildren) => Stack(
+                                      alignment: Alignment.centerRight,
                                       children: [
-                                        _operand(
-                                          left,
-                                          strings.editFirstOperand,
-                                          historyStyle,
-                                          historySlotHeight,
-                                          model,
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                          ),
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              operator,
-                                              style: historyStyle,
-                                            ),
-                                          ),
-                                        ),
-                                        if (right != null)
-                                          _operand(
-                                            right,
-                                            strings.editSecondOperand,
-                                            historyStyle,
-                                            historySlotHeight,
-                                            model,
-                                          ),
-                                        if (copyCalculation != null) ...[
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 6,
-                                            ),
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Text(
-                                                '=',
-                                                style: historyStyle,
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: strings.copyCalculation,
-                                            color: actionIconColor,
-                                            style: IconButton.styleFrom(
-                                              tapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                            ),
-                                            padding: EdgeInsets.zero,
-                                            constraints: BoxConstraints(
-                                              minWidth: 48,
-                                              minHeight: math.min(
-                                                48.0,
-                                                historySlotHeight,
-                                              ),
-                                              maxHeight: historySlotHeight,
-                                            ),
-                                            onPressed: copyCalculation,
-                                            icon: const Icon(
-                                              Icons.copy_outlined,
-                                              size: 18,
-                                            ),
-                                          ),
-                                        ],
+                                        ...previousChildren,
+                                        ?currentChild,
                                       ],
-                                    )
-                                  : history.isNotEmpty
-                                  ? Semantics(
-                                      label: copyCalculation == null
-                                          ? history
-                                          : strings.copyCalculation,
-                                      value: copyCalculation == null
-                                          ? null
-                                          : history,
-                                      button: copyCalculation != null,
-                                      onTap: copyCalculation,
-                                      excludeSemantics: true,
-                                      child: InkWell(
-                                        excludeFromSemantics: true,
-                                        borderRadius: BorderRadius.circular(12),
-                                        onTap: copyCalculation,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          child: AnimatedSwitcher(
-                                            duration: transitionDuration,
-                                            child: Align(
-                                              key: ValueKey(history),
-                                              alignment: Alignment.centerRight,
-                                              child: FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment:
-                                                    Alignment.centerRight,
-                                                child: Text(
-                                                  history,
-                                                  style: historyStyle,
-                                                  textAlign: TextAlign.right,
-                                                  maxLines: 1,
-                                                  softWrap: false,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(),
+                                    ),
+                                child: historySlotChild,
+                              ),
                             ),
                             Expanded(
                               child: Row(
                                 children: [
-                                  if (!isError || onPaste != null) ...[
+                                  if (!isError || widget.onPaste != null) ...[
                                     Builder(
                                       builder: (context) {
                                         final showCopy = !isError;
-                                        final showPaste = onPaste != null;
+                                        final showPaste =
+                                            widget.onPaste != null;
                                         final buttonCount =
                                             (showCopy ? 1 : 0) +
                                             (showPaste ? 1 : 0);
@@ -359,10 +431,12 @@ class Display extends StatelessWidget {
                                             left: 4,
                                             right: 6,
                                           ),
-                                          child: DecoratedBox(
+                                          child: AnimatedContainer(
                                             key: const ValueKey(
                                               'display-clipboard-actions',
                                             ),
+                                            duration: themeDuration,
+                                            curve: AppMotion.curve,
                                             decoration: BoxDecoration(
                                               color: textColor.withValues(
                                                 alpha: model.highContrastEnabled
@@ -384,22 +458,26 @@ class Display extends StatelessWidget {
                                                   MainAxisAlignment.center,
                                               children: [
                                                 if (showCopy)
-                                                  ExcludeSemantics(
-                                                    child: SizedBox(
-                                                      width: 36,
-                                                      height: btnHeight,
-                                                      child: InkWell(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              10,
+                                                  PressScale(
+                                                    pressedScale: 0.88,
+                                                    child: ExcludeSemantics(
+                                                      child: SizedBox(
+                                                        width: 36,
+                                                        height: btnHeight,
+                                                        child: InkWell(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                10,
+                                                              ),
+                                                          onTap: copyNumber,
+                                                          child: Center(
+                                                            child: Icon(
+                                                              Icons
+                                                                  .copy_outlined,
+                                                              color:
+                                                                  actionIconColor,
+                                                              size: iconSize,
                                                             ),
-                                                        onTap: copyNumber,
-                                                        child: Center(
-                                                          child: Icon(
-                                                            Icons.copy_outlined,
-                                                            color:
-                                                                actionIconColor,
-                                                            size: iconSize,
                                                           ),
                                                         ),
                                                       ),
@@ -418,26 +496,33 @@ class Display extends StatelessWidget {
                                                         ),
                                                   ),
                                                 if (showPaste)
-                                                  SizedBox(
-                                                    width: 36,
-                                                    height: btnHeight,
-                                                    child: IconButton(
-                                                      tooltip:
-                                                          strings.pasteNumber,
-                                                      padding: EdgeInsets.zero,
-                                                      constraints:
-                                                          BoxConstraints.tightFor(
-                                                            width: 36,
-                                                            height: btnHeight,
-                                                          ),
-                                                      visualDensity:
-                                                          VisualDensity.compact,
-                                                      onPressed: onPaste,
-                                                      icon: Icon(
-                                                        Icons
-                                                            .content_paste_outlined,
-                                                        color: actionIconColor,
-                                                        size: iconSize,
+                                                  PressScale(
+                                                    pressedScale: 0.88,
+                                                    child: SizedBox(
+                                                      width: 36,
+                                                      height: btnHeight,
+                                                      child: IconButton(
+                                                        tooltip:
+                                                            strings.pasteNumber,
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        constraints:
+                                                            BoxConstraints.tightFor(
+                                                              width: 36,
+                                                              height: btnHeight,
+                                                            ),
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                        onPressed:
+                                                            widget.onPaste,
+                                                        icon: Icon(
+                                                          Icons
+                                                              .content_paste_outlined,
+                                                          color:
+                                                              actionIconColor,
+                                                          size: iconSize,
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
@@ -472,19 +557,94 @@ class Display extends StatelessWidget {
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 8,
                                             ),
-                                            child: AnimatedSwitcher(
-                                              duration: transitionDuration,
-                                              child: Align(
-                                                key: displayKey,
-                                                alignment:
-                                                    Alignment.centerRight,
-                                                heightFactor: 1,
-                                                child: AutoSizeText(
-                                                  formattedCurrent,
-                                                  style: mainStyle,
-                                                  maxLines: 1,
-                                                  textAlign: TextAlign.right,
-                                                  minFontSize: 12,
+                                            child: ShakeFeedback(
+                                              trigger: _errorShakeCount,
+                                              amplitude: 6.5,
+                                              child: AnimatedBuilder(
+                                                animation: _swipeNudge,
+                                                builder: (context, child) {
+                                                  final t = _swipeNudge.value;
+                                                  if (reduceMotion ||
+                                                      t == 0 ||
+                                                      t == 1) {
+                                                    return child!;
+                                                  }
+                                                  final dx =
+                                                      math.sin(t * math.pi) *
+                                                      7.0 *
+                                                      _swipeDirection;
+                                                  return Transform.translate(
+                                                    offset: Offset(dx, 0),
+                                                    child: child,
+                                                  );
+                                                },
+                                                child: AnimatedSwitcher(
+                                                  duration: AppMotion.duration(
+                                                    context,
+                                                    isResult
+                                                        ? const Duration(
+                                                            milliseconds: 210,
+                                                          )
+                                                        : const Duration(
+                                                            milliseconds: 120,
+                                                          ),
+                                                  ),
+                                                  switchInCurve:
+                                                      AppMotion.emphasized,
+                                                  switchOutCurve:
+                                                      AppMotion.exitCurve,
+                                                  transitionBuilder:
+                                                      (child, animation) {
+                                                        final key = child.key;
+                                                        final enteringResult =
+                                                            key is ValueKey<String> &&
+                                                            key.value
+                                                                .startsWith(
+                                                                  'result_',
+                                                                );
+                                                        if (enteringResult) {
+                                                          return AppMotion.fadeSlideTransition(
+                                                            child,
+                                                            animation,
+                                                            beginOffset:
+                                                                const Offset(
+                                                                  0,
+                                                                  0.20,
+                                                                ),
+                                                            scale: true,
+                                                          );
+                                                        }
+                                                        return FadeTransition(
+                                                          opacity: animation,
+                                                          child: child,
+                                                        );
+                                                      },
+                                                  layoutBuilder:
+                                                      (
+                                                        currentChild,
+                                                        previousChildren,
+                                                      ) => Stack(
+                                                        alignment: Alignment
+                                                            .centerRight,
+                                                        children: [
+                                                          ...previousChildren,
+                                                          ?currentChild,
+                                                        ],
+                                                      ),
+                                                  child: Align(
+                                                    key: displayKey,
+                                                    alignment:
+                                                        Alignment.centerRight,
+                                                    heightFactor: 1,
+                                                    child: AutoSizeText(
+                                                      formattedCurrent,
+                                                      style: mainStyle,
+                                                      maxLines: 1,
+                                                      textAlign:
+                                                          TextAlign.right,
+                                                      minFontSize: 12,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -502,6 +662,22 @@ class Display extends StatelessWidget {
                                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
                                 child: AnimatedSwitcher(
                                   duration: transitionDuration,
+                                  switchInCurve: AppMotion.emphasized,
+                                  switchOutCurve: AppMotion.exitCurve,
+                                  transitionBuilder: (child, animation) =>
+                                      AppMotion.fadeSlideTransition(
+                                        child,
+                                        animation,
+                                        beginOffset: const Offset(0, 0.24),
+                                      ),
+                                  layoutBuilder:
+                                      (currentChild, previousChildren) => Stack(
+                                        alignment: Alignment.centerRight,
+                                        children: [
+                                          ...previousChildren,
+                                          ?currentChild,
+                                        ],
+                                      ),
                                   child: errorHint != null
                                       ? Semantics(
                                           key: const ValueKey(
@@ -533,7 +709,7 @@ class Display extends StatelessWidget {
                                             fit: BoxFit.scaleDown,
                                             alignment: Alignment.centerRight,
                                             child: Text(
-                                              '= ${_formatForDisplay(preview!)}',
+                                              '= ${_formatForDisplay(preview)}',
                                               key: const ValueKey(
                                                 'display-live-preview',
                                               ),

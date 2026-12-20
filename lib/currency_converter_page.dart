@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/currency_converter.dart';
 import 'package:simple_calculator/util/theme_model.dart';
@@ -20,6 +21,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
   late String _from;
   late String _to;
   bool _refreshing = false;
+  double _swapTurns = 0.0;
 
   CurrencyConverterStore get _store => CurrencyConverterStore.instance;
 
@@ -66,6 +68,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
 
   void _swap(double? result) {
     setState(() {
+      _swapTurns += 0.5;
       final previous = _from;
       _from = _to;
       _to = previous;
@@ -206,26 +209,36 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                   onPressed: _from == _to
                       ? null
                       : () => _store.togglePinPair(_from, _to),
-                  icon: Icon(
-                    _store.isPairPinned(_from, _to)
-                        ? Icons.push_pin
-                        : Icons.push_pin_outlined,
+                  icon: AnimatedIconSwap(
+                    child: Icon(
+                      _store.isPairPinned(_from, _to)
+                          ? Icons.push_pin
+                          : Icons.push_pin_outlined,
+                      key: ValueKey(_store.isPairPinned(_from, _to)),
+                    ),
                   ),
                 ),
                 IconButton(
                   key: const ValueKey('currency-refresh-button'),
                   tooltip: strings.currencyRefreshRates,
                   onPressed: _refreshing ? null : _refreshRates,
-                  icon: _refreshing
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: foreground,
+                  icon: AnimatedIconSwap(
+                    rotate: false,
+                    child: _refreshing
+                        ? SizedBox(
+                            key: const ValueKey('currency-refresh-loading'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: foreground,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.refresh,
+                            key: ValueKey('currency-refresh-idle'),
                           ),
-                        )
-                      : const Icon(Icons.refresh),
+                  ),
                 ),
               ],
             ),
@@ -308,8 +321,16 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                               tooltip: strings.converterSwap,
                               color: foreground,
                               onPressed: () => _swap(result),
-                              icon: Icon(
-                                wide ? Icons.swap_horiz : Icons.swap_vert,
+                              icon: AnimatedRotation(
+                                turns: _swapTurns,
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.medium,
+                                ),
+                                curve: AppMotion.emphasized,
+                                child: Icon(
+                                  wide ? Icons.swap_horiz : Icons.swap_vert,
+                                ),
                               ),
                             );
                             if (wide) {
@@ -332,7 +353,12 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        DecoratedBox(
+                        AnimatedContainer(
+                          duration: AppMotion.duration(
+                            context,
+                            AppMotion.theme,
+                          ),
+                          curve: AppMotion.curve,
                           decoration: BoxDecoration(
                             color: model.panelColor,
                             border: Border.all(color: model.panelBorderColor),
@@ -360,36 +386,59 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                                 color: model.panelTextColor,
                                               ),
                                             ),
-                                            SelectableText(
-                                              validResult
-                                                  ? '${toInfo.symbol}${result.toStringAsFixed(2)} $_to'
-                                                  : strings.formulaNoResult,
-                                              key: const ValueKey(
-                                                'currency-result-text',
-                                              ),
-                                              style: theme
-                                                  .textTheme
-                                                  .headlineSmall
-                                                  ?.copyWith(
-                                                    color: model.panelTextColor,
-                                                    fontFeatures: const [
-                                                      FontFeature.tabularFigures(),
-                                                    ],
+                                            Builder(
+                                              builder: (context) {
+                                                final resultLabel = validResult
+                                                    ? '${toInfo.symbol}${result.toStringAsFixed(2)} $_to'
+                                                    : strings.formulaNoResult;
+                                                return AnimatedValueSwitcher(
+                                                  valueKey: resultLabel,
+                                                  child: SelectableText(
+                                                    resultLabel,
+                                                    key: const ValueKey(
+                                                      'currency-result-text',
+                                                    ),
+                                                    style: theme
+                                                        .textTheme
+                                                        .headlineSmall
+                                                        ?.copyWith(
+                                                          color: model
+                                                              .panelTextColor,
+                                                          fontFeatures: const [
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                        ),
                                                   ),
+                                                );
+                                              },
                                             ),
                                           ],
                                         ),
                                       ),
-                                      if (validResult)
-                                        IconButton(
-                                          tooltip: strings.copyResult,
-                                          color: model.panelTextColor,
-                                          icon: const Icon(Icons.copy_outlined),
-                                          onPressed: () => ClipboardHelper.copy(
-                                            context,
-                                            result.toStringAsFixed(2),
-                                          ),
-                                        ),
+                                      AnimatedIconSwap(
+                                        rotate: false,
+                                        child: validResult
+                                            ? IconButton(
+                                                key: const ValueKey(
+                                                  'currency-copy-visible',
+                                                ),
+                                                tooltip: strings.copyResult,
+                                                color: model.panelTextColor,
+                                                icon: const Icon(
+                                                  Icons.copy_outlined,
+                                                ),
+                                                onPressed: () =>
+                                                    ClipboardHelper.copy(
+                                                      context,
+                                                      result.toStringAsFixed(2),
+                                                    ),
+                                              )
+                                            : const SizedBox.shrink(
+                                                key: ValueKey(
+                                                  'currency-copy-hidden',
+                                                ),
+                                              ),
+                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 8),
@@ -462,147 +511,160 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                           icon: const Icon(Icons.calculate_outlined),
                           label: Text(strings.reuseResult),
                         ),
-                        if (_store.pinnedPairs.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            strings.converterPinnedPairs,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: foreground,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            key: const ValueKey('currency-pinned-pairs'),
-                            spacing: 8,
-                            runSpacing: 6,
+                        AnimatedReveal(
+                          visible: _store.pinnedPairs.isNotEmpty,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              for (final pair in _store.pinnedPairs)
-                                ActionChip(
-                                  avatar: Icon(
-                                    Icons.push_pin_outlined,
-                                    size: 14,
-                                    color: model.panelTextColor,
-                                  ),
-                                  label: Text('${pair.$1} → ${pair.$2}'),
-                                  onPressed: () {
-                                    setState(() {
-                                      _from = pair.$1;
-                                      _to = pair.$2;
-                                      _store.setPair(_from, _to);
-                                      _syncRateController();
-                                    });
-                                  },
+                              const SizedBox(height: 16),
+                              Text(
+                                strings.converterPinnedPairs,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: foreground,
+                                  fontWeight: FontWeight.w600,
                                 ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                key: const ValueKey('currency-pinned-pairs'),
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  for (final pair in _store.pinnedPairs)
+                                    ActionChip(
+                                      avatar: Icon(
+                                        Icons.push_pin_outlined,
+                                        size: 14,
+                                        color: model.panelTextColor,
+                                      ),
+                                      label: Text('${pair.$1} → ${pair.$2}'),
+                                      onPressed: () {
+                                        setState(() {
+                                          _from = pair.$1;
+                                          _to = pair.$2;
+                                          _store.setPair(_from, _to);
+                                          _syncRateController();
+                                        });
+                                      },
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
-                        if (validResult) ...[
-                          const SizedBox(height: 20),
-                          Material(
-                            key: const ValueKey('currency-popular-breakdown'),
-                            color: model.panelColor,
-                            clipBehavior: Clip.antiAlias,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              side: BorderSide(color: model.panelBorderColor),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Semantics(
-                                    header: true,
-                                    child: Text(
-                                      strings.currencyPopularConversions,
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            color: model.panelTextColor,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                        ),
+                        AnimatedReveal(
+                          visible: validResult,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 20),
+                            child: Material(
+                              key: const ValueKey('currency-popular-breakdown'),
+                              animationDuration: AppMotion.duration(
+                                context,
+                                AppMotion.theme,
+                              ),
+                              color: model.panelColor,
+                              clipBehavior: Clip.antiAlias,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: model.panelBorderColor),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Semantics(
+                                      header: true,
+                                      child: Text(
+                                        strings.currencyPopularConversions,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              color: model.panelTextColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  for (final code in const [
-                                    'USD',
-                                    'EUR',
-                                    'GBP',
-                                    'JPY',
-                                    'CNY',
-                                    'AUD',
-                                    'NZD',
-                                    'CAD',
-                                  ])
-                                    if (code != _from && code != _to)
-                                      Builder(
-                                        builder: (context) {
-                                          final converted = _store.convert(
-                                            amount!,
-                                            _from,
-                                            code,
-                                          );
-                                          if (!converted.isFinite) {
-                                            return const SizedBox.shrink();
-                                          }
-                                          final info =
-                                              CurrencyConverterStore.infoFor(
-                                                code,
-                                              );
-                                          final formatted = converted
-                                              .toStringAsFixed(2);
-                                          return InkWell(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            onTap: () => ClipboardHelper.copy(
-                                              context,
-                                              formatted,
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 6,
-                                                    horizontal: 4,
-                                                  ),
-                                              child: Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      '${info.code} · ${info.name}',
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
+                                    const SizedBox(height: 8),
+                                    for (final code in const [
+                                      'USD',
+                                      'EUR',
+                                      'GBP',
+                                      'JPY',
+                                      'CNY',
+                                      'AUD',
+                                      'NZD',
+                                      'CAD',
+                                    ])
+                                      if (code != _from && code != _to)
+                                        Builder(
+                                          builder: (context) {
+                                            final converted = _store.convert(
+                                              amount!,
+                                              _from,
+                                              code,
+                                            );
+                                            if (!converted.isFinite) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            final info =
+                                                CurrencyConverterStore.infoFor(
+                                                  code,
+                                                );
+                                            final formatted = converted
+                                                .toStringAsFixed(2);
+                                            return InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              onTap: () => ClipboardHelper.copy(
+                                                context,
+                                                formatted,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 6,
+                                                      horizontal: 4,
+                                                    ),
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        '${info.code} · ${info.name}',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          color: model
+                                                              .panelTextColor,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Text(
+                                                      '${info.symbol}$formatted',
                                                       style: TextStyle(
                                                         color: model
                                                             .panelTextColor,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        fontFeatures: const [
+                                                          FontFeature.tabularFigures(),
+                                                        ],
                                                       ),
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                  Text(
-                                                    '${info.symbol}$formatted',
-                                                    style: TextStyle(
-                                                      color:
-                                                          model.panelTextColor,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontFeatures: const [
-                                                        FontFeature.tabularFigures(),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                ],
+                                            );
+                                          },
+                                        ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),

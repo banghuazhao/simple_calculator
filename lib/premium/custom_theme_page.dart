@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class CustomThemePage extends StatefulWidget {
@@ -67,12 +68,14 @@ class _CustomThemePageState extends State<CustomThemePage> {
   }
 
   Widget _swatchSection(
+    BuildContext context,
     String title,
     List<Color> swatches,
     Color selected,
     ValueChanged<Color> onSelect,
     Color textColor,
   ) {
+    final motionDuration = AppMotion.duration(context, AppMotion.medium);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -86,35 +89,69 @@ class _CustomThemePageState extends State<CustomThemePage> {
           runSpacing: 10,
           children: [
             for (final color in swatches)
-              Semantics(
-                button: true,
-                selected: color.toARGB32() == selected.toARGB32(),
-                label: title,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => setState(() => onSelect(color)),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color.toARGB32() == selected.toARGB32()
-                            ? textColor
-                            : textColor.withValues(alpha: 0.25),
-                        width: color.toARGB32() == selected.toARGB32() ? 3 : 1,
+              Builder(
+                builder: (context) {
+                  final isSelected = color.toARGB32() == selected.toARGB32();
+                  return Semantics(
+                    button: true,
+                    selected: isSelected,
+                    label: title,
+                    child: PressScale(
+                      pressedScale: 0.90,
+                      hoverScale: 1.08,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => setState(() => onSelect(color)),
+                        child: AnimatedScale(
+                          scale: isSelected ? 1.08 : 1.0,
+                          duration: motionDuration,
+                          curve: AppMotion.emphasized,
+                          child: AnimatedContainer(
+                            duration: motionDuration,
+                            curve: AppMotion.curve,
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? textColor
+                                    : textColor.withValues(alpha: 0.25),
+                                width: isSelected ? 3 : 1,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: textColor.withValues(
+                                          alpha: 0.22,
+                                        ),
+                                        blurRadius: 8,
+                                      ),
+                                    ]
+                                  : const [],
+                            ),
+                            child: AnimatedIconSwap(
+                              child: isSelected
+                                  ? Icon(
+                                      Icons.check,
+                                      key: const ValueKey('checked'),
+                                      size: 18,
+                                      color: ThemeModel.readableOn(
+                                        color,
+                                        Colors.white,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(
+                                      key: ValueKey('unchecked'),
+                                    ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    child: color.toARGB32() == selected.toARGB32()
-                        ? Icon(
-                            Icons.check,
-                            size: 18,
-                            color: ThemeModel.readableOn(color, Colors.white),
-                          )
-                        : null,
-                  ),
-                ),
+                  );
+                },
               ),
           ],
         ),
@@ -138,8 +175,12 @@ class _CustomThemePageState extends State<CustomThemePage> {
       ThemeModel.contrastRatio(_button3, previewKeyText3),
     ].reduce((a, b) => a < b ? a : b);
 
+    final previewDuration = AppMotion.duration(context, AppMotion.medium);
+
     Widget previewKey(String label, Color bg, Color fg) => Expanded(
-      child: Container(
+      child: AnimatedContainer(
+        duration: previewDuration,
+        curve: AppMotion.curve,
         height: 44,
         margin: const EdgeInsets.all(3),
         decoration: BoxDecoration(
@@ -147,13 +188,15 @@ class _CustomThemePageState extends State<CustomThemePage> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Center(
-          child: Text(
-            label,
+          child: AnimatedDefaultTextStyle(
+            duration: previewDuration,
+            curve: AppMotion.curve,
             style: TextStyle(
               color: fg,
               fontWeight: FontWeight.w600,
               fontSize: 16,
             ),
+            child: Text(label),
           ),
         ),
       ),
@@ -174,7 +217,9 @@ class _CustomThemePageState extends State<CustomThemePage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                DecoratedBox(
+                AnimatedContainer(
+                  duration: previewDuration,
+                  curve: AppMotion.curve,
                   decoration: BoxDecoration(
                     color: _background,
                     borderRadius: BorderRadius.circular(20),
@@ -187,8 +232,9 @@ class _CustomThemePageState extends State<CustomThemePage> {
                       children: [
                         Align(
                           alignment: Alignment.centerRight,
-                          child: Text(
-                            '1,234.56',
+                          child: AnimatedDefaultTextStyle(
+                            duration: previewDuration,
+                            curve: AppMotion.curve,
                             style: TextStyle(
                               color: previewText,
                               fontSize: 32,
@@ -197,6 +243,7 @@ class _CustomThemePageState extends State<CustomThemePage> {
                                 FontFeature.tabularFigures(),
                               ],
                             ),
+                            child: const Text('1,234.56'),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -226,15 +273,19 @@ class _CustomThemePageState extends State<CustomThemePage> {
                     Icon(Icons.verified_outlined, size: 18, color: ink),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        '${strings.customThemeContrastGood} (${minContrast.toStringAsFixed(1)}:1)',
-                        style: TextStyle(color: ink),
+                      child: AnimatedValueSwitcher(
+                        valueKey: minContrast.toStringAsFixed(1),
+                        child: Text(
+                          '${strings.customThemeContrastGood} (${minContrast.toStringAsFixed(1)}:1)',
+                          style: TextStyle(color: ink),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
                 _swatchSection(
+                  context,
                   strings.customThemeBackground,
                   _backgroundSwatches,
                   _background,
@@ -243,6 +294,7 @@ class _CustomThemePageState extends State<CustomThemePage> {
                 ),
                 const SizedBox(height: 16),
                 _swatchSection(
+                  context,
                   strings.customThemeNumberKeys,
                   _keySwatches,
                   _button1,
@@ -251,6 +303,7 @@ class _CustomThemePageState extends State<CustomThemePage> {
                 ),
                 const SizedBox(height: 16),
                 _swatchSection(
+                  context,
                   strings.customThemeOperatorKeys,
                   _keySwatches,
                   _button2,
@@ -259,6 +312,7 @@ class _CustomThemePageState extends State<CustomThemePage> {
                 ),
                 const SizedBox(height: 16),
                 _swatchSection(
+                  context,
                   strings.customThemeFunctionKeys,
                   _keySwatches,
                   _button3,

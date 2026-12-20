@@ -7,6 +7,7 @@ import 'package:simple_calculator/everyday_calculations.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/unit_converter_page.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/measurement_units.dart';
@@ -57,53 +58,56 @@ class EverydayToolsPage extends StatelessWidget {
               model.panelColor,
             );
       final badgeFg = ThemeModel.readableOn(badgeBg, model.panelTextColor);
-      return _ToolPanel(
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 2,
-          ),
-          leading: DecoratedBox(
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(12),
-              border: model.highContrastEnabled
-                  ? Border.all(color: model.panelBorderColor)
-                  : null,
+      return PressScale(
+        pressedScale: 0.98,
+        child: _ToolPanel(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 2,
             ),
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Icon(icon, size: 20, color: badgeFg),
+            leading: DecoratedBox(
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(12),
+                border: model.highContrastEnabled
+                    ? Border.all(color: model.panelBorderColor)
+                    : null,
+              ),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(icon, size: 20, color: badgeFg),
+              ),
             ),
-          ),
-          title: Text(
-            label,
-            style: TextStyle(
+            title: Text(
+              label,
+              style: TextStyle(
+                color: model.panelTextColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: showSubtitle
+                ? Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: model.highContrastEnabled
+                          ? model.panelTextColor
+                          : model.panelTextColor.withValues(alpha: 0.72),
+                      fontSize: 12.5,
+                    ),
+                  )
+                : null,
+            trailing: Icon(
+              Icons.chevron_right_rounded,
               color: model.panelTextColor,
-              fontWeight: FontWeight.w600,
             ),
+            onTap: () => Navigator.of(
+              context,
+            ).push<void>(MaterialPageRoute(builder: (_) => destination)),
           ),
-          subtitle: showSubtitle
-              ? Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: model.highContrastEnabled
-                        ? model.panelTextColor
-                        : model.panelTextColor.withValues(alpha: 0.72),
-                    fontSize: 12.5,
-                  ),
-                )
-              : null,
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: model.panelTextColor,
-          ),
-          onTap: () => Navigator.of(
-            context,
-          ).push<void>(MaterialPageRoute(builder: (_) => destination)),
         ),
       );
     }
@@ -181,77 +185,95 @@ class EverydayToolsPage extends StatelessWidget {
           ),
       ],
       children: [
-        sectionHeading(strings.everydayCategoryShopping),
-        gridOrStack([
-          tool(
-            strings.everydayTipSplitter,
-            strings.everydayTipSplitterSubtitle,
-            Icons.receipt_long_outlined,
-            const _BillSplitterPage(),
-          ),
-          tool(
-            strings.everydayUnitPrice,
-            strings.everydayUnitPriceSubtitle,
-            Icons.price_check,
-            const _UnitPricePage(),
-          ),
-          tool(
-            strings.unitConverter,
-            strings.unitConverterSubtitle,
-            Icons.swap_horiz,
-            const UnitConverterPage(),
-          ),
-          tool(
-            strings.everydayDiscountTax,
-            strings.everydayDiscountTaxSubtitle,
-            Icons.local_offer_outlined,
-            const _DiscountTaxPage(),
-          ),
-        ]),
+        StaggeredEntrance(
+          index: 0,
+          child: sectionHeading(strings.everydayCategoryShopping),
+        ),
+        StaggeredEntrance(
+          index: 1,
+          child: gridOrStack([
+            tool(
+              strings.everydayTipSplitter,
+              strings.everydayTipSplitterSubtitle,
+              Icons.receipt_long_outlined,
+              const _BillSplitterPage(),
+            ),
+            tool(
+              strings.everydayUnitPrice,
+              strings.everydayUnitPriceSubtitle,
+              Icons.price_check,
+              const _UnitPricePage(),
+            ),
+            tool(
+              strings.unitConverter,
+              strings.unitConverterSubtitle,
+              Icons.swap_horiz,
+              const UnitConverterPage(),
+            ),
+            tool(
+              strings.everydayDiscountTax,
+              strings.everydayDiscountTaxSubtitle,
+              Icons.local_offer_outlined,
+              const _DiscountTaxPage(),
+            ),
+          ]),
+        ),
         const SizedBox(height: 18),
-        sectionHeading(strings.everydayCategoryFinance),
-        gridOrStack([
-          tool(
-            strings.everydayPercentTools,
-            strings.everydayPercentToolsSubtitle,
-            Icons.trending_up,
-            const _PercentToolsPage(),
-          ),
-          tool(
-            strings.everydayLoanCompound,
-            strings.everydayLoanCompoundSubtitle,
-            Icons.account_balance_outlined,
-            const _LoanCompoundPage(),
-          ),
-          tool(
-            strings.currencyConverter,
-            strings.currencyConverterSubtitle,
-            Icons.currency_exchange,
-            const CurrencyConverterPage(),
-          ),
-        ]),
+        StaggeredEntrance(
+          index: 2,
+          child: sectionHeading(strings.everydayCategoryFinance),
+        ),
+        StaggeredEntrance(
+          index: 3,
+          child: gridOrStack([
+            tool(
+              strings.everydayPercentTools,
+              strings.everydayPercentToolsSubtitle,
+              Icons.trending_up,
+              const _PercentToolsPage(),
+            ),
+            tool(
+              strings.everydayLoanCompound,
+              strings.everydayLoanCompoundSubtitle,
+              Icons.account_balance_outlined,
+              const _LoanCompoundPage(),
+            ),
+            tool(
+              strings.currencyConverter,
+              strings.currencyConverterSubtitle,
+              Icons.currency_exchange,
+              const CurrencyConverterPage(),
+            ),
+          ]),
+        ),
         const SizedBox(height: 18),
-        sectionHeading(strings.everydayCategoryConverters),
-        gridOrStack([
-          tool(
-            strings.everydayFuelTrip,
-            strings.everydayFuelTripSubtitle,
-            Icons.local_gas_station_outlined,
-            const _FuelTripPage(),
-          ),
-          tool(
-            strings.everydayDateCalculator,
-            strings.everydayDateCalculatorSubtitle,
-            Icons.calendar_today_outlined,
-            const _DateCalculatorPage(),
-          ),
-          tool(
-            strings.everydayQuickStats,
-            strings.everydayQuickStatsSubtitle,
-            Icons.analytics_outlined,
-            const _QuickStatsPage(),
-          ),
-        ]),
+        StaggeredEntrance(
+          index: 4,
+          child: sectionHeading(strings.everydayCategoryConverters),
+        ),
+        StaggeredEntrance(
+          index: 5,
+          child: gridOrStack([
+            tool(
+              strings.everydayFuelTrip,
+              strings.everydayFuelTripSubtitle,
+              Icons.local_gas_station_outlined,
+              const _FuelTripPage(),
+            ),
+            tool(
+              strings.everydayDateCalculator,
+              strings.everydayDateCalculatorSubtitle,
+              Icons.calendar_today_outlined,
+              const _DateCalculatorPage(),
+            ),
+            tool(
+              strings.everydayQuickStats,
+              strings.everydayQuickStatsSubtitle,
+              Icons.analytics_outlined,
+              const _QuickStatsPage(),
+            ),
+          ]),
+        ),
       ],
     );
   }
@@ -411,111 +433,122 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
             onChanged: (value) => setState(() => _roundUp = value),
           ),
         ),
-        if (split != null) ...[
-          const SizedBox(height: 16),
-          _ToolPanel(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Semantics(
-                liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ResultAmount(
-                      label: strings.everydayTipAmount,
-                      amount: formatCents(
-                        _roundUp ? split.roundedTip : split.tip,
+        AnimatedReveal(
+          visible: split != null,
+          child: split == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: _ToolPanel(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _ResultAmount(
+                              label: strings.everydayTipAmount,
+                              amount: formatCents(
+                                _roundUp ? split.roundedTip : split.tip,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _ResultAmount(
+                              label: strings.everydayBillTotal,
+                              amount: formatCents(
+                                _roundUp ? split.roundedTotal : split.total,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            if (_roundUp)
+                              _ResultAmount(
+                                label: strings.everydayPerPerson,
+                                amount: formatCents(split.roundedPerPerson),
+                              )
+                            else if (split.extraPeople == BigInt.zero)
+                              _ResultAmount(
+                                label: strings.everydayPerPerson,
+                                amount: formatCents(split.baseShare),
+                              )
+                            else ...[
+                              Text(
+                                strings.everydayPerPerson,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _group(
+                                  strings,
+                                  split.extraPeople,
+                                  split.baseShare + BigInt.one,
+                                ),
+                              ),
+                              Text(
+                                _group(
+                                  strings,
+                                  split.people - split.extraPeople,
+                                  split.baseShare,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    final tipAmt = formatCents(
+                                      _roundUp ? split.roundedTip : split.tip,
+                                    );
+                                    final totalAmt = formatCents(
+                                      _roundUp
+                                          ? split.roundedTotal
+                                          : split.total,
+                                    );
+                                    final perPersonLine = _roundUp
+                                        ? '${strings.everydayPerPerson}: ${formatCents(split.roundedPerPerson)}'
+                                        : split.extraPeople == BigInt.zero
+                                        ? '${strings.everydayPerPerson}: ${formatCents(split.baseShare)}'
+                                        : '${strings.everydayPerPerson}:\n'
+                                              '${_group(strings, split.extraPeople, split.baseShare + BigInt.one)}\n'
+                                              '${_group(strings, split.people - split.extraPeople, split.baseShare)}';
+                                    ClipboardHelper.copy(
+                                      context,
+                                      '${strings.everydayTipAmount}: $tipAmt\n'
+                                      '${strings.everydayBillTotal}: $totalAmt\n'
+                                      '$perPersonLine',
+                                    );
+                                  },
+                                  icon: const Icon(Icons.copy_outlined),
+                                  label: Text(strings.copySummary),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: () {
+                                    final targetCents = _roundUp
+                                        ? split.roundedPerPerson
+                                        : (split.people == BigInt.one
+                                              ? split.total
+                                              : split.baseShare);
+                                    _useInCalculator(
+                                      targetCents.toDouble() / 100,
+                                    );
+                                  },
+                                  icon: const Icon(Icons.calculate_outlined),
+                                  label: Text(strings.reuseResult),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _ResultAmount(
-                      label: strings.everydayBillTotal,
-                      amount: formatCents(
-                        _roundUp ? split.roundedTotal : split.total,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (_roundUp)
-                      _ResultAmount(
-                        label: strings.everydayPerPerson,
-                        amount: formatCents(split.roundedPerPerson),
-                      )
-                    else if (split.extraPeople == BigInt.zero)
-                      _ResultAmount(
-                        label: strings.everydayPerPerson,
-                        amount: formatCents(split.baseShare),
-                      )
-                    else ...[
-                      Text(
-                        strings.everydayPerPerson,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _group(
-                          strings,
-                          split.extraPeople,
-                          split.baseShare + BigInt.one,
-                        ),
-                      ),
-                      Text(
-                        _group(
-                          strings,
-                          split.people - split.extraPeople,
-                          split.baseShare,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            final tipAmt = formatCents(
-                              _roundUp ? split.roundedTip : split.tip,
-                            );
-                            final totalAmt = formatCents(
-                              _roundUp ? split.roundedTotal : split.total,
-                            );
-                            final perPersonLine = _roundUp
-                                ? '${strings.everydayPerPerson}: ${formatCents(split.roundedPerPerson)}'
-                                : split.extraPeople == BigInt.zero
-                                ? '${strings.everydayPerPerson}: ${formatCents(split.baseShare)}'
-                                : '${strings.everydayPerPerson}:\n'
-                                      '${_group(strings, split.extraPeople, split.baseShare + BigInt.one)}\n'
-                                      '${_group(strings, split.people - split.extraPeople, split.baseShare)}';
-                            ClipboardHelper.copy(
-                              context,
-                              '${strings.everydayTipAmount}: $tipAmt\n'
-                              '${strings.everydayBillTotal}: $totalAmt\n'
-                              '$perPersonLine',
-                            );
-                          },
-                          icon: const Icon(Icons.copy_outlined),
-                          label: Text(strings.copySummary),
-                        ),
-                        FilledButton.icon(
-                          onPressed: () {
-                            final targetCents = _roundUp
-                                ? split.roundedPerPerson
-                                : (split.people == BigInt.one
-                                      ? split.total
-                                      : split.baseShare);
-                            _useInCalculator(targetCents.toDouble() / 100);
-                          },
-                          icon: const Icon(Icons.calculate_outlined),
-                          label: Text(strings.reuseResult),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ],
     );
   }
@@ -1452,76 +1485,103 @@ class _DateCalculatorPageState extends State<_DateCalculatorPage> {
         const SizedBox(height: 12),
         dateTile(strings.everydayStartDate, _start, () => _pickDate(isStart: true)),
         const SizedBox(height: 12),
-        if (!_addMode) ...[
-          dateTile(strings.everydayEndDate, _end, () => _pickDate(isStart: false)),
-          const SizedBox(height: 16),
-          _ToolPanel(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Semantics(
-                liveRegion: true,
-                child: Column(
+        AnimatedValueSwitcher(
+          valueKey: _addMode,
+          duration: AppMotion.medium,
+          slideOffset: const Offset(0, 0.05),
+          alignment: Alignment.topCenter,
+          child: !_addMode
+              ? Column(
+                  key: const ValueKey('date-diff-tab'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _ResultAmount(
-                      label: strings.everydayTotalDays,
-                      amount: '${diff.totalDays}',
+                    dateTile(
+                      strings.everydayEndDate,
+                      _end,
+                      () => _pickDate(isStart: false),
                     ),
-                    const SizedBox(height: 12),
-                    _ResultAmount(
-                      label: strings.everydayWeeksAndDays,
-                      amount: '${diff.weeks}w ${diff.remainingDays}d',
+                    const SizedBox(height: 16),
+                    _ToolPanel(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _ResultAmount(
+                                label: strings.everydayTotalDays,
+                                amount: '${diff.totalDays}',
+                              ),
+                              const SizedBox(height: 12),
+                              _ResultAmount(
+                                label: strings.everydayWeeksAndDays,
+                                amount: '${diff.weeks}w ${diff.remainingDays}d',
+                              ),
+                              const SizedBox(height: 12),
+                              _ResultAmount(
+                                label: strings.everydayBusinessDays,
+                                amount: '${diff.businessDays}',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    _ResultAmount(
-                      label: strings.everydayBusinessDays,
-                      amount: '${diff.businessDays}',
+                  ],
+                )
+              : Column(
+                  key: const ValueKey('date-add-tab'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _NumberField(
+                      controller: _offsetDays,
+                      label: strings.everydayDaysOffset,
+                      error: targetDate == null
+                          ? strings.formulaInvalidInput
+                          : null,
+                      onChanged: (_) => setState(() {}),
+                      decimal: false,
+                      signed: true,
+                      last: true,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final preset in [-30, -7, 7, 30, 90])
+                          ChoiceChip(
+                            label: Text('${preset > 0 ? '+' : ''}$preset'),
+                            selected: _offsetDays.text.trim() == '$preset',
+                            onSelected: (_) => setState(() {
+                              _offsetDays.text = '$preset';
+                            }),
+                          ),
+                      ],
+                    ),
+                    AnimatedReveal(
+                      visible: targetDate != null,
+                      child: targetDate == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: _ToolPanel(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: _ResultAmount(
+                                      label: strings.everydayResultDate,
+                                      amount: _formatDate(context, targetDate),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                     ),
                   ],
                 ),
-              ),
-            ),
-          ),
-        ] else ...[
-          _NumberField(
-            controller: _offsetDays,
-            label: strings.everydayDaysOffset,
-            error: targetDate == null ? strings.formulaInvalidInput : null,
-            onChanged: (_) => setState(() {}),
-            decimal: false,
-            signed: true,
-            last: true,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final preset in [-30, -7, 7, 30, 90])
-                ChoiceChip(
-                  label: Text('${preset > 0 ? '+' : ''}$preset'),
-                  selected: _offsetDays.text.trim() == '$preset',
-                  onSelected: (_) => setState(() {
-                    _offsetDays.text = '$preset';
-                  }),
-                ),
-            ],
-          ),
-          if (targetDate != null) ...[
-            const SizedBox(height: 16),
-            _ToolPanel(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Semantics(
-                  liveRegion: true,
-                  child: _ResultAmount(
-                    label: strings.everydayResultDate,
-                    amount: _formatDate(context, targetDate),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ],
     );
   }
@@ -2537,6 +2597,7 @@ class _ToolPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = context.watch<ThemeModel>();
     return Material(
+      animationDuration: AppMotion.duration(context, AppMotion.theme),
       color: model.panelColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -2561,10 +2622,13 @@ class _ResultAmount extends StatelessWidget {
       children: [
         Text(label),
         const SizedBox(height: 4),
-        SelectableText(
-          amount,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
+        AnimatedValueSwitcher(
+          valueKey: amount,
+          child: SelectableText(
+            amount,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],

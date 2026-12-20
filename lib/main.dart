@@ -14,6 +14,7 @@ import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/desktop_window_helper.dart';
 import 'package:simple_calculator/util/in_app_reviewer_helper.dart';
 import 'package:simple_calculator/util/local_storage.dart';
@@ -224,8 +225,10 @@ class _CalculatorAppState extends State<CalculatorApp>
             },
             builder: (context, appChild) {
               final resolved = themeModel.resolvedTheme(Theme.of(context));
-              return Theme(
+              return AnimatedTheme(
                 data: resolved,
+                duration: AppMotion.duration(context, AppMotion.theme),
+                curve: AppMotion.curve,
                 child: AnnotatedRegion<SystemUiOverlayStyle>(
                   value: themeModel.systemOverlayStyle,
                   child: appChild ?? const SizedBox.shrink(),

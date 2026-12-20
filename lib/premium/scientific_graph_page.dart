@@ -8,6 +8,7 @@ import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/premium/expression_engine.dart';
 import 'package:simple_calculator/premium/scientific_graph.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificGraphPage extends StatefulWidget {
@@ -706,10 +707,49 @@ class _GraphPlot extends StatefulWidget {
   State<_GraphPlot> createState() => _GraphPlotState();
 }
 
-class _GraphPlotState extends State<_GraphPlot> {
+class _GraphPlotState extends State<_GraphPlot>
+    with SingleTickerProviderStateMixin {
   final Map<int, Offset> _pointers = {};
   double? _lastPinchSpan;
   Offset? _lastPinchCenter;
+  late final AnimationController _drawController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
+  bool _drawInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_drawInitialized) return;
+    _drawInitialized = true;
+    if (AppMotion.reduceMotion(context)) {
+      _drawController.value = 1.0;
+    } else {
+      _drawController.forward(from: 0);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _GraphPlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final functionChanged =
+        widget.data.function != oldWidget.data.function ||
+        widget.data.secondFunction != oldWidget.data.secondFunction;
+    if (functionChanged) {
+      if (AppMotion.reduceMotion(context)) {
+        _drawController.value = 1.0;
+      } else {
+        _drawController.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _drawController.dispose();
+    super.dispose();
+  }
 
   double get _inspectionFraction {
     final x = widget.selected?.x;
@@ -832,17 +872,25 @@ class _GraphPlotState extends State<_GraphPlot> {
                         if (_pointers.length >= 2) return;
                         inspect(details.localPosition);
                       },
-                      child: CustomPaint(
-                        painter: _PlotPainter(
-                          data: widget.data,
-                          range: widget.range,
-                          selected: point,
-                          root: widget.root,
-                          intersection: widget.intersection,
-                          curve: curve,
-                          secondCurve: secondCurve,
-                          axis: axis,
-                          focused: focus.hasPrimaryFocus,
+                      child: AnimatedBuilder(
+                        animation: _drawController,
+                        builder: (context, _) => CustomPaint(
+                          painter: _PlotPainter(
+                            data: widget.data,
+                            range: widget.range,
+                            selected: point,
+                            root: widget.root,
+                            intersection: widget.intersection,
+                            curve: curve,
+                            secondCurve: secondCurve,
+                            axis: axis,
+                            focused: focus.hasPrimaryFocus,
+                            progress: AppMotion.reduceMotion(context)
+                                ? 1.0
+                                : AppMotion.emphasized.transform(
+                                    _drawController.value,
+                                  ),
+                          ),
                         ),
                       ),
                     ),
@@ -1109,6 +1157,7 @@ class _PlotPainter extends CustomPainter {
     required this.secondCurve,
     required this.axis,
     required this.focused,
+    this.progress = 1.0,
   });
 
   final _GraphData data;
@@ -1120,6 +1169,7 @@ class _PlotPainter extends CustomPainter {
   final Color secondCurve;
   final Color axis;
   final bool focused;
+  final double progress;
 
   void _paintCurve(
     Canvas canvas,
@@ -1201,6 +1251,12 @@ class _PlotPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), axisPaint);
     }
 
+    if (progress < 1.0) {
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTWH(0, 0, size.width * progress.clamp(0.0, 1.0), size.height),
+      );
+    }
     _paintCurve(canvas, size, data.points, curve, toX, toY);
     if (data.secondPoints.isNotEmpty) {
       _paintCurve(
@@ -1212,6 +1268,9 @@ class _PlotPainter extends CustomPainter {
         toY,
         strokeWidth: 2.0,
       );
+    }
+    if (progress < 1.0) {
+      canvas.restore();
     }
 
     final dotPaint = Paint()..color = curve;
@@ -1274,5 +1333,6 @@ class _PlotPainter extends CustomPainter {
       curve != oldDelegate.curve ||
       secondCurve != oldDelegate.secondCurve ||
       axis != oldDelegate.axis ||
-      focused != oldDelegate.focused;
+      focused != oldDelegate.focused ||
+      progress != oldDelegate.progress;
 }

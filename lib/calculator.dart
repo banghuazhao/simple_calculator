@@ -22,6 +22,7 @@ import 'package:simple_calculator/util/desktop_window_helper.dart';
 import 'package:simple_calculator/util/quick_actions_service.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/shake_listener.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
@@ -185,6 +186,7 @@ class _CalculatorState extends State<Calculator> {
       isScrollControlled: true,
       clipBehavior: Clip.antiAlias,
       backgroundColor: model.backgroundColor,
+      sheetAnimationStyle: AppMotion.sheetAnimationStyle(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -219,7 +221,7 @@ class _CalculatorState extends State<Calculator> {
   }
 
   void _correctOperand(OperandEdit operand) {
-    showDialog<void>(
+    AppMotion.showDialog<void>(
       context: context,
       builder: (_) => _CorrectOperandDialog(
         operand: operand,
@@ -293,10 +295,11 @@ class _CalculatorState extends State<Calculator> {
     );
     final screenSize = MediaQuery.sizeOf(context);
     final screenHeight = screenSize.height;
-    final showSidebar =
-        screenSize.width >= _sidebarBreakpoint && _showHistorySidebar;
+    final isWide = screenSize.width >= _sidebarBreakpoint;
+    final showSidebar = isWide && _showHistorySidebar;
     final strings = S.of(context);
     final toolbarColor = model.readableTextColor;
+    final themeDuration = AppMotion.duration(context, AppMotion.theme);
 
     final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
     final safeWidth =
@@ -337,13 +340,19 @@ class _CalculatorState extends State<Calculator> {
                       alignment: AlignmentDirectional.centerStart,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          'SwiftSum',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
+                        child: AnimatedDefaultTextStyle(
+                          duration: themeDuration,
+                          curve: AppMotion.curve,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: toolbarColor,
+                                fontWeight: FontWeight.w700,
+                              ) ??
+                              TextStyle(
                                 color: toolbarColor,
                                 fontWeight: FontWeight.w700,
                               ),
+                          child: const Text('SwiftSum'),
                         ),
                       ),
                     ),
@@ -360,9 +369,12 @@ class _CalculatorState extends State<Calculator> {
                           onPressed: () => unawaited(
                             DesktopWindowHelper.instance.toggleAlwaysOnTop(),
                           ),
-                          icon: Icon(
-                            pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                            color: toolbarColor,
+                          icon: AnimatedIconSwap(
+                            child: Icon(
+                              pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                              key: ValueKey(pinned),
+                              color: toolbarColor,
+                            ),
                           ),
                         );
                       },
@@ -415,11 +427,23 @@ class _CalculatorState extends State<Calculator> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: strings.history,
-                    style: toolbarButtonStyle,
-                    onPressed: _handleHistoryAction,
-                    icon: Icon(Icons.history, color: toolbarColor),
+                  AnimatedContainer(
+                    duration: AppMotion.duration(context, AppMotion.fast),
+                    curve: AppMotion.curve,
+                    decoration: BoxDecoration(
+                      color: showSidebar
+                          ? toolbarColor.withValues(
+                              alpha: model.highContrastEnabled ? 0.22 : 0.12,
+                            )
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: IconButton(
+                      tooltip: strings.history,
+                      style: toolbarButtonStyle,
+                      onPressed: _handleHistoryAction,
+                      icon: Icon(Icons.history, color: toolbarColor),
+                    ),
                   ),
                 ],
               ),
@@ -459,23 +483,111 @@ class _CalculatorState extends State<Calculator> {
         resizeToAvoidBottomInset: false,
         backgroundColor: model.backgroundColor,
         body: SafeArea(
-          child: showSidebar
+          child: isWide
               ? Row(
                   children: [
                     Expanded(child: calculatorColumn),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: model.panelBorderColor,
-                    ),
-                    const SizedBox(
-                      width: 340,
-                      child: HistorySheet(embedded: true),
+                    _AnimatedHistorySidebar(
+                      visible: _showHistorySidebar,
+                      dividerColor: model.panelBorderColor,
                     ),
                   ],
                 )
               : calculatorColumn,
         ),
+      ),
+    );
+  }
+}
+
+class _AnimatedHistorySidebar extends StatefulWidget {
+  const _AnimatedHistorySidebar({
+    required this.visible,
+    required this.dividerColor,
+  });
+
+  final bool visible;
+  final Color dividerColor;
+
+  @override
+  State<_AnimatedHistorySidebar> createState() =>
+      _AnimatedHistorySidebarState();
+}
+
+class _AnimatedHistorySidebarState extends State<_AnimatedHistorySidebar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: widget.visible ? 1.0 : 0.0,
+    duration: AppMotion.slow,
+    reverseDuration: AppMotion.medium,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addStatusListener(_onStatusChanged);
+  }
+
+  void _onStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedHistorySidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible == oldWidget.visible) return;
+    if (AppMotion.reduceMotion(context)) {
+      _controller.value = widget.visible ? 1.0 : 0.0;
+    } else if (widget.visible) {
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_onStatusChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.visible && _controller.isDismissed) {
+      return const SizedBox.shrink();
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = AppMotion.emphasized.transform(_controller.value);
+        return ClipRect(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: t.clamp(0.0, 1.0),
+            child: Opacity(
+              opacity: t.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset((1 - t) * 24, 0),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VerticalDivider(
+            width: 1,
+            thickness: 1,
+            color: widget.dividerColor,
+          ),
+          const SizedBox(width: 340, child: HistorySheet(embedded: true)),
+        ],
       ),
     );
   }

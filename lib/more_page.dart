@@ -16,6 +16,7 @@ import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/desktop_window_helper.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 
 import 'generated/l10n.dart';
@@ -32,7 +33,9 @@ class MorePage extends StatefulWidget {
 enum _ThemeFilter { all, light, dark }
 
 class _MorePageState extends State<MorePage> {
-  final ScrollController _themeScrollController = ScrollController();
+  final Map<_ThemeFilter, ScrollController> _themeScrollControllers = {
+    for (final filter in _ThemeFilter.values) filter: ScrollController(),
+  };
   InterstitialAd? _interstitialAd;
   int _interstitialLoadAttempts = 0;
   bool _interstitialLoading = false;
@@ -130,20 +133,23 @@ class _MorePageState extends State<MorePage> {
     _premium?.addListener(_syncInterstitial);
     _syncInterstitial();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_themeScrollController.hasClients) return;
+      final controller = _themeScrollControllers[_ThemeFilter.all]!;
+      if (!mounted || !controller.hasClients) return;
       final index = context.read<ThemeModel>().activeThemeIndex;
       if (index <= 0) return;
       final target = (index * 90.0).clamp(
         0.0,
-        _themeScrollController.position.maxScrollExtent,
+        controller.position.maxScrollExtent,
       );
-      _themeScrollController.jumpTo(target);
+      controller.jumpTo(target);
     });
   }
 
   @override
   void dispose() {
-    _themeScrollController.dispose();
+    for (final controller in _themeScrollControllers.values) {
+      controller.dispose();
+    }
     _premium?.removeListener(_syncInterstitial);
     unawaited(AdsManager.disposeAd(_interstitialAd));
     super.dispose();
@@ -488,20 +494,26 @@ class _MorePageState extends State<MorePage> {
                         _SettingsHeading(strings.theme),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8, right: 4),
-                          child: Text(
-                            strings.themeActiveLabel(
-                              model.useCustomTheme
-                                  ? strings.customTheme
-                                  : ThemeModel.themeName(
-                                      model.activeThemeIndex,
-                                    ),
+                          child: AnimatedValueSwitcher(
+                            valueKey: model.useCustomTheme
+                                ? 'custom'
+                                : model.activeThemeIndex,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              strings.themeActiveLabel(
+                                model.useCustomTheme
+                                    ? strings.customTheme
+                                    : ThemeModel.themeName(
+                                        model.activeThemeIndex,
+                                      ),
+                              ),
+                              key: const ValueKey('active-theme-badge'),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: model.mutedTextColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             ),
-                            key: const ValueKey('active-theme-badge'),
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: model.mutedTextColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
                           ),
                         ),
                       ],
@@ -539,8 +551,25 @@ class _MorePageState extends State<MorePage> {
                                       onSelected: (_) {
                                         if (_themeFilter == filter) return;
                                         setState(() => _themeFilter = filter);
-                                        if (_themeScrollController.hasClients) {
-                                          _themeScrollController.jumpTo(0);
+                                        final controller =
+                                            _themeScrollControllers[filter]!;
+                                        if (controller.hasClients) {
+                                          final scrollDuration =
+                                              AppMotion.duration(
+                                                context,
+                                                AppMotion.medium,
+                                              );
+                                          if (scrollDuration == Duration.zero) {
+                                            controller.jumpTo(0);
+                                          } else {
+                                            unawaited(
+                                              controller.animateTo(
+                                                0,
+                                                duration: scrollDuration,
+                                                curve: AppMotion.emphasized,
+                                              ),
+                                            );
+                                          }
                                         }
                                       },
                                     ),
@@ -562,34 +591,45 @@ class _MorePageState extends State<MorePage> {
                               };
                               return SizedBox(
                                 height: 204,
-                                child: ListView.separated(
-                                  controller: _themeScrollController,
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
+                                child: AnimatedSwitcher(
+                                  duration: AppMotion.duration(
+                                    context,
+                                    AppMotion.medium,
                                   ),
-                                  itemCount: visibleIndices.length,
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(width: 8),
-                                  itemBuilder: (context, pos) {
-                                    final index = visibleIndices[pos];
-                                    return _ThemePreview(
-                                      number: index + 1,
-                                      name: ThemeModel.themeName(index),
-                                      selected:
-                                          !model.useCustomTheme &&
-                                          index == model.activeThemeIndex,
-                                      onTap: () {
-                                        if (!model.useCustomTheme &&
-                                            !model.followSystemTheme &&
-                                            index == model.themeColor) {
-                                          return;
-                                        }
-                                        model.switchTheme(index);
-                                        _themeChanged = true;
-                                      },
-                                    );
-                                  },
+                                  switchInCurve: AppMotion.emphasized,
+                                  switchOutCurve: AppMotion.exitCurve,
+                                  child: ListView.separated(
+                                    key: ValueKey(_themeFilter),
+                                    controller:
+                                        _themeScrollControllers[_themeFilter],
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 4,
+                                    ),
+                                    itemCount: visibleIndices.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 8),
+                                    itemBuilder: (context, pos) {
+                                      final index = visibleIndices[pos];
+                                      return _ThemePreview(
+                                        number: index + 1,
+                                        name: ThemeModel.themeName(index),
+                                        selected:
+                                            !model.useCustomTheme &&
+                                            index == model.activeThemeIndex,
+                                        onTap: () {
+                                          if (!model.useCustomTheme &&
+                                              !model.followSystemTheme &&
+                                              index == model.themeColor) {
+                                            return;
+                                          }
+                                          model.switchTheme(index);
+                                          _themeChanged = true;
+                                        },
+                                      );
+                                    },
+                                  ),
                                 ),
                               );
                             },
@@ -628,20 +668,25 @@ class _MorePageState extends State<MorePage> {
                                 ? const Color(0xff444444)
                                 : null,
                           ),
-                          if (model.followSystemTheme) ...[
-                            _themeIndexPicker(
-                              label: strings.lightTheme,
-                              value: model.lightThemeIndex,
-                              onChanged: model.setLightThemeIndex,
-                              model: model,
+                          AnimatedReveal(
+                            visible: model.followSystemTheme,
+                            child: Column(
+                              children: [
+                                _themeIndexPicker(
+                                  label: strings.lightTheme,
+                                  value: model.lightThemeIndex,
+                                  onChanged: model.setLightThemeIndex,
+                                  model: model,
+                                ),
+                                _themeIndexPicker(
+                                  label: strings.darkTheme,
+                                  value: model.darkThemeIndex,
+                                  onChanged: model.setDarkThemeIndex,
+                                  model: model,
+                                ),
+                              ],
                             ),
-                            _themeIndexPicker(
-                              label: strings.darkTheme,
-                              value: model.darkThemeIndex,
-                              onChanged: model.setDarkThemeIndex,
-                              model: model,
-                            ),
-                          ],
+                          ),
                           Divider(
                             height: 1,
                             indent: 16,
@@ -701,12 +746,19 @@ class _SettingsHeading extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
       child: Semantics(
         header: true,
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: model.readableTextColor,
-            fontWeight: FontWeight.w600,
-          ),
+        child: AnimatedDefaultTextStyle(
+          duration: AppMotion.duration(context, AppMotion.theme),
+          curve: AppMotion.curve,
+          style:
+              Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: model.readableTextColor,
+                fontWeight: FontWeight.w600,
+              ) ??
+              TextStyle(
+                color: model.readableTextColor,
+                fontWeight: FontWeight.w600,
+              ),
+          child: Text(title),
         ),
       ),
     );
@@ -722,6 +774,7 @@ class _SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = context.watch<ThemeModel>();
     return Material(
+      animationDuration: AppMotion.duration(context, AppMotion.theme),
       color: model.panelColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
@@ -755,6 +808,7 @@ class _ThemePreview extends StatelessWidget {
     final model = context.watch<ThemeModel>();
     final radius = BorderRadius.circular(12);
     final selectionColor = model.panelTextColor;
+    final motionDuration = AppMotion.duration(context, AppMotion.medium);
 
     return Semantics(
       label: '${S.of(context).theme} $number',
@@ -763,75 +817,114 @@ class _ThemePreview extends StatelessWidget {
       button: true,
       onTap: onTap,
       excludeSemantics: true,
-      child: SizedBox(
-        width: 82,
-        child: Column(
-          children: [
-            Expanded(
-              child: Material(
-                borderRadius: radius,
-                clipBehavior: Clip.antiAlias,
-                child: Ink(
-                  width: 82,
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: Border.all(
-                      color: selected ? selectionColor : model.panelBorderColor,
-                      width: selected ? 2 : 1,
+      child: PressScale(
+        pressedScale: 0.94,
+        hoverScale: 1.03,
+        child: SizedBox(
+          width: 82,
+          child: Column(
+            children: [
+              Expanded(
+                child: AnimatedScale(
+                  scale: selected ? 1.03 : 1.0,
+                  duration: motionDuration,
+                  curve: AppMotion.emphasized,
+                  child: AnimatedContainer(
+                    duration: motionDuration,
+                    curve: AppMotion.curve,
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      border: Border.all(
+                        color: selected
+                            ? selectionColor
+                            : model.panelBorderColor,
+                        width: selected ? 2.2 : 1,
+                      ),
+                      boxShadow: selected && !model.highContrastEnabled
+                          ? [
+                              BoxShadow(
+                                color: selectionColor.withValues(alpha: 0.16),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : const [],
                     ),
-                    image: DecorationImage(
-                      image: AssetImage('assets/theme/theme$number.png'),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  child: InkWell(
-                    onTap: onTap,
-                    child: selected
-                        ? Align(
-                            alignment: AlignmentDirectional.topEnd,
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: selectionColor,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Icon(
-                                    Icons.check_rounded,
-                                    size: 16,
-                                    color: ThemeModel.readableOn(
-                                      selectionColor,
-                                      model.panelColor,
-                                    ),
-                                  ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Ink(
+                          width: 82,
+                          decoration: BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage(
+                                'assets/theme/theme$number.png',
+                              ),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          child: InkWell(
+                            onTap: onTap,
+                            child: Align(
+                              alignment: AlignmentDirectional.topEnd,
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: AnimatedIconSwap(
+                                  child: selected
+                                      ? DecoratedBox(
+                                          key: const ValueKey('selected'),
+                                          decoration: BoxDecoration(
+                                            color: selectionColor,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              Icons.check_rounded,
+                                              size: 16,
+                                              color: ThemeModel.readableOn(
+                                                selectionColor,
+                                                model.panelColor,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(
+                                          key: ValueKey('unselected'),
+                                        ),
                                 ),
                               ),
                             ),
-                          )
-                        : null,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: model.panelTextColor,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              const SizedBox(height: 6),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: AnimatedDefaultTextStyle(
+                  duration: motionDuration,
+                  curve: AppMotion.curve,
+                  style: TextStyle(
+                    color: model.panelTextColor,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -994,7 +1087,7 @@ class _BackupSection extends StatelessWidget {
   }
 
   Future<void> _importBackup(BuildContext context) async {
-    final jsonText = await showDialog<String>(
+    final jsonText = await AppMotion.showDialog<String>(
       context: context,
       builder: (_) => const _BackupImportDialog(),
     );

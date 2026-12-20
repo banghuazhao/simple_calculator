@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
@@ -145,12 +146,15 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
               ),
             ),
             Expanded(
-              child: SelectableText(
-                formatted,
-                style: TextStyle(
-                  color: model.panelTextColor,
-                  fontSize: 16,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              child: AnimatedValueSwitcher(
+                valueKey: formatted,
+                child: SelectableText(
+                  formatted,
+                  style: TextStyle(
+                    color: model.panelTextColor,
+                    fontSize: 16,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),
@@ -261,81 +265,109 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
                         ),
                     ],
                   ),
-                  if (needsSecond) ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const ValueKey('programmer-secondary-input'),
-                      controller: _secondary,
-                      style: TextStyle(color: ink),
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      inputFormatters: [LengthLimitingTextInputFormatter(64)],
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText:
-                            '${strings.programmerSecondValue} (${_base.label})',
-                        errorText:
-                            _secondary.text.trim().isNotEmpty && b == null
-                            ? strings.formulaInvalidInput
-                            : null,
-                      ),
-                    ),
-                  ],
-                  if (value != null) ...[
-                    const SizedBox(height: 16),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: model.panelColor,
-                        border: Border.all(color: model.panelBorderColor),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            baseRow(
-                              'HEX',
-                              _formatBase(value, 16),
-                              value.toRadixString(16).toUpperCase(),
-                            ),
-                            Divider(height: 1, color: model.panelBorderColor),
-                            baseRow(
-                              'DEC',
-                              value.toString(),
-                              value.toString(),
-                            ),
-                            Divider(height: 1, color: model.panelBorderColor),
-                            baseRow(
-                              'OCT',
-                              _formatBase(value, 8),
-                              value.toRadixString(8),
-                            ),
-                            Divider(height: 1, color: model.panelBorderColor),
-                            baseRow(
-                              'BIN',
-                              _formatBase(value, 2),
-                              value.toRadixString(2),
-                            ),
-                          ],
+                  AnimatedReveal(
+                    visible: needsSecond,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: TextField(
+                        key: const ValueKey('programmer-secondary-input'),
+                        controller: _secondary,
+                        style: TextStyle(color: ink),
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        inputFormatters: [LengthLimitingTextInputFormatter(64)],
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText:
+                              '${strings.programmerSecondValue} (${_base.label})',
+                          errorText:
+                              _secondary.text.trim().isNotEmpty && b == null
+                              ? strings.formulaInvalidInput
+                              : null,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Processor.useResult(value.toDouble());
-                          Navigator.of(
-                            context,
-                          ).popUntil((route) => route.isFirst);
-                        },
-                        icon: const Icon(Icons.calculate_outlined),
-                        label: Text(strings.reuseResult),
-                      ),
-                    ),
-                  ],
+                  ),
+                  AnimatedReveal(
+                    visible: value != null,
+                    child: value == null
+                        ? const SizedBox.shrink()
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 16),
+                              AnimatedContainer(
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.theme,
+                                ),
+                                curve: AppMotion.curve,
+                                decoration: BoxDecoration(
+                                  color: model.panelColor,
+                                  border: Border.all(
+                                    color: model.panelBorderColor,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      baseRow(
+                                        'HEX',
+                                        _formatBase(value, 16),
+                                        value.toRadixString(16).toUpperCase(),
+                                      ),
+                                      Divider(
+                                        height: 1,
+                                        color: model.panelBorderColor,
+                                      ),
+                                      baseRow(
+                                        'DEC',
+                                        value.toString(),
+                                        value.toString(),
+                                      ),
+                                      Divider(
+                                        height: 1,
+                                        color: model.panelBorderColor,
+                                      ),
+                                      baseRow(
+                                        'OCT',
+                                        _formatBase(value, 8),
+                                        value.toRadixString(8),
+                                      ),
+                                      Divider(
+                                        height: 1,
+                                        color: model.panelBorderColor,
+                                      ),
+                                      baseRow(
+                                        'BIN',
+                                        _formatBase(value, 2),
+                                        value.toRadixString(2),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FilledButton.icon(
+                                  onPressed: () {
+                                    Processor.useResult(value.toDouble());
+                                    Navigator.of(
+                                      context,
+                                    ).popUntil((route) => route.isFirst);
+                                  },
+                                  icon: const Icon(Icons.calculate_outlined),
+                                  label: Text(strings.reuseResult),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ],
               ),
             ),

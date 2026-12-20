@@ -4,6 +4,7 @@ import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/premium/expression_engine.dart';
 import 'package:simple_calculator/premium/formula_storage.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
@@ -141,7 +142,7 @@ class _FormulasPageState extends State<FormulasPage> {
       final strings = S.of(context);
       final model = context.read<ThemeModel>();
       final ink = model.readableTextColor;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await AppMotion.showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
@@ -582,17 +583,25 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              value != null
-                  ? _resultText(value)
-                  : result.error
-                  ? strings.error
-                  : strings.formulaNoResult,
-              key: ValueKey('formula-$keyPrefix-result'),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: model.panelTextColor,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            Builder(
+              builder: (context) {
+                final text = value != null
+                    ? _resultText(value)
+                    : result.error
+                    ? strings.error
+                    : strings.formulaNoResult;
+                return AnimatedValueSwitcher(
+                  valueKey: text,
+                  child: Text(
+                    text,
+                    key: ValueKey('formula-$keyPrefix-result'),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: model.panelTextColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                );
+              },
             ),
             for (final variable in _variables!)
               Padding(
@@ -706,22 +715,28 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
           Text(differenceTitle),
           Row(
             children: [
-              Text(
-                differenceText ?? strings.error,
-                key: const ValueKey('formula-difference-result'),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: model.textColor1,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              AnimatedValueSwitcher(
+                valueKey: differenceText ?? strings.error,
+                child: Text(
+                  differenceText ?? strings.error,
+                  key: const ValueKey('formula-difference-result'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: model.textColor1,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               if (percentText != null) ...[
                 const SizedBox(width: 10),
-                Text(
-                  '($percentText)',
-                  key: const ValueKey('formula-difference-percent'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: model.mutedTextColor,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                AnimatedValueSwitcher(
+                  valueKey: percentText,
+                  child: Text(
+                    '($percentText)',
+                    key: const ValueKey('formula-difference-percent'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: model.mutedTextColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],

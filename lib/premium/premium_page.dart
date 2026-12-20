@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 import 'formulas_page.dart';
@@ -46,15 +47,17 @@ class _PremiumPageState extends State<PremiumPage> {
     ).push<void>(MaterialPageRoute(builder: (_) => _gate(tool)));
   }
 
-  Widget _panel(ThemeModel model, Widget child) => Material(
-    color: model.panelColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: model.panelBorderColor),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  );
+  Widget _panel(BuildContext context, ThemeModel model, Widget child) =>
+      Material(
+        animationDuration: AppMotion.duration(context, AppMotion.theme),
+        color: model.panelColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: model.panelBorderColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -122,15 +125,19 @@ class _PremiumPageState extends State<PremiumPage> {
           onPressed: busy ? null : () => _run(premium.restore),
           child: Text(strings.premiumRestore, textAlign: TextAlign.center),
         ),
-        if (status != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              status,
-              style: textTheme.bodyMedium?.copyWith(color: foreground),
-              textAlign: TextAlign.center,
-            ),
-          ),
+        AnimatedReveal(
+          visible: status != null,
+          child: status == null
+              ? const SizedBox.shrink()
+              : Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    status,
+                    style: textTheme.bodyMedium?.copyWith(color: foreground),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+        ),
       ],
     );
 
@@ -168,126 +175,146 @@ class _PremiumPageState extends State<PremiumPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                _panel(
-                  model,
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              isPremium
-                                  ? Icons.verified_outlined
-                                  : Icons.workspace_premium_outlined,
-                              color: textColor,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                isPremium
-                                    ? strings.premiumActive
-                                    : premium.offersAdRemoval
-                                    ? strings.premiumOffer
-                                    : strings.premiumOfferToolsOnly,
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: textColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (premium.offersAdRemoval) ...[
-                          const SizedBox(height: 12),
+                StaggeredEntrance(
+                  index: 0,
+                  child: _panel(
+                    context,
+                    model,
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.block_outlined, color: textColor),
+                              AnimatedIconSwap(
+                                child: Icon(
+                                  isPremium
+                                      ? Icons.verified_outlined
+                                      : Icons.workspace_premium_outlined,
+                                  key: ValueKey(isPremium),
+                                  color: textColor,
+                                ),
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  strings.premiumAdFree,
-                                  style: textTheme.bodyMedium?.copyWith(
+                                  isPremium
+                                      ? strings.premiumActive
+                                      : premium.offersAdRemoval
+                                      ? strings.premiumOffer
+                                      : strings.premiumOfferToolsOnly,
+                                  style: textTheme.titleMedium?.copyWith(
                                     color: textColor,
                                   ),
                                 ),
                               ),
                             ],
                           ),
+                          if (premium.offersAdRemoval) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.block_outlined, color: textColor),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    strings.premiumAdFree,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: textColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (!isPremium) ...[
+                            const SizedBox(height: 16),
+                            purchaseActions(textColor),
+                          ],
                         ],
-                        if (!isPremium) ...[
-                          const SizedBox(height: 16),
-                          purchaseActions(textColor),
-                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                StaggeredEntrance(
+                  index: 1,
+                  child: _panel(
+                    context,
+                    model,
+                    Column(
+                      children: [
+                        toolTile(
+                          icon: Icons.functions,
+                          title: strings.scientificCalculator,
+                          open: () => _open(
+                            ScientificPage(
+                              guard: _gate,
+                              canUse: () => premium.isPremium,
+                            ),
+                          ),
+                        ),
+                        Divider(
+                          color: model.panelBorderColor,
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                        toolTile(
+                          icon: Icons.compare_arrows,
+                          title: strings.reusableFormulas,
+                          open: () => _open(
+                            FormulasPage(
+                              guard: _gate,
+                              canEdit: () => premium.isPremium,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                _panel(
-                  model,
-                  Column(
-                    children: [
-                      toolTile(
-                        icon: Icons.functions,
-                        title: strings.scientificCalculator,
-                        open: () => _open(
-                          ScientificPage(
-                            guard: _gate,
-                            canUse: () => premium.isPremium,
-                          ),
-                        ),
-                      ),
-                      Divider(
-                        color: model.panelBorderColor,
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                      ),
-                      toolTile(
-                        icon: Icons.compare_arrows,
-                        title: strings.reusableFormulas,
-                        open: () => _open(
-                          FormulasPage(
-                            guard: _gate,
-                            canEdit: () => premium.isPremium,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
                 if (isPremium)
-                  purchaseActions(model.readableTextColor)
+                  StaggeredEntrance(
+                    index: 2,
+                    child: purchaseActions(model.readableTextColor),
+                  )
                 else
-                  _panel(
-                    model,
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: DefaultTextStyle.merge(
-                        style: textTheme.bodyMedium?.copyWith(color: textColor),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                strings.premiumWhatIfPreview,
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: textColor,
+                  StaggeredEntrance(
+                    index: 2,
+                    child: _panel(
+                      context,
+                      model,
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: DefaultTextStyle.merge(
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: textColor,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  strings.premiumWhatIfPreview,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: textColor,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(strings.premiumWhatIfPrice),
-                            const SizedBox(height: 8),
-                            Text(strings.premiumWhatIfBaseline),
-                            const SizedBox(height: 4),
-                            Text(strings.premiumWhatIfAlternate),
-                          ],
+                              const SizedBox(height: 8),
+                              Text(strings.premiumWhatIfPrice),
+                              const SizedBox(height: 8),
+                              Text(strings.premiumWhatIfBaseline),
+                              const SizedBox(height: 4),
+                              Text(strings.premiumWhatIfAlternate),
+                            ],
+                          ),
                         ),
                       ),
                     ),

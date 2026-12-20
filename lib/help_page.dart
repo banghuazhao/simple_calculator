@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class HelpPage extends StatelessWidget {
@@ -70,36 +71,66 @@ class HelpPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    heading(strings.helpBasics),
-                    paragraph(strings.helpCopy),
-                    paragraph(strings.helpCopyHistory),
-                    paragraph(strings.helpUndo),
-                    paragraph(strings.helpHistory),
-                    paragraph(strings.helpPaste),
-                    paragraph(strings.helpPercent),
-                    paragraph(strings.helpEditOperands),
-                    paragraph(strings.helpEverydayTools),
-                    paragraph(strings.helpConverter),
+                    StaggeredEntrance(
+                      index: 0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          heading(strings.helpBasics),
+                          paragraph(strings.helpCopy),
+                          paragraph(strings.helpCopyHistory),
+                          paragraph(strings.helpUndo),
+                          paragraph(strings.helpHistory),
+                          paragraph(strings.helpPaste),
+                          paragraph(strings.helpPercent),
+                          paragraph(strings.helpEditOperands),
+                          paragraph(strings.helpEverydayTools),
+                          paragraph(strings.helpConverter),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    heading(strings.helpKeyboard),
-                    shortcut('0–9', strings.shortcutNumbers),
-                    shortcut('+  -  *  /  %  .  ,', strings.shortcutOperators),
-                    shortcut('F9', strings.changeSign),
-                    shortcut('Enter / =', strings.shortcutEquals),
-                    shortcut('Backspace', strings.shortcutBackspace),
-                    shortcut('Escape', strings.shortcutClear),
-                    shortcut('Ctrl / Cmd + Z', strings.shortcutUndo),
-                    shortcut('Ctrl / Cmd + Shift + Z', strings.shortcutRedo),
-                    shortcut('Ctrl / Cmd + C', strings.copyResult),
-                    shortcut('Ctrl / Cmd + V', strings.shortcutPaste),
-                    shortcut('Ctrl / Cmd + H', strings.shortcutHistory),
-                    shortcut('Ctrl / Cmd + K', strings.shortcutTools),
+                    StaggeredEntrance(
+                      index: 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          heading(strings.helpKeyboard),
+                          shortcut('0–9', strings.shortcutNumbers),
+                          shortcut(
+                            '+  -  *  /  %  .  ,',
+                            strings.shortcutOperators,
+                          ),
+                          shortcut('F9', strings.changeSign),
+                          shortcut('Enter / =', strings.shortcutEquals),
+                          shortcut('Backspace', strings.shortcutBackspace),
+                          shortcut('Escape', strings.shortcutClear),
+                          shortcut('Ctrl / Cmd + Z', strings.shortcutUndo),
+                          shortcut(
+                            'Ctrl / Cmd + Shift + Z',
+                            strings.shortcutRedo,
+                          ),
+                          shortcut('Ctrl / Cmd + C', strings.copyResult),
+                          shortcut('Ctrl / Cmd + V', strings.shortcutPaste),
+                          shortcut('Ctrl / Cmd + H', strings.shortcutHistory),
+                          shortcut('Ctrl / Cmd + K', strings.shortcutTools),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    heading(strings.premium),
-                    paragraph(strings.helpPremiumShortcut),
-                    paragraph(strings.helpPremiumScientific),
-                    paragraph(strings.helpPremiumFormulas),
-                    paragraph(strings.helpScientificAdvanced),
+                    StaggeredEntrance(
+                      index: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          heading(strings.premium),
+                          paragraph(strings.helpPremiumShortcut),
+                          paragraph(strings.helpPremiumScientific),
+                          paragraph(strings.helpPremiumFormulas),
+                          paragraph(strings.helpScientificAdvanced),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),

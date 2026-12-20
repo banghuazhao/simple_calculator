@@ -9,6 +9,7 @@ import 'package:simple_calculator/basic_arithmetic.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/history_expression.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/history_storage.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
@@ -63,7 +64,7 @@ class _HistorySheetState extends State<HistorySheet> {
       .replaceAll('−', '-');
 
   Future<void> _edit(BuildContext sheetContext, HistoryEntry entry) async {
-    final applied = await showDialog<bool>(
+    final applied = await AppMotion.showDialog<bool>(
       context: sheetContext,
       builder: (_) => _HistoryEditor(expression: entry.expression),
     );
@@ -89,7 +90,7 @@ class _HistorySheetState extends State<HistorySheet> {
   }
 
   Future<void> _name(BuildContext context, HistoryEntry entry) async {
-    final name = await showDialog<String>(
+    final name = await AppMotion.showDialog<String>(
       context: context,
       builder: (_) => _HistoryNameDialog(name: entry.name),
     );
@@ -101,7 +102,7 @@ class _HistorySheetState extends State<HistorySheet> {
     final strings = S.of(sheetContext);
     final model = Provider.of<ThemeModel>(sheetContext, listen: false);
     final ink = model.readableTextColor;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppMotion.showDialog<bool>(
       context: sheetContext,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
@@ -239,8 +240,11 @@ class _HistorySheetState extends State<HistorySheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (entry.isPinned || name != null)
-                        Padding(
+                      AnimatedReveal(
+                        visible: entry.isPinned || name != null,
+                        alignment: Alignment.centerRight,
+                        duration: AppMotion.fast,
+                        child: Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
@@ -270,6 +274,7 @@ class _HistorySheetState extends State<HistorySheet> {
                             ],
                           ),
                         ),
+                      ),
                       Text(
                         entry.equation,
                         style: TextStyle(
@@ -567,16 +572,21 @@ class _HistorySheetState extends State<HistorySheet> {
                       vertical: 12,
                     ),
                     prefixIcon: Icon(Icons.search, color: textColor),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: strings.clearSearch,
-                            onPressed: () {
-                              _search.clear();
-                              setState(() => _query = '');
-                            },
-                            icon: Icon(Icons.close, color: textColor),
-                          ),
+                    suffixIcon: AnimatedIconSwap(
+                      child: _query.isEmpty
+                          ? const SizedBox.shrink(
+                              key: ValueKey('history-search-empty'),
+                            )
+                          : IconButton(
+                              key: const ValueKey('history-search-clear'),
+                              tooltip: strings.clearSearch,
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: Icon(Icons.close, color: textColor),
+                            ),
+                    ),
                     border: searchBorder,
                     enabledBorder: searchBorder,
                     focusedBorder: searchBorder.copyWith(
@@ -584,26 +594,30 @@ class _HistorySheetState extends State<HistorySheet> {
                     ),
                   ),
                 ),
-                if (hasPinned || _pinnedOnly) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FilterChip(
-                      key: const ValueKey('history-pinned-filter'),
-                      avatar: Icon(
-                        Icons.push_pin_outlined,
-                        size: 16,
-                        color: _pinnedOnly
-                            ? model.backgroundColor
-                            : model.panelTextColor,
+                AnimatedReveal(
+                  visible: hasPinned || _pinnedOnly,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FilterChip(
+                        key: const ValueKey('history-pinned-filter'),
+                        avatar: Icon(
+                          Icons.push_pin_outlined,
+                          size: 16,
+                          color: _pinnedOnly
+                              ? model.backgroundColor
+                              : model.panelTextColor,
+                        ),
+                        label: Text(strings.historyPinnedOnly),
+                        selected: _pinnedOnly,
+                        onSelected: (selected) =>
+                            setState(() => _pinnedOnly = selected),
                       ),
-                      label: Text(strings.historyPinnedOnly),
-                      selected: _pinnedOnly,
-                      onSelected: (selected) =>
-                          setState(() => _pinnedOnly = selected),
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -615,9 +629,15 @@ class _HistorySheetState extends State<HistorySheet> {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+                child: AnimatedValueSwitcher(
+                  valueKey: filterActive ? 'no-matches' : 'empty',
+                  alignment: Alignment.center,
+                  duration: AppMotion.medium,
+                  slideOffset: const Offset(0, 0.08),
+                  scale: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     if (MediaQuery.textScalerOf(context).scale(14) <= 28) ...[
                       DecoratedBox(
                         decoration: BoxDecoration(
@@ -682,6 +702,7 @@ class _HistorySheetState extends State<HistorySheet> {
                       ),
                     ],
                   ],
+                  ),
                 ),
               ),
             ),
@@ -725,8 +746,10 @@ class _HistorySheetState extends State<HistorySheet> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                child: DecoratedBox(
+                child: AnimatedContainer(
                   key: const ValueKey('history-visible-sum'),
+                  duration: AppMotion.duration(context, AppMotion.theme),
+                  curve: AppMotion.curve,
                   decoration: BoxDecoration(
                     color: model.panelColor,
                     border: Border.all(color: model.panelBorderColor),
@@ -748,39 +771,45 @@ class _HistorySheetState extends State<HistorySheet> {
                           runSpacing: 2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(
-                              strings.historyVisibleSum(
-                                filtered.length,
-                                formattedSum,
-                              ),
-                              style: TextStyle(
-                                color: model.panelTextColor,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (formattedAvg != null)
-                              Text(
-                                strings.historyAverage(formattedAvg),
-                                key: const ValueKey('history-visible-avg'),
+                            AnimatedValueSwitcher(
+                              valueKey: '${filtered.length}:$formattedSum',
+                              child: Text(
+                                strings.historyVisibleSum(
+                                  filtered.length,
+                                  formattedSum,
+                                ),
                                 style: TextStyle(
-                                  color: model.panelTextColor.withValues(
-                                    alpha: model.highContrastEnabled
-                                        ? 1.0
-                                        : 0.78,
-                                  ),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
+                                  color: model.panelTextColor,
+                                  fontWeight: FontWeight.w600,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
                                   ],
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (formattedAvg != null)
+                              AnimatedValueSwitcher(
+                                valueKey: formattedAvg,
+                                child: Text(
+                                  strings.historyAverage(formattedAvg),
+                                  key: const ValueKey('history-visible-avg'),
+                                  style: TextStyle(
+                                    color: model.panelTextColor.withValues(
+                                      alpha: model.highContrastEnabled
+                                          ? 1.0
+                                          : 0.78,
+                                    ),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                           ],
                         ),

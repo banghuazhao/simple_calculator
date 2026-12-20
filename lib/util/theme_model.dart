@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 
 class CustomThemePalette {
@@ -207,13 +208,28 @@ class ThemeModel with ChangeNotifier {
           ),
           scaffoldBackgroundColor: Colors.black,
           dividerColor: dividerColor,
+          pageTransitionsTheme: AppMotion.pageTransitionsTheme,
         )
       : null;
 
   /// Full brightness-matched Material theme for dialogs, system bars, and
   /// controls across all 18 themes and custom palettes.
   ThemeData resolvedTheme(ThemeData base) {
-    if (highContrastEnabled) return accessibilityTheme ?? base;
+    if (highContrastEnabled) {
+      return base.copyWith(
+        brightness: Brightness.dark,
+        colorScheme: const ColorScheme.highContrastDark().copyWith(
+          primary: Colors.white,
+          onPrimary: Colors.black,
+          surface: Colors.black,
+          onSurface: Colors.white,
+          outline: const Color(0xffAAAAAA),
+        ),
+        scaffoldBackgroundColor: Colors.black,
+        dividerColor: dividerColor,
+        pageTransitionsTheme: AppMotion.pageTransitionsTheme,
+      );
+    }
     final brightness = backgroundBrightness;
     final ink = readableTextColor;
     final surface = panelColor;
@@ -250,6 +266,7 @@ class ThemeModel with ChangeNotifier {
       colorScheme: scheme,
       scaffoldBackgroundColor: backgroundColor,
       dividerColor: dividerColor,
+      pageTransitionsTheme: AppMotion.pageTransitionsTheme,
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: ink,
