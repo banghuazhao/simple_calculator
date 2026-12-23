@@ -91,7 +91,7 @@ scripts/build_release.sh appbundle   # Android
 scripts/build_release.sh ipa         # iOS
 ```
 
-The `ADMOB_APP_ID_*` keys inject into `AndroidManifest.xml` (via `manifestPlaceholders`) and `Info.plist` (via xcconfig variable substitution), so no production App IDs appear in committed source.
+The `ADMOB_APP_ID_*` keys inject into `AndroidManifest.xml` (via `manifestPlaceholders`) and `Info.plist` (via `ios/Flutter/AdIds.xcconfig`, which the script writes and git ignores), so no production App IDs appear in committed source. Always build iOS releases with the script: `flutter build ipa` on its own ships Google's test App ID.
 
 **European consent form:** no ad is requested until Google's consent check allows it. The form itself comes from AdMob, so before a release, open **Privacy & messaging** in the AdMob console, then create and publish a European regulations message for both the iOS and the Android app. Without one, ads keep running but nobody in Europe is asked. To see the form in a debug build anywhere in the world, run it on a simulator or emulator with:
 
