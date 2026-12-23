@@ -1,0 +1,4 @@
+- Tools on phones and tablets now use the calculator's own keypad, so results stay in view while you type.
+- Currency rates refresh when you open the converter and show their actual date.
+- Numbers with a decimal comma, such as 12,50, are read correctly in every tool, and the decimal mark follows your region by default.
+- A continuous calculation is saved as one row in History, and text is easier to read in every theme.
