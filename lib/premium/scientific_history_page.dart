@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/premium/scientific_history.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificHistoryPage extends StatelessWidget {
@@ -15,6 +16,7 @@ class ScientificHistoryPage extends StatelessWidget {
     final textColor = theme.panelTextColor;
     final entries = ScientificHistory.instance.entries;
     final textTheme = Theme.of(context).textTheme;
+    final settings = InputSettings.instance;
 
     return Scaffold(
       backgroundColor: theme.backgroundColor,
@@ -63,7 +65,7 @@ class ScientificHistoryPage extends StatelessWidget {
                               vertical: 8,
                             ),
                             title: Text(
-                              entry.expression,
+                              settings.localizeExpression(entry.expression),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -72,7 +74,7 @@ class ScientificHistoryPage extends StatelessWidget {
                               children: [
                                 const SizedBox(height: 4),
                                 Text(
-                                  '= ${Processor.formatResult(entry.result)}',
+                                  '= ${settings.localizeNumber(Processor.formatResult(entry.result))}',
                                   style: textTheme.titleMedium?.copyWith(
                                     color: textColor,
                                   ),

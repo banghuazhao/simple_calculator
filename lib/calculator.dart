@@ -214,10 +214,22 @@ class _CalculatorState extends State<Calculator> {
       case QuickActionsService.actionHistory:
         _handleHistoryAction();
       case QuickActionsService.actionScientific:
-        navigator.push<void>(
-          MaterialPageRoute(builder: (_) => const PremiumPage()),
-        );
+        unawaited(_openScientific());
     }
+  }
+
+  Future<void> _openScientific() async {
+    final premium = context.read<PremiumController?>();
+    // The shortcut may have just started the app, before the purchase is known.
+    await premium?.initialize();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => premium != null && premium.isPremium
+            ? PremiumTool.scientific.page(premium)
+            : const PremiumPage(),
+      ),
+    );
   }
 
   void _correctOperand(OperandEdit operand) {
@@ -606,7 +618,7 @@ class _CorrectOperandDialog extends StatefulWidget {
 class _CorrectOperandDialogState extends State<_CorrectOperandDialog> {
   late final _input = TextEditingController.fromValue(
     TextEditingValue(
-      text: widget.operand.input,
+      text: InputSettings.instance.localizeNumber(widget.operand.input),
       selection: TextSelection(
         baseOffset: 0,
         extentOffset: widget.operand.input.length,

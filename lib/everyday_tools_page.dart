@@ -6,12 +6,31 @@ import 'package:simple_calculator/currency_converter_page.dart';
 import 'package:simple_calculator/everyday_calculations.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/tool_keypad.dart';
 import 'package:simple_calculator/unit_converter_page.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/measurement_units.dart';
 import 'package:simple_calculator/util/theme_model.dart';
+
+/// Money and other fixed two-decimal results, grouped for reading.
+String _formatMoney(double value) =>
+    InputSettings.instance.formatDisplayNumber(value.toStringAsFixed(2));
+
+String _formatCents(BigInt cents) =>
+    InputSettings.instance.formatDisplayNumber(formatCents(cents));
+
+String _formatNumber(double value) =>
+    InputSettings.instance.formatDisplayNumber(Processor.formatResult(value));
+
+/// [UnitPrice] writes tiny amounts as "< 0.0001", so only the digits change.
+String _formatUnitPrice(String value) =>
+    InputSettings.instance.formatDisplayExpression(value);
+
+/// The calculator's current value the way it would be typed into a field.
+String _fieldText(double value) =>
+    InputSettings.instance.localizeNumber(Processor.formatResult(value));
 
 class EverydayToolsPage extends StatelessWidget {
   const EverydayToolsPage({super.key});
@@ -205,12 +224,6 @@ class EverydayToolsPage extends StatelessWidget {
               const _UnitPricePage(),
             ),
             tool(
-              strings.unitConverter,
-              strings.unitConverterSubtitle,
-              Icons.swap_horiz,
-              const UnitConverterPage(),
-            ),
-            tool(
               strings.everydayDiscountTax,
               strings.everydayDiscountTaxSubtitle,
               Icons.local_offer_outlined,
@@ -254,6 +267,12 @@ class EverydayToolsPage extends StatelessWidget {
         StaggeredEntrance(
           index: 5,
           child: gridOrStack([
+            tool(
+              strings.unitConverter,
+              strings.unitConverterSubtitle,
+              Icons.swap_horiz,
+              const UnitConverterPage(),
+            ),
             tool(
               strings.everydayFuelTrip,
               strings.everydayFuelTripSubtitle,
@@ -344,6 +363,25 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
 
     return _ToolPage(
       title: strings.everydayTipSplitter,
+      results: [
+        ToolResult(
+          strings.everydayPerPerson,
+          split == null
+              ? null
+              : _roundUp
+              ? _formatCents(split.roundedPerPerson)
+              : split.extraPeople == BigInt.zero
+              ? _formatCents(split.baseShare)
+              : '${_formatCents(split.baseShare)} – '
+                    '${_formatCents(split.baseShare + BigInt.one)}',
+        ),
+        ToolResult(
+          strings.everydayBillTotal,
+          split == null
+              ? null
+              : _formatCents(_roundUp ? split.roundedTotal : split.total),
+        ),
+      ],
       children: [
         _NumberField(
           controller: _bill,
@@ -362,12 +400,14 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
                 color: model.panelTextColor,
               ),
               label: Text(
-                strings.useCurrentDisplay(
+                strings.useCurrentDisplay(_formatMoney(displayValue)),
+              ),
+              onPressed: () => _setControllerText(
+                _bill,
+                InputSettings.instance.localizeNumber(
                   displayValue.toStringAsFixed(2),
                 ),
               ),
-              onPressed: () =>
-                  _setControllerText(_bill, displayValue.toStringAsFixed(2)),
             ),
           ),
         ],
@@ -449,14 +489,14 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
                           children: [
                             _ResultAmount(
                               label: strings.everydayTipAmount,
-                              amount: formatCents(
+                              amount: _formatCents(
                                 _roundUp ? split.roundedTip : split.tip,
                               ),
                             ),
                             const SizedBox(height: 12),
                             _ResultAmount(
                               label: strings.everydayBillTotal,
-                              amount: formatCents(
+                              amount: _formatCents(
                                 _roundUp ? split.roundedTotal : split.total,
                               ),
                             ),
@@ -464,12 +504,12 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
                             if (_roundUp)
                               _ResultAmount(
                                 label: strings.everydayPerPerson,
-                                amount: formatCents(split.roundedPerPerson),
+                                amount: _formatCents(split.roundedPerPerson),
                               )
                             else if (split.extraPeople == BigInt.zero)
                               _ResultAmount(
                                 label: strings.everydayPerPerson,
-                                amount: formatCents(split.baseShare),
+                                amount: _formatCents(split.baseShare),
                               )
                             else ...[
                               Text(
@@ -501,18 +541,18 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
                               children: [
                                 OutlinedButton.icon(
                                   onPressed: () {
-                                    final tipAmt = formatCents(
+                                    final tipAmt = _formatCents(
                                       _roundUp ? split.roundedTip : split.tip,
                                     );
-                                    final totalAmt = formatCents(
+                                    final totalAmt = _formatCents(
                                       _roundUp
                                           ? split.roundedTotal
                                           : split.total,
                                     );
                                     final perPersonLine = _roundUp
-                                        ? '${strings.everydayPerPerson}: ${formatCents(split.roundedPerPerson)}'
+                                        ? '${strings.everydayPerPerson}: ${_formatCents(split.roundedPerPerson)}'
                                         : split.extraPeople == BigInt.zero
-                                        ? '${strings.everydayPerPerson}: ${formatCents(split.baseShare)}'
+                                        ? '${strings.everydayPerPerson}: ${_formatCents(split.baseShare)}'
                                         : '${strings.everydayPerPerson}:\n'
                                               '${_group(strings, split.extraPeople, split.baseShare + BigInt.one)}\n'
                                               '${_group(strings, split.people - split.extraPeople, split.baseShare)}';
@@ -554,7 +594,7 @@ class _BillSplitterPageState extends State<_BillSplitterPage> {
   }
 
   String _group(S strings, BigInt count, BigInt cents) {
-    final amount = formatCents(cents);
+    final amount = _formatCents(cents);
     return count == BigInt.one
         ? strings.everydayOnePersonPays(amount)
         : strings.everydayPeoplePay(count.toString(), amount);
@@ -594,6 +634,9 @@ enum _PriceQuantity {
 class _ProductInput {
   _ProductInput({this.unit = MeasurementUnit.gram});
 
+  /// Keeps the field being edited when the cards change places, as they do
+  /// when the keypad opens beside them.
+  final cardKey = GlobalKey();
   final price = TextEditingController();
   final size = TextEditingController();
   final pack = TextEditingController(text: '1');
@@ -648,6 +691,7 @@ class _UnitPricePageState extends State<_UnitPricePage> {
 
   void _removeItem(int index) {
     if (_items.length <= 2) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       final removed = _items.removeAt(index);
       removed.dispose();
@@ -683,7 +727,7 @@ class _UnitPricePageState extends State<_UnitPricePage> {
     return UnitPrice(
       price: price,
       size: totalSize,
-      baseUnits: EverydayNumber.parse(factor.toString())!,
+      baseUnits: EverydayNumber.fromDouble(factor),
     );
   }
 
@@ -704,6 +748,7 @@ class _UnitPricePageState extends State<_UnitPricePage> {
     final pack = _validPack(product.pack.text);
     final unit = product.unit;
     return _ToolPanel(
+      key: product.cardKey,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -781,6 +826,8 @@ class _UnitPricePageState extends State<_UnitPricePage> {
                     key: ValueKey('$keyPrefix-unit'),
                     value: unit,
                     isExpanded: true,
+                    // The page's text color, on its own background.
+                    dropdownColor: context.watch<ThemeModel>().panelColor,
                     onChanged: (selected) {
                       if (selected != null) {
                         setState(() => product.unit = selected);
@@ -826,8 +873,8 @@ class _UnitPricePageState extends State<_UnitPricePage> {
           final sav = valid[0].formattedSavingsOver(valid[1]);
           if (pct != null && sav != null) {
             savingsDetail = strings.everydaySavesPercent(
-              Processor.formatResult(pct),
-              sav,
+              _formatNumber(pct),
+              _formatUnitPrice(sav),
               reference,
             );
           }
@@ -837,8 +884,8 @@ class _UnitPricePageState extends State<_UnitPricePage> {
           final sav = valid[1].formattedSavingsOver(valid[0]);
           if (pct != null && sav != null) {
             savingsDetail = strings.everydaySavesPercent(
-              Processor.formatResult(pct),
-              sav,
+              _formatNumber(pct),
+              _formatUnitPrice(sav),
               reference,
             );
           }
@@ -860,8 +907,8 @@ class _UnitPricePageState extends State<_UnitPricePage> {
           final sav = valid[bestIdx].formattedSavingsOver(valid[worstIdx]);
           if (pct != null && sav != null) {
             savingsDetail = strings.everydaySavesPercent(
-              Processor.formatResult(pct),
-              sav,
+              _formatNumber(pct),
+              _formatUnitPrice(sav),
               reference,
             );
           }
@@ -869,8 +916,34 @@ class _UnitPricePageState extends State<_UnitPricePage> {
       }
     }
 
+    final best = !allValid
+        ? null
+        : prices.cast<UnitPrice>().reduce(
+            (a, b) => b.compareTo(a) < 0 ? b : a,
+          );
+    String? unitCost(UnitPrice? price) => price == null
+        ? null
+        : strings.everydayUnitCost(
+            _formatUnitPrice(price.formatted),
+            reference,
+          );
+
     return _ToolPage(
       title: strings.everydayUnitPrice,
+      results: [
+        if (_items.length == 2)
+          for (final (index, price) in prices.indexed)
+            ToolResult(
+              _itemLabel(strings, index),
+              unitCost(price),
+              isBest:
+                  best != null &&
+                  price!.compareTo(best) == 0 &&
+                  prices[1 - index]!.compareTo(best) != 0,
+            )
+        else
+          ToolResult(headline ?? strings.scientificResult, unitCost(best)),
+      ],
       children: [
         Wrap(
           spacing: 8,
@@ -961,7 +1034,7 @@ class _UnitPricePageState extends State<_UnitPricePage> {
                       _ResultAmount(
                         label: _itemLabel(strings, i),
                         amount: strings.everydayUnitCost(
-                          prices[i]!.formatted,
+                          _formatUnitPrice(prices[i]!.formatted),
                           reference,
                         ),
                       ),
@@ -1050,9 +1123,20 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
           )
         : null;
     final displayValue = Processor.currentNumericValue;
+    String? money(double? value) =>
+        value == null || !value.isFinite ? null : _formatMoney(value);
 
     return _ToolPage(
       title: strings.everydayDiscountTax,
+      results: [
+        if (_taxInclusive) ...[
+          ToolResult(strings.everydayPreTaxAmount, money(calc?.preTaxPrice)),
+          ToolResult(strings.everydayTaxAmount, money(calc?.taxAmount)),
+        ] else ...[
+          ToolResult(strings.everydayFinalPrice, money(calc?.finalPrice)),
+          ToolResult(strings.everydayYouSave, money(calc?.totalSavings)),
+        ],
+      ],
       children: [
         Wrap(
           spacing: 8,
@@ -1090,10 +1174,9 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
                 color: model.panelTextColor,
               ),
               label: Text(
-                strings.useCurrentDisplay(Processor.formatResult(displayValue)),
+                strings.useCurrentDisplay(_formatNumber(displayValue)),
               ),
-              onPressed: () =>
-                  _setField(_price, Processor.formatResult(displayValue)),
+              onPressed: () => _setField(_price, _fieldText(displayValue)),
             ),
           ),
         ],
@@ -1161,27 +1244,27 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
                     if (calc.totalSavings > 0 || !_taxInclusive) ...[
                       _ResultAmount(
                         label: strings.everydayYouSave,
-                        amount: calc.totalSavings.toStringAsFixed(2),
+                        amount: _formatMoney(calc.totalSavings),
                       ),
                       const SizedBox(height: 12),
                     ],
                     if (_taxInclusive) ...[
                       _ResultAmount(
                         label: strings.everydayPreTaxAmount,
-                        amount: calc.preTaxPrice.toStringAsFixed(2),
+                        amount: _formatMoney(calc.preTaxPrice),
                       ),
                       const SizedBox(height: 12),
                     ],
                     if (calc.taxAmount > 0 || _taxInclusive) ...[
                       _ResultAmount(
                         label: strings.everydayTaxAmount,
-                        amount: calc.taxAmount.toStringAsFixed(2),
+                        amount: _formatMoney(calc.taxAmount),
                       ),
                       const SizedBox(height: 12),
                     ],
                     _ResultAmount(
                       label: strings.everydayFinalPrice,
-                      amount: calc.finalPrice.toStringAsFixed(2),
+                      amount: _formatMoney(calc.finalPrice),
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -1193,12 +1276,12 @@ class _DiscountTaxPageState extends State<_DiscountTaxPage> {
                             context,
                             [
                               if (calc.totalSavings > 0 || !_taxInclusive)
-                                '${strings.everydayYouSave}: ${calc.totalSavings.toStringAsFixed(2)}',
+                                '${strings.everydayYouSave}: ${_formatMoney(calc.totalSavings)}',
                               if (_taxInclusive)
-                                '${strings.everydayPreTaxAmount}: ${calc.preTaxPrice.toStringAsFixed(2)}',
+                                '${strings.everydayPreTaxAmount}: ${_formatMoney(calc.preTaxPrice)}',
                               if (calc.taxAmount > 0 || _taxInclusive)
-                                '${strings.everydayTaxAmount}: ${calc.taxAmount.toStringAsFixed(2)}',
-                              '${strings.everydayFinalPrice}: ${calc.finalPrice.toStringAsFixed(2)}',
+                                '${strings.everydayTaxAmount}: ${_formatMoney(calc.taxAmount)}',
+                              '${strings.everydayFinalPrice}: ${_formatMoney(calc.finalPrice)}',
                             ].join('\n'),
                           ),
                           icon: const Icon(Icons.copy_outlined),
@@ -1265,8 +1348,33 @@ class _PercentToolsPageState extends State<_PercentToolsPage> {
         ? MarginCalculation(cost: a, sellingPrice: b)
         : null;
 
+    String? percent(double? value, {bool signed = false}) => value == null
+        ? null
+        : '${signed && value >= 0 ? '+' : ''}${_formatNumber(value)}%';
+
     return _ToolPage(
       title: strings.everydayPercentTools,
+      results: _marginMode
+          ? [
+              ToolResult(
+                strings.everydayProfit,
+                margin == null ? null : _formatNumber(margin.profit),
+              ),
+              ToolResult(strings.everydayMargin, percent(margin?.marginPercent)),
+            ]
+          : [
+              ToolResult(
+                strings.everydayPercentChange,
+                percent(change?.percentChange, signed: true),
+              ),
+              ToolResult(
+                strings.everydayAbsoluteChange,
+                change == null
+                    ? null
+                    : '${change.difference >= 0 ? '+' : ''}'
+                          '${_formatNumber(change.difference)}',
+              ),
+            ],
       children: [
         Wrap(
           spacing: 8,
@@ -1315,14 +1423,14 @@ class _PercentToolsPageState extends State<_PercentToolsPage> {
                     _ResultAmount(
                       label: strings.everydayAbsoluteChange,
                       amount:
-                          '${change.difference >= 0 ? '+' : ''}${Processor.formatResult(change.difference)}',
+                          '${change.difference >= 0 ? '+' : ''}${_formatNumber(change.difference)}',
                     ),
                     const SizedBox(height: 12),
                     _ResultAmount(
                       label: strings.everydayPercentChange,
                       amount: change.percentChange == null
                           ? strings.error
-                          : '${change.percentChange! >= 0 ? '+' : ''}${Processor.formatResult(change.percentChange!)}%',
+                          : '${change.percentChange! >= 0 ? '+' : ''}${_formatNumber(change.percentChange!)}%',
                     ),
                     if (change.percentChange != null) ...[
                       const SizedBox(height: 12),
@@ -1358,21 +1466,21 @@ class _PercentToolsPageState extends State<_PercentToolsPage> {
                   children: [
                     _ResultAmount(
                       label: strings.everydayProfit,
-                      amount: Processor.formatResult(margin.profit),
+                      amount: _formatNumber(margin.profit),
                     ),
                     const SizedBox(height: 12),
                     _ResultAmount(
                       label: strings.everydayMarkup,
                       amount: margin.markupPercent == null
                           ? strings.error
-                          : '${Processor.formatResult(margin.markupPercent!)}%',
+                          : '${_formatNumber(margin.markupPercent!)}%',
                     ),
                     const SizedBox(height: 12),
                     _ResultAmount(
                       label: strings.everydayMargin,
                       amount: margin.marginPercent == null
                           ? strings.error
-                          : '${Processor.formatResult(margin.marginPercent!)}%',
+                          : '${_formatNumber(margin.marginPercent!)}%',
                     ),
                     const SizedBox(height: 12),
                     Align(
@@ -1466,6 +1574,12 @@ class _DateCalculatorPageState extends State<_DateCalculatorPage> {
 
     return _ToolPage(
       title: strings.everydayDateCalculator,
+      results: [
+        ToolResult(
+          strings.everydayResultDate,
+          targetDate == null ? null : _formatDate(context, targetDate),
+        ),
+      ],
       children: [
         Wrap(
           spacing: 8,
@@ -1511,17 +1625,24 @@ class _DateCalculatorPageState extends State<_DateCalculatorPage> {
                             children: [
                               _ResultAmount(
                                 label: strings.everydayTotalDays,
-                                amount: '${diff.totalDays}',
+                                amount: _formatNumber(
+                                  diff.totalDays.toDouble(),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               _ResultAmount(
                                 label: strings.everydayWeeksAndDays,
-                                amount: '${diff.weeks}w ${diff.remainingDays}d',
+                                amount: strings.everydayWeeksDays(
+                                  diff.weeks,
+                                  diff.remainingDays,
+                                ),
                               ),
                               const SizedBox(height: 12),
                               _ResultAmount(
                                 label: strings.everydayBusinessDays,
-                                amount: '${diff.businessDays}',
+                                amount: _formatNumber(
+                                  diff.businessDays.toDouble(),
+                                ),
                               ),
                             ],
                           ),
@@ -1599,7 +1720,9 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
 
   // Loan inputs
   final _principal = TextEditingController(text: '250000');
-  final _loanRate = TextEditingController(text: '6.5');
+  final _loanRate = TextEditingController(
+    text: InputSettings.instance.localizeNumber('6.5'),
+  );
   final _loanYears = TextEditingController(text: '30');
   final _extraLoan = TextEditingController(text: '0');
 
@@ -1629,8 +1752,6 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
     Processor.useResult(value);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
-
-  String _formatMoney(double value) => value.toStringAsFixed(2);
 
   @override
   Widget build(BuildContext context) {
@@ -1693,8 +1814,32 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
           )
         : null;
 
+    String? money(double? value) =>
+        value == null || !value.isFinite ? null : _formatMoney(value);
+
     return _ToolPage(
       title: strings.everydayLoanCompound,
+      results: _compoundTab
+          ? [
+              ToolResult(
+                strings.everydayFinalBalance,
+                money(compound?.finalBalance),
+              ),
+              ToolResult(
+                strings.everydayInterestEarned,
+                money(compound?.interestEarned),
+              ),
+            ]
+          : [
+              ToolResult(
+                strings.everydayMonthlyPayment,
+                money(loan?.monthlyPayment),
+              ),
+              ToolResult(
+                strings.everydayTotalInterest,
+                money(loan?.totalInterest),
+              ),
+            ],
       children: [
         Wrap(
           spacing: 8,
@@ -1733,12 +1878,10 @@ class _LoanCompoundPageState extends State<_LoanCompoundPage> {
                   color: model.panelTextColor,
                 ),
                 label: Text(
-                  strings.useCurrentDisplay(
-                    Processor.formatResult(displayValue),
-                  ),
+                  strings.useCurrentDisplay(_formatNumber(displayValue)),
                 ),
                 onPressed: () => setState(() {
-                  _principal.text = Processor.formatResult(displayValue);
+                  _principal.text = _fieldText(displayValue);
                 }),
               ),
             ),
@@ -1994,8 +2137,12 @@ class _FuelTripPage extends StatefulWidget {
 class _FuelTripPageState extends State<_FuelTripPage> {
   FuelEfficiencyUnit _unit = FuelEfficiencyUnit.litersPer100Km;
   final _distance = TextEditingController(text: '250');
-  final _efficiency = TextEditingController(text: '7.5');
-  final _fuelPrice = TextEditingController(text: '2.45');
+  final _efficiency = TextEditingController(
+    text: InputSettings.instance.localizeNumber('7.5'),
+  );
+  final _fuelPrice = TextEditingController(
+    text: InputSettings.instance.localizeNumber('2.45'),
+  );
   final _passengers = TextEditingController(text: '1');
 
   @override
@@ -2050,9 +2197,24 @@ class _FuelTripPageState extends State<_FuelTripPage> {
           )
         : null;
     final displayValue = Processor.currentNumericValue;
+    String? money(double? value) =>
+        value == null || !value.isFinite ? null : _formatMoney(value);
 
     return _ToolPage(
       title: strings.everydayFuelTrip,
+      results: [
+        ToolResult(strings.everydayTripTotalCost, money(calc?.totalCost)),
+        if (passengers != null && passengers > 1)
+          ToolResult(strings.everydayCostPerPerson, money(calc?.costPerPerson))
+        else
+          ToolResult(
+            strings.everydayFuelNeeded,
+            calc == null || !calc.fuelNeeded.isFinite
+                ? null
+                : '${_formatNumber(double.parse(calc.fuelNeeded.toStringAsFixed(2)))} '
+                      '${_unit.fuelSymbol}',
+          ),
+      ],
       children: [
         Wrap(
           spacing: 8,
@@ -2088,10 +2250,10 @@ class _FuelTripPageState extends State<_FuelTripPage> {
                 color: model.panelTextColor,
               ),
               label: Text(
-                strings.useCurrentDisplay(Processor.formatResult(displayValue)),
+                strings.useCurrentDisplay(_formatNumber(displayValue)),
               ),
               onPressed: () => setState(() {
-                _distance.text = Processor.formatResult(displayValue);
+                _distance.text = _fieldText(displayValue);
               }),
             ),
           ),
@@ -2166,18 +2328,18 @@ class _FuelTripPageState extends State<_FuelTripPage> {
                     _ResultAmount(
                       label: strings.everydayFuelNeeded,
                       amount:
-                          '${Processor.formatResult(double.parse(calc.fuelNeeded.toStringAsFixed(2)))} ${_unit.fuelSymbol}',
+                          '${_formatNumber(double.parse(calc.fuelNeeded.toStringAsFixed(2)))} ${_unit.fuelSymbol}',
                     ),
                     const SizedBox(height: 12),
                     _ResultAmount(
                       label: strings.everydayTripTotalCost,
-                      amount: calc.totalCost.toStringAsFixed(2),
+                      amount: _formatMoney(calc.totalCost),
                     ),
                     if (calc.passengers > 1) ...[
                       const SizedBox(height: 12),
                       _ResultAmount(
                         label: strings.everydayCostPerPerson,
-                        amount: calc.costPerPerson.toStringAsFixed(2),
+                        amount: _formatMoney(calc.costPerPerson),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -2189,10 +2351,10 @@ class _FuelTripPageState extends State<_FuelTripPage> {
                           onPressed: () => ClipboardHelper.copy(
                             context,
                             [
-                              '${strings.everydayFuelNeeded}: ${calc.fuelNeeded.toStringAsFixed(2)} ${_unit.fuelSymbol}',
-                              '${strings.everydayTripTotalCost}: ${calc.totalCost.toStringAsFixed(2)}',
+                              '${strings.everydayFuelNeeded}: ${_formatMoney(calc.fuelNeeded)} ${_unit.fuelSymbol}',
+                              '${strings.everydayTripTotalCost}: ${_formatMoney(calc.totalCost)}',
                               if (calc.passengers > 1)
-                                '${strings.everydayCostPerPerson}: ${calc.costPerPerson.toStringAsFixed(2)}',
+                                '${strings.everydayCostPerPerson}: ${_formatMoney(calc.costPerPerson)}',
                             ].join('\n'),
                           ),
                           icon: const Icon(Icons.copy_outlined, size: 18),
@@ -2234,18 +2396,30 @@ class _QuickStatsPage extends StatefulWidget {
 }
 
 class _QuickStatsPageState extends State<_QuickStatsPage> {
-  final _input = TextEditingController(text: '12, 18, 24, 30, 42');
+  static const _sample = '12.5, 18, 24.75, 30, 42';
+
+  final _input = TextEditingController(
+    text: InputSettings.instance.localizeExpression('12, 18, 24, 30, 42'),
+  );
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   void _appendNumber(String value) {
     final current = _input.text.trim();
-    final sep = InputSettings.instance.commaDecimalEnabled ? '; ' : ', ';
-    final updated = current.isEmpty ? value : '$current$sep$value';
+    final separator = InputSettings.instance.argumentSeparator;
+    final updated = current.isEmpty ? value : '$current$separator $value';
     setState(() {
       _input.value = TextEditingValue(
         text: updated,
@@ -2262,10 +2436,9 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
   String _formatStat(double value) {
     if (!value.isFinite) return '—';
     if (value.abs() >= 0.001 && value.abs() < 1e12) {
-      final rounded = double.parse(value.toStringAsFixed(6));
-      return Processor.formatResult(rounded);
+      return _formatNumber(double.parse(value.toStringAsFixed(6)));
     }
-    return Processor.formatResult(value);
+    return _formatNumber(value);
   }
 
   @override
@@ -2281,10 +2454,23 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
 
     return _ToolPage(
       title: strings.everydayQuickStats,
+      // A list of numbers needs separators, so it keeps the full keyboard.
+      editingText: _focus.hasFocus,
+      results: [
+        ToolResult(
+          strings.statsMean,
+          stats == null ? null : _formatStat(stats.mean),
+        ),
+        ToolResult(
+          strings.statsSum,
+          stats == null ? null : _formatStat(stats.sum),
+        ),
+      ],
       children: [
         TextField(
           key: const ValueKey('quick-stats-input'),
           controller: _input,
+          focusNode: _focus,
           minLines: 2,
           maxLines: 5,
           style: TextStyle(
@@ -2295,8 +2481,12 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
           inputFormatters: [LengthLimitingTextInputFormatter(2048)],
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: strings.statsInputLabel,
-            hintText: strings.statsInputHint,
+            labelText: InputSettings.instance.commaDecimalEnabled
+                ? strings.statsInputLabelSemicolon
+                : strings.statsInputLabel,
+            hintText: strings.statsInputHint(
+              InputSettings.instance.localizeExpression(_sample),
+            ),
             errorText: hasError ? strings.formulaInvalidInput : null,
           ),
         ),
@@ -2308,10 +2498,7 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
             if (displayValue != null && displayValue.isFinite)
               Builder(
                 builder: (context) {
-                  final raw = Processor.formatResult(displayValue);
-                  final formatted = InputSettings.instance.commaDecimalEnabled
-                      ? raw.replaceFirst('.', ',')
-                      : raw;
+                  final text = _fieldText(displayValue);
                   return ActionChip(
                     key: const ValueKey('stats-append-display'),
                     avatar: Icon(
@@ -2319,8 +2506,10 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
                       size: 16,
                       color: model.panelTextColor,
                     ),
-                    label: Text(strings.statsAppendDisplay(formatted)),
-                    onPressed: () => _appendNumber(formatted),
+                    label: Text(
+                      strings.statsAppendDisplay(_formatNumber(displayValue)),
+                    ),
+                    onPressed: () => _appendNumber(text),
                   );
                 },
               ),
@@ -2328,9 +2517,9 @@ class _QuickStatsPageState extends State<_QuickStatsPage> {
               key: const ValueKey('stats-sample-chip'),
               label: Text(strings.statsSampleValues),
               onPressed: () => setState(() {
-                final sample = InputSettings.instance.commaDecimalEnabled
-                    ? '12,5; 18; 24,75; 30; 42'
-                    : '12.5, 18, 24.75, 30, 42';
+                final sample = InputSettings.instance.localizeExpression(
+                  _sample,
+                );
                 _input.value = TextEditingValue(
                   text: sample,
                   selection: TextSelection.collapsed(offset: sample.length),
@@ -2488,20 +2677,14 @@ class _NumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return ToolNumberField(
       controller: controller,
-      style: TextStyle(color: context.watch<ThemeModel>().readableTextColor),
-      keyboardType: TextInputType.numberWithOptions(
-        decimal: decimal,
-        signed: signed,
-      ),
+      decimal: decimal,
+      signed: signed,
       textInputAction: last ? TextInputAction.done : TextInputAction.next,
-      inputFormatters: [LengthLimitingTextInputFormatter(64)],
       onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: label,
-        errorText: controller.text.trim().isEmpty ? null : error,
-      ),
+      error: error,
+      decoration: InputDecoration(labelText: label),
     );
   }
 }
@@ -2511,11 +2694,17 @@ class _ToolPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.actions,
+    this.results = const [],
+    this.editingText = false,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
+
+  /// What to keep in view while the inputs are edited, most important first.
+  final List<ToolResult> results;
+  final bool editingText;
 
   @override
   Widget build(BuildContext context) {
@@ -2566,19 +2755,25 @@ class _ToolPage extends StatelessWidget {
           backgroundColor: model.backgroundColor,
           foregroundColor: ink,
           scrolledUnderElevation: 0,
+          leading: const ToolBackButton(),
           title: Text(title),
           actions: actions,
         ),
         body: SafeArea(
           top: false,
-          child: Center(
+          child: ToolKeypadHost(
+            results: results,
+            editingText: editingText,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
-              child: ListView(
+              child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: children,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
           ),
@@ -2589,7 +2784,7 @@ class _ToolPage extends StatelessWidget {
 }
 
 class _ToolPanel extends StatelessWidget {
-  const _ToolPanel({required this.child});
+  const _ToolPanel({super.key, required this.child});
 
   final Widget child;
 

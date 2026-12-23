@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-typedef BinaryArithmetic = double Function(double left, String op, double right);
+/// [percent] marks a right operand written with a percent sign.
+typedef BinaryArithmetic =
+    double Function(double left, String op, double right, {bool percent});
 
 /// Evaluates scientific expressions without changing the calculator's input
 /// or history. Supports explicit and implicit multiplication (e.g. `2pi`,
@@ -125,9 +127,11 @@ class _ExpressionParser {
   // keypad's decimal arithmetic. Compiled graphs retain native operations.
   final BinaryArithmetic? arithmetic;
 
-  _Operation _arithmetic(String symbol) {
+  _Operation _arithmetic(String symbol, {bool percent = false}) {
     final evaluate = arithmetic;
-    if (evaluate != null) return (a, b) => evaluate(a, symbol, b);
+    if (evaluate != null) {
+      return (a, b) => evaluate(a, symbol, b, percent: percent);
+    }
     return switch (symbol) {
       '+' => (a, b) => a + b,
       '-' => (a, b) => a - b,
@@ -206,10 +210,20 @@ class _ExpressionParser {
     while (true) {
       if (_take('+')) {
         final offset = _offset - 1;
-        left = _binary(left, _product(depth), _arithmetic('+'), offset);
+        left = _binary(
+          left,
+          _product(depth),
+          _arithmetic('+', percent: _takePercent()),
+          offset,
+        );
       } else if (_take('-')) {
         final offset = _offset - 1;
-        left = _binary(left, _product(depth), _arithmetic('-'), offset);
+        left = _binary(
+          left,
+          _product(depth),
+          _arithmetic('-', percent: _takePercent()),
+          offset,
+        );
       } else {
         return left;
       }
@@ -221,10 +235,20 @@ class _ExpressionParser {
     while (true) {
       if (_take('*')) {
         final offset = _offset - 1;
-        left = _binary(left, _unary(depth), _arithmetic('*'), offset);
+        left = _binary(
+          left,
+          _unary(depth),
+          _arithmetic('*', percent: _takePercent()),
+          offset,
+        );
       } else if (_take('/')) {
         final offset = _offset - 1;
-        left = _binary(left, _unary(depth), _arithmetic('/'), offset);
+        left = _binary(
+          left,
+          _unary(depth),
+          _arithmetic('/', percent: _takePercent()),
+          offset,
+        );
       } else if (_hasImplicitFactor()) {
         final offset = _offset;
         left = _binary(left, _powerTerm(depth), _arithmetic('*'), offset);
@@ -232,6 +256,13 @@ class _ExpressionParser {
         return left;
       }
     }
+  }
+
+  /// Percentages follow the basic keypad: 200 + 10% adds a tenth of 200.
+  bool _takePercent() {
+    if (arithmetic == null || !_take('%')) return false;
+    if (_take('%')) _fail('Unexpected token');
+    return true;
   }
 
   bool _hasImplicitFactor() {

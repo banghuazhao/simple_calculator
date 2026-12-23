@@ -5,12 +5,16 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:open_store/open_store.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/help_page.dart';
 import 'package:simple_calculator/premium/custom_theme_page.dart';
 import 'package:simple_calculator/premium/premium_controller.dart';
 import 'package:simple_calculator/premium/premium_page.dart';
+import 'package:simple_calculator/theme_thumbnail.dart';
+import 'package:simple_calculator/util/ad_consent.dart';
 import 'package:simple_calculator/util/backup_manager.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/desktop_window_helper.dart';
@@ -18,6 +22,7 @@ import 'package:simple_calculator/util/theme_model.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'generated/l10n.dart';
 
@@ -195,222 +200,10 @@ class _MorePageState extends State<MorePage> {
     final isPremium = context.select<PremiumController?, bool>(
       (premium) => premium?.isPremium ?? false,
     );
-    final showMoreApps = !Platform.isMacOS &&
+    final showsAds = defaultTargetPlatform != TargetPlatform.macOS &&
         context.select<PremiumController?, bool>(
           (premium) => premium?.allowsAds ?? true,
         );
-    List<MoreAppItem> items = [];
-
-    var classicMemoryGame = MoreAppItem(
-      Image.asset("assets/app_icons/classic_memory_game.png"),
-      S.of(context).Classic_Memory_Game,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1617593078",
-          androidAppBundleId: "com.appsbay.classic_memory_game",
-        );
-      },
-    );
-
-    var imageGuru = MoreAppItem(
-      Image.asset("assets/app_icons/image_guru.png"),
-      S.of(context).Image_Guru,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1625021625",
-          androidAppBundleId: "",
-        );
-      },
-    );
-
-    var yesHabit = MoreAppItem(
-      Image.asset("assets/app_icons/yes_habit.png"),
-      S.of(context).Yes_Habit,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1637643734",
-          androidAppBundleId: "",
-        );
-      },
-    );
-
-    var tripMark = MoreAppItem(
-      Image.asset("assets/app_icons/tripmark.png"),
-      S.of(context).TripMark,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "6464474080",
-          androidAppBundleId: "",
-        );
-      },
-    );
-
-    var shows = MoreAppItem(
-      Image.asset("assets/app_icons/shows.png"),
-      S.of(context).Shows,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1624910011",
-          androidAppBundleId: "com.appsbay.shows",
-        );
-      },
-    );
-
-    var relaxingUp = MoreAppItem(
-      Image.asset("assets/app_icons/relaxing_up.png"),
-      S.of(context).Relaxing_Up,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1618712178",
-          androidAppBundleId: "com.appsbay.relaxing_up",
-        );
-      },
-    );
-
-    var easyUnit = MoreAppItem(
-      Image.asset("assets/app_icons/easy_unit.png"),
-      S.of(context).Easy_Unit,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1643640909",
-          androidAppBundleId: "",
-        );
-      },
-    );
-
-    var fallingBlockPuzzle = MoreAppItem(
-      Image.asset("assets/app_icons/falling_block_puzzle.png"),
-      S.of(context).Falling_Block_Puzzle,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1609440799",
-          androidAppBundleId: "",
-        );
-      },
-    );
-
-    var simpleEnglishDictionary = MoreAppItem(
-      Image.asset("assets/app_icons/simple_english_dictionary.png"),
-      S.of(context).Simple_English_Dictionary,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1611258200",
-          androidAppBundleId: "com.appsbay.simple_english_dictionary",
-        );
-      },
-    );
-
-    var classicReversi = MoreAppItem(
-      Image.asset("assets/app_icons/classic_reversi.png"),
-      S.of(context).Classic_Reversi,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1616580829",
-          androidAppBundleId: "com.appsbay.classic_reversi",
-        );
-      },
-    );
-
-    var onlynote = MoreAppItem(
-      Image.asset("assets/app_icons/onlynote.png"),
-      S.of(context).Onlynote,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1616516732",
-          androidAppBundleId: "com.appsbay.onlynote",
-        );
-      },
-    );
-
-    var worldWeatherLive = MoreAppItem(
-      Image.asset("assets/app_icons/world_weather_live.png"),
-      S.of(context).World_Weather_Live,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1612773646",
-          androidAppBundleId: "com.appsbay.world_weather_live",
-        );
-      },
-    );
-
-    var wePlayPiano = MoreAppItem(
-      Image.asset("assets/app_icons/we_play_piano.png"),
-      S.of(context).We_Play_Piano,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1625018611",
-          androidAppBundleId: "com.appsbay.we_play_piano",
-        );
-      },
-    );
-
-    var sudokuLovers = MoreAppItem(
-      Image.asset("assets/app_icons/sudoku_lovers.png"),
-      S.of(context).Sudoku_Lovers,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1620749798",
-          androidAppBundleId: "com.appsbay.sudoku_lovers",
-        );
-      },
-    );
-
-    var instantFace = MoreAppItem(
-      Image.asset("assets/app_icons/instant_face.png"),
-      S.of(context).Instant_Face,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1638563222",
-          androidAppBundleId: "com.appsbay.instant_face",
-        );
-      },
-    );
-
-    var minesweeperGo = MoreAppItem(
-      Image.asset("assets/app_icons/minesweeper_go.png"),
-      S.of(context).Minesweeper_Go,
-      () {
-        OpenStore.instance.open(
-          appStoreId: "1621899572",
-          androidAppBundleId: "com.appsbay.classic_minesweeper",
-        );
-      },
-    );
-
-    if (Platform.isIOS) {
-      items = [
-        tripMark,
-        fallingBlockPuzzle,
-        yesHabit,
-        relaxingUp,
-        easyUnit,
-        classicMemoryGame,
-        sudokuLovers,
-        imageGuru,
-        wePlayPiano,
-        minesweeperGo,
-        shows,
-        simpleEnglishDictionary,
-        onlynote,
-        instantFace,
-        worldWeatherLive,
-        classicReversi,
-      ];
-    } else {
-      items = [
-        sudokuLovers,
-        relaxingUp,
-        instantFace,
-        minesweeperGo,
-        classicMemoryGame,
-        wePlayPiano,
-        shows,
-        simpleEnglishDictionary,
-        onlynote,
-        worldWeatherLive,
-        classicReversi,
-      ];
-    }
     final model = context.watch<ThemeModel>();
     final strings = S.of(context);
     final canUseCustomTheme = isPremium || !premiumSupported;
@@ -718,11 +511,8 @@ class _MorePageState extends State<MorePage> {
                     const InputSettingsSection(),
                     const SizedBox(height: 16),
                     const _BackupSection(),
-                    if (showMoreApps) ...[
-                      const SizedBox(height: 24),
-                      _SettingsHeading(strings.MoreApps),
-                      for (final item in items) MoreAppsRow.factory(item),
-                    ],
+                    const SizedBox(height: 16),
+                    _AboutSection(showsAds: showsAds),
                   ],
                 ),
               ),
@@ -852,18 +642,10 @@ class _ThemePreview extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: Ink(
-                          width: 82,
-                          decoration: BoxDecoration(
-                            image: DecorationImage(
-                              image: AssetImage(
-                                'assets/theme/theme$number.png',
-                              ),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                      child: ThemeThumbnail(
+                        index: number - 1,
+                        child: Material(
+                          color: Colors.transparent,
                           child: InkWell(
                             onTap: onTap,
                             child: Align(
@@ -1028,7 +810,9 @@ class InputSettingsSection extends StatelessWidget {
                 switchRow(
                   key: const ValueKey('thousands-separator-setting'),
                   title: strings.thousandsSeparator,
-                  subtitle: strings.thousandsSeparatorDescription,
+                  subtitle: strings.thousandsSeparatorDescription(
+                    settings.commaDecimalEnabled ? '1.234,56' : '1,234.56',
+                  ),
                   value: settings.thousandsSeparatorEnabled,
                   onChanged: settings.setThousandsSeparatorEnabled,
                 ),
@@ -1242,47 +1026,297 @@ class _BackupImportDialogState extends State<_BackupImportDialog> {
   }
 }
 
-class MoreAppItem {
-  final Image appIcon;
-  final String title;
-  final void Function() onTap;
+class _AboutSection extends StatefulWidget {
+  const _AboutSection({required this.showsAds});
 
-  const MoreAppItem(this.appIcon, this.title, this.onTap);
+  /// Whether this user is shown ads, and with them our other apps.
+  final bool showsAds;
+
+  @override
+  State<_AboutSection> createState() => _AboutSectionState();
 }
 
-class MoreAppsRow extends StatelessWidget {
-  final Image appIcon;
-  final IconData trailingIcon;
-  final String title;
-  final void Function() onTap;
+class _AboutSectionState extends State<_AboutSection> {
+  static const _supportEmail = 'appsbayarea@gmail.com';
+  static const _privacyPolicy =
+      'https://apps-bay.github.io/Apps-Bay-Website/privacy/';
 
-  const MoreAppsRow({
-    super.key,
-    this.trailingIcon = Icons.chevron_right_rounded,
-    required this.appIcon,
-    required this.title,
-    required this.onTap,
-  });
+  /// The iOS app. The Mac app has its own listing in the Mac App Store.
+  static const _appStoreId = '1610829871';
+  static const _playStoreId = 'com.appsbay.simple_calculator';
 
-  MoreAppsRow.factory(MoreAppItem moreAppItem, {super.key})
-    : appIcon = moreAppItem.appIcon,
-      trailingIcon = Icons.chevron_right_rounded,
-      title = moreAppItem.title,
-      onTap = moreAppItem.onTap;
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadVersion());
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() => _version = '${info.version} (${info.buildNumber})');
+    } catch (error) {
+      debugPrint('App version unavailable: $error');
+    }
+  }
+
+  /// Runs [open], or copies [address] when nothing on this device can open it.
+  Future<void> _openOrCopy(
+    String address,
+    Future<bool> Function() open,
+  ) async {
+    try {
+      if (await open()) return;
+    } catch (error) {
+      debugPrint('$address could not be opened: $error');
+    }
+    if (!mounted) return;
+    await ClipboardHelper.copy(
+      context,
+      address,
+      confirmation: S.of(context).linkCopied(address),
+    );
+  }
+
+  Future<void> _sendFeedback() {
+    final app = 'SwiftSum ${_version ?? ''}'.trim();
+    final system =
+        '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
+    // Uri's own queryParameters would turn the spaces into plus signs.
+    final query = {
+      'subject': app,
+      'body': '\n\n\n$app\n$system',
+    }.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    return _openOrCopy(
+      _supportEmail,
+      () => launchUrl(
+        Uri(scheme: 'mailto', path: _supportEmail, query: query),
+      ),
+    );
+  }
+
+  Future<void> _rate() => _openOrCopy(
+    defaultTargetPlatform == TargetPlatform.android
+        ? 'https://play.google.com/store/apps/details?id=$_playStoreId'
+        : 'https://apps.apple.com/app/id$_appStoreId',
+    () async {
+      await InAppReview.instance.openStoreListing(appStoreId: _appStoreId);
+      return true;
+    },
+  );
+
+  Future<void> _changeAdPrivacy() async {
+    if (await AdConsent.instance.change() || !mounted) return;
+    ClipboardHelper.showMessage(context, S.of(context).adPrivacyUnavailable);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: _SettingsGroup(
-        child: ListTile(
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(height: 40, width: 40, child: appIcon),
+    final model = context.watch<ThemeModel>();
+    final strings = S.of(context);
+    const chevron = Icon(Icons.chevron_right_rounded);
+    final version = _version;
+
+    return ValueListenableBuilder<bool>(
+      valueListenable: AdConsent.instance.canChange,
+      builder: (context, canChangeAdPrivacy, _) {
+        final rows = [
+          ListTile(
+            key: const ValueKey('feedback-tile'),
+            leading: const Icon(Icons.mail_outline_rounded),
+            title: Text(strings.sendFeedback),
+            subtitle: Text(strings.sendFeedbackDescription),
+            trailing: chevron,
+            onTap: () => unawaited(_sendFeedback()),
           ),
-          trailing: Icon(trailingIcon),
-          title: Text(title),
-          onTap: onTap,
+          if (defaultTargetPlatform != TargetPlatform.macOS)
+            ListTile(
+              key: const ValueKey('rate-tile'),
+              leading: const Icon(Icons.star_outline_rounded),
+              title: Text(strings.rateApp),
+              trailing: chevron,
+              onTap: () => unawaited(_rate()),
+            ),
+          ListTile(
+            key: const ValueKey('privacy-policy-tile'),
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(strings.privacyPolicy),
+            trailing: chevron,
+            onTap: () => unawaited(
+              _openOrCopy(
+                _privacyPolicy,
+                () => launchUrl(Uri.parse(_privacyPolicy)),
+              ),
+            ),
+          ),
+          if (widget.showsAds && canChangeAdPrivacy)
+            ListTile(
+              key: const ValueKey('ad-privacy-tile'),
+              leading: const Icon(Icons.tune_rounded),
+              title: Text(strings.adPrivacyOptions),
+              trailing: chevron,
+              onTap: () => unawaited(_changeAdPrivacy()),
+            ),
+          if (widget.showsAds)
+            ListTile(
+              key: const ValueKey('more-apps-tile'),
+              leading: const Icon(Icons.apps_rounded),
+              title: Text(strings.MoreApps),
+              trailing: chevron,
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const _MoreAppsPage()),
+              ),
+            ),
+          if (version != null)
+            ListTile(
+              key: const ValueKey('version-tile'),
+              leading: const Icon(Icons.info_outline_rounded),
+              title: Text(strings.version),
+              trailing: Text(
+                version,
+                style: TextStyle(color: model.panelTextColor, fontSize: 14),
+              ),
+            ),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SettingsHeading(strings.aboutAndSupport),
+            _SettingsGroup(
+              child: Column(
+                children: [
+                  for (final (index, row) in rows.indexed) ...[
+                    if (index > 0)
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: model.panelBorderColor,
+                      ),
+                    row,
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One of our other apps: its icon in `assets/app_icons`, name and store ID.
+typedef _OtherApp = (String icon, String Function(S strings) name, String id);
+
+final List<_OtherApp> _appStoreApps = [
+  ('tripmark', (s) => s.TripMark, '6464474080'),
+  ('falling_block_puzzle', (s) => s.Falling_Block_Puzzle, '1609440799'),
+  ('yes_habit', (s) => s.Yes_Habit, '1637643734'),
+  ('relaxing_up', (s) => s.Relaxing_Up, '1618712178'),
+  ('easy_unit', (s) => s.Easy_Unit, '1643640909'),
+  ('classic_memory_game', (s) => s.Classic_Memory_Game, '1617593078'),
+  ('sudoku_lovers', (s) => s.Sudoku_Lovers, '1620749798'),
+  ('image_guru', (s) => s.Image_Guru, '1625021625'),
+  ('we_play_piano', (s) => s.We_Play_Piano, '1625018611'),
+  ('minesweeper_go', (s) => s.Minesweeper_Go, '1621899572'),
+  ('shows', (s) => s.Shows, '1624910011'),
+  (
+    'simple_english_dictionary',
+    (s) => s.Simple_English_Dictionary,
+    '1611258200',
+  ),
+  ('onlynote', (s) => s.Onlynote, '1616516732'),
+  ('instant_face', (s) => s.Instant_Face, '1638563222'),
+  ('world_weather_live', (s) => s.World_Weather_Live, '1612773646'),
+  ('classic_reversi', (s) => s.Classic_Reversi, '1616580829'),
+];
+
+final List<_OtherApp> _playStoreApps = [
+  ('sudoku_lovers', (s) => s.Sudoku_Lovers, 'com.appsbay.sudoku_lovers'),
+  ('relaxing_up', (s) => s.Relaxing_Up, 'com.appsbay.relaxing_up'),
+  ('instant_face', (s) => s.Instant_Face, 'com.appsbay.instant_face'),
+  (
+    'minesweeper_go',
+    (s) => s.Minesweeper_Go,
+    'com.appsbay.classic_minesweeper',
+  ),
+  (
+    'classic_memory_game',
+    (s) => s.Classic_Memory_Game,
+    'com.appsbay.classic_memory_game',
+  ),
+  ('we_play_piano', (s) => s.We_Play_Piano, 'com.appsbay.we_play_piano'),
+  ('shows', (s) => s.Shows, 'com.appsbay.shows'),
+  (
+    'simple_english_dictionary',
+    (s) => s.Simple_English_Dictionary,
+    'com.appsbay.simple_english_dictionary',
+  ),
+  ('onlynote', (s) => s.Onlynote, 'com.appsbay.onlynote'),
+  (
+    'world_weather_live',
+    (s) => s.World_Weather_Live,
+    'com.appsbay.world_weather_live',
+  ),
+  ('classic_reversi', (s) => s.Classic_Reversi, 'com.appsbay.classic_reversi'),
+];
+
+class _MoreAppsPage extends StatelessWidget {
+  const _MoreAppsPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = context.watch<ThemeModel>();
+    final strings = S.of(context);
+    final onAndroid = defaultTargetPlatform == TargetPlatform.android;
+    final apps = onAndroid ? _playStoreApps : _appStoreApps;
+
+    return Scaffold(
+      backgroundColor: model.backgroundColor,
+      appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: model.backgroundColor,
+        foregroundColor: model.readableTextColor,
+        title: Text(strings.MoreApps),
+        leading: BackButton(color: model.readableTextColor),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: apps.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final (icon, name, id) = apps[index];
+                return _SettingsGroup(
+                  child: ListTile(
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/app_icons/$icon.png',
+                        width: 40,
+                        height: 40,
+                      ),
+                    ),
+                    title: Text(name(strings)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => OpenStore.instance.open(
+                      appStoreId: onAndroid ? null : id,
+                      androidAppBundleId: onAndroid ? id : null,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

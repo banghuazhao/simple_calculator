@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/tool_keypad.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/currency_converter.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
+
+String _formatMoney(double value) =>
+    InputSettings.instance.formatDisplayNumber(value.toStringAsFixed(2));
 
 class CurrencyConverterPage extends StatefulWidget {
   const CurrencyConverterPage({super.key});
@@ -23,6 +30,9 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
   bool _refreshing = false;
   double _swapTurns = 0.0;
 
+  /// What the rate field shows until the user types a rate.
+  String _shownRate = '';
+
   CurrencyConverterStore get _store => CurrencyConverterStore.instance;
 
   @override
@@ -32,6 +42,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
     _from = _store.lastFrom;
     _to = _store.lastTo;
     _syncRateController();
+    if (_store.needsRefresh) unawaited(_refreshRates(automatic: true));
   }
 
   @override
@@ -43,10 +54,12 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
 
   void _syncRateController() {
     final rate = _store.rateBetween(_from, _to);
-    final text = Processor.formatResult(double.parse(rate.toStringAsPrecision(6)));
+    _shownRate = InputSettings.instance.localizeNumber(
+      Processor.formatResult(double.parse(rate.toStringAsPrecision(6))),
+    );
     _customRate.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+      text: _shownRate,
+      selection: TextSelection.collapsed(offset: _shownRate.length),
     );
   }
 
@@ -74,25 +87,30 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
       _to = previous;
       _store.setPair(_from, _to);
       if (result != null && result.isFinite) {
-        final formatted = Processor.formatResult(result);
+        final text = InputSettings.instance.localizeNumber(
+          Processor.formatResult(result),
+        );
         _amount.value = TextEditingValue(
-          text: formatted,
-          selection: TextSelection.collapsed(offset: formatted.length),
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
         );
       }
       _syncRateController();
     });
   }
 
-  Future<void> _refreshRates() async {
+  /// An [automatic] refresh stays in the background: it reports nothing and
+  /// leaves a rate that is being typed alone.
+  Future<void> _refreshRates({bool automatic = false}) async {
     if (_refreshing) return;
     setState(() => _refreshing = true);
     final ok = await _store.refreshOnline();
     if (!mounted) return;
     setState(() {
       _refreshing = false;
-      _syncRateController();
+      if (!automatic || _customRate.text == _shownRate) _syncRateController();
     });
+    if (automatic) return;
     final strings = S.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -110,12 +128,17 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
     String value,
     ValueChanged<String> onChanged,
   ) {
+    final model = context.watch<ThemeModel>();
     return InputDecorator(
       decoration: InputDecoration(labelText: label),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
+          dropdownColor: model.panelColor,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: model.panelTextColor),
           onChanged: (selected) {
             if (selected != null) onChanged(selected);
           },
@@ -156,21 +179,28 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
     return ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
-        final inputText = _amount.text.trim();
-        final amount = Processor.parseNumericInput(inputText);
+        final amount = Processor.parseNumericInput(_amount.text.trim());
         final rate = _store.rateBetween(_from, _to);
         final isCustom = _store.hasCustomRate(_from, _to);
         final result = amount == null ? null : _store.convert(amount, _from, _to);
         final validResult = result != null && result.isFinite;
         final toInfo = CurrencyConverterStore.infoFor(_to);
-        final rateText = Processor.formatResult(
-          double.parse(rate.toStringAsPrecision(6)),
+        final resultText = validResult
+            ? '${toInfo.symbol}${_formatMoney(result)} $_to'
+            : null;
+        final rateText = InputSettings.instance.formatDisplayNumber(
+          Processor.formatResult(double.parse(rate.toStringAsPrecision(6))),
         );
-        final statusText = isCustom
+        final rateDate = DateFormat.yMMMd(
+          Localizations.localeOf(context).toString(),
+        ).format(_store.rateDate(_from, _to));
+        final statusText = _from == _to
+            ? null
+            : isCustom
             ? strings.currencyCustomRateActive
-            : _store.updatedAtIso != null
-            ? strings.currencyUpdatedAt(_store.updatedAtIso!)
-            : strings.currencyOfflineRates;
+            : _store.usesBuiltInRate(_from, _to)
+            ? strings.currencyOfflineRates(rateDate)
+            : strings.currencyUpdatedAt(rateDate);
 
         return Theme(
           data: theme.copyWith(
@@ -199,6 +229,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
             appBar: AppBar(
               backgroundColor: model.backgroundColor,
               foregroundColor: foreground,
+              leading: const ToolBackButton(),
               title: Text(strings.currencyConverter),
               actions: [
                 IconButton(
@@ -244,32 +275,28 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
             ),
             body: SafeArea(
               top: false,
-              child: Center(
+              child: ToolKeypadHost(
+                results: [ToolResult('$_from → $_to', resultText)],
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextField(
+                        ToolNumberField(
                           key: const ValueKey('currency-amount-field'),
                           controller: _amount,
-                          style: TextStyle(color: foreground),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            signed: true,
-                            decimal: true,
-                          ),
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(32),
-                          ],
+                          signed: true,
+                          maxLength: 32,
                           onChanged: (_) => setState(() {}),
+                          error: amount == null
+                              ? strings.formulaInvalidInput
+                              : null,
                           decoration: InputDecoration(
                             labelText: strings.converterAmount,
-                            errorText: inputText.isNotEmpty && amount == null
-                                ? strings.formulaInvalidInput
-                                : null,
                           ),
                         ),
                         if (displayValue != null && displayValue != 0) ...[
@@ -284,13 +311,16 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                               ),
                               label: Text(
                                 strings.useCurrentDisplay(
-                                  Processor.formatResult(displayValue),
+                                  InputSettings.instance.formatDisplayNumber(
+                                    Processor.formatResult(displayValue),
+                                  ),
                                 ),
                               ),
                               onPressed: () {
-                                final text = Processor.formatResult(
-                                  displayValue,
-                                );
+                                final text = InputSettings.instance
+                                    .localizeNumber(
+                                      Processor.formatResult(displayValue),
+                                    );
                                 setState(() {
                                   _amount.value = TextEditingValue(
                                     text: text,
@@ -388,9 +418,9 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                             ),
                                             Builder(
                                               builder: (context) {
-                                                final resultLabel = validResult
-                                                    ? '${toInfo.symbol}${result.toStringAsFixed(2)} $_to'
-                                                    : strings.formulaNoResult;
+                                                final resultLabel =
+                                                    resultText ??
+                                                    strings.formulaNoResult;
                                                 return AnimatedValueSwitcher(
                                                   valueKey: resultLabel,
                                                   child: SelectableText(
@@ -428,7 +458,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                                   Icons.copy_outlined,
                                                 ),
                                                 onPressed: () =>
-                                                    ClipboardHelper.copy(
+                                                    ClipboardHelper.copyNumber(
                                                       context,
                                                       result.toStringAsFixed(2),
                                                     ),
@@ -443,7 +473,10 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '1 $_from = $rateText $_to · $statusText',
+                                    [
+                                      '1 $_from = $rateText $_to',
+                                      ?statusText,
+                                    ].join(' · '),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: model.panelTextColor,
                                     ),
@@ -457,15 +490,9 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: TextField(
+                              child: ToolNumberField(
                                 key: const ValueKey('currency-custom-rate'),
                                 controller: _customRate,
-                                style: TextStyle(color: foreground),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textInputAction: TextInputAction.done,
                                 onChanged: (text) {
                                   final parsed = Processor.parseNumericInput(
                                     text,
@@ -611,38 +638,36 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                                 CurrencyConverterStore.infoFor(
                                                   code,
                                                 );
-                                            final formatted = converted
-                                                .toStringAsFixed(2);
                                             return InkWell(
                                               borderRadius:
                                                   BorderRadius.circular(8),
-                                              onTap: () => ClipboardHelper.copy(
-                                                context,
-                                                formatted,
-                                              ),
+                                              onTap: () =>
+                                                  ClipboardHelper.copyNumber(
+                                                    context,
+                                                    converted.toStringAsFixed(
+                                                      2,
+                                                    ),
+                                                  ),
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
                                                       vertical: 6,
                                                       horizontal: 4,
                                                     ),
-                                                child: Row(
+                                                child: Wrap(
+                                                  alignment:
+                                                      WrapAlignment.spaceBetween,
+                                                  spacing: 12,
                                                   children: [
-                                                    Expanded(
-                                                      child: Text(
-                                                        '${info.code} · ${info.name}',
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: TextStyle(
-                                                          color: model
-                                                              .panelTextColor,
-                                                        ),
+                                                    Text(
+                                                      '${info.code} · ${info.name}',
+                                                      style: TextStyle(
+                                                        color: model
+                                                            .panelTextColor,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 12),
                                                     Text(
-                                                      '${info.symbol}$formatted',
+                                                      '${info.symbol}${_formatMoney(converted)}',
                                                       style: TextStyle(
                                                         color: model
                                                             .panelTextColor,

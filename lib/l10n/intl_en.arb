@@ -38,6 +38,8 @@
   "clearHistoryMessage": "This will remove all saved calculations.",
   "cancel": "Cancel",
   "clear": "Clear",
+  "keypadNext": "Next",
+  "keypadDone": "Done",
   "noCalculationsYet": "No calculations yet",
   "copied": "Copied",
   "settings": "Settings",
@@ -69,7 +71,7 @@
   "helpCopyHistory": "Use Copy all history or Copy matching calculations for plain text. Choose Copy as TSV to paste the same entries into spreadsheet columns.",
   "helpUndo": "Use Undo to restore recent input. Shake-to-undo and haptic feedback can be changed in Input settings.",
   "helpHistory": "History keeps up to 100 calculations. Tap an entry to reuse its result, or choose Edit calculation from its actions menu to recalculate it. Swipe to delete, then tap Undo to restore it.",
-  "helpPremiumShortcut": "Tap Premium tools in the calculator toolbar to open the scientific calculator or reusable formulas.",
+  "helpPremiumShortcut": "Tap Premium tools in the calculator toolbar to open any Premium tool.",
   "helpPremiumScientific": "Choose Degrees or Radians in the scientific calculator before using trigonometric functions.",
   "helpPremiumFormulas": "Open a saved formula to compare inputs. Choose Edit formula to change its expression, input labels or units, or scenario names.",
   "helpKeyboard": "Keyboard shortcuts",
@@ -97,12 +99,14 @@
   "premium": "SwiftSum Premium",
   "premiumTools": "Premium tools",
   "premiumActive": "Premium is active.",
-  "premiumOffer": "A one-time purchase unlocks both tools and removes ads.",
-  "premiumOfferToolsOnly": "A one-time purchase unlocks the scientific calculator and reusable formulas.",
-  "premiumWhatIfPreview": "What-if preview",
-  "premiumWhatIfPrice": "Start with a price of $100.",
-  "premiumWhatIfBaseline": "With 10% off, you pay $90.",
-  "premiumWhatIfAlternate": "With 25% off, you pay $75.",
+  "premiumOffer": "A one-time purchase unlocks every tool below and removes ads.",
+  "premiumOfferToolsOnly": "A one-time purchase unlocks every tool below.",
+  "premiumPreview": "Preview",
+  "premiumPreviewHint": "Tap a tool to preview it.",
+  "premiumScientificDescription": "Trigonometry, logarithms, powers, and fractions, with its own history",
+  "premiumGraphDescription": "Plot one or two functions and find roots and intersections",
+  "premiumProgrammerDescription": "Convert between HEX, DEC, OCT, and BIN, with bitwise operations",
+  "premiumFormulasDescription": "Save your own formulas and compare two sets of values",
   "premiumAdFree": "Ad-free calculator",
   "premiumBuy": "Buy Premium",
   "premiumCheckPrice": "Check App Store price",
@@ -328,7 +332,7 @@
   "soundEffects": "Key click sound",
   "soundEffectsDescription": "Play a subtle click when pressing calculator keys",
   "thousandsSeparator": "Thousands separator",
-  "thousandsSeparatorDescription": "Group digits in large numbers, such as 1,234.56",
+  "thousandsSeparatorDescription": "Group digits in large numbers, such as {example}",
   "commaDecimal": "Comma decimal separator",
   "commaDecimalDescription": "Use a comma for decimals, such as 1.234,56",
   "memoryBar": "Memory keys",
@@ -387,6 +391,7 @@
   "everydayEndDate": "End date",
   "everydayTotalDays": "Total days",
   "everydayWeeksAndDays": "Weeks and days",
+  "everydayWeeksDays": "{weeks, plural, =1{1 week} other{{weeks} weeks}} {days, plural, =1{1 day} other{{days} days}}",
   "everydayBusinessDays": "Business days (Mon–Fri)",
   "everydayDaysOffset": "Days (negative to subtract)",
   "everydayResultDate": "Result date",
@@ -488,8 +493,8 @@
   "currencyCustomRate": "Custom rate",
   "currencyRefreshRates": "Refresh rates",
   "currencyResetRate": "Reset rate",
-  "currencyOfflineRates": "Reference offline rates",
-  "currencyUpdatedAt": "Rates updated {date}",
+  "currencyOfflineRates": "Built-in rates from {date}",
+  "currencyUpdatedAt": "Rates from {date}",
   "currencyCustomRateActive": "Using custom rate",
   "currencyRefreshFailed": "Could not refresh rates. Using saved rates.",
   "currencyRefreshSuccess": "Exchange rates updated.",
@@ -506,6 +511,15 @@
   "backupImportAction": "Restore",
   "backupImportSuccess": "Backup restored.",
   "backupImportFailed": "Invalid backup JSON. Nothing was changed.",
+  "aboutAndSupport": "Support and about",
+  "sendFeedback": "Send feedback",
+  "sendFeedbackDescription": "Report a problem or suggest an improvement by email",
+  "rateApp": "Rate this app",
+  "privacyPolicy": "Privacy policy",
+  "adPrivacyOptions": "Ad privacy options",
+  "adPrivacyUnavailable": "The ad privacy options could not be opened. Check your connection and try again.",
+  "linkCopied": "Could not be opened here. Copied {address}",
+  "version": "Version",
   "alwaysOnTop": "Keep window on top",
   "alwaysOnTopDescription": "Float SwiftSum above other windows on macOS",
   "@currencyUpdatedAt": {
@@ -576,7 +590,7 @@
   "everydayDiscountTaxSubtitle": "Stacked discounts plus sales tax or inclusive GST/VAT",
   "everydayPercentToolsSubtitle": "Percentage change, markup, and profit margin",
   "everydayLoanCompoundSubtitle": "Monthly payments, extra payoff savings, and compound growth",
-  "currencyConverterSubtitle": "Convert 20 currencies offline or refresh live rates",
+  "currencyConverterSubtitle": "20 currencies with daily rates, also offline",
   "unitConverterSubtitle": "Length, mass, volume, temp, area, speed, data, time, energy & pressure",
   "everydayDateCalculatorSubtitle": "Days and weekdays between dates or add/subtract days",
   "everydayFuelTrip": "Fuel and trip cost",
@@ -599,7 +613,8 @@
   "everydayTripTotalCost": "Total trip cost",
   "everydayCostPerPerson": "Cost per person",
   "statsInputLabel": "Numbers (comma, space, or line separated)",
-  "statsInputHint": "e.g. 12.5, 18, 24.75, 30",
+  "statsInputLabelSemicolon": "Numbers (semicolon, space, or line separated)",
+  "statsInputHint": "e.g. {example}",
   "statsAppendDisplay": "Add display ({value})",
   "statsSampleValues": "Sample",
   "statsCount": "Count",
@@ -660,6 +675,44 @@
   "@statsAppendDisplay": {
     "placeholders": {
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@everydayWeeksDays": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@statsInputHint": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@thousandsSeparatorDescription": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@currencyOfflineRates": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@linkCopied": {
+    "placeholders": {
+      "address": {
         "type": "String"
       }
     }

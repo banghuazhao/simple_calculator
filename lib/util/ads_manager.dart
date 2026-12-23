@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'ad_consent.dart';
+
 /// Centralised AdMob configuration and helpers.
 ///
 /// ## Ad unit ID injection
@@ -35,16 +37,20 @@ class AdsManager {
   static Future<bool>? _initialization;
 
   /// Ad services are optional and never gate the calculator's first frame.
-  static Future<bool> initialize() => _initialization ??= _initialize();
+  /// They start only once the user's consent allows it, see [AdConsent].
+  static Future<bool> initialize() async {
+    if (disableAllAdsForScreenshot ||
+        (!Platform.isAndroid && !Platform.isIOS) ||
+        !await AdConsent.instance.obtain()) {
+      return false;
+    }
+    return _initialization ??= _initialize();
+  }
 
   /// GMA native code can abort on an empty unit id; skip those requests.
   static bool isUsableAdUnit(String unitId) => unitId.trim().isNotEmpty;
 
   static Future<bool> _initialize() async {
-    if (disableAllAdsForScreenshot ||
-        (!Platform.isAndroid && !Platform.isIOS)) {
-      return false;
-    }
     try {
       await MobileAds.instance
           .initialize()

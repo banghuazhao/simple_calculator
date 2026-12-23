@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 
 class InputSettings extends ChangeNotifier {
@@ -68,8 +70,67 @@ class InputSettings extends ChangeNotifier {
     return (isNeg ? '-' : '') + buf.toString() + decStr;
   }
 
+  static final _expressionNumber = RegExp(r'\d+(?:\.\d*)?(?:[eE][+-]?\d+)?');
+
+  /// Formats every number in a stored calculation such as "1234.5 × 2 =".
+  String formatDisplayExpression(String expression) =>
+      expression.replaceAllMapped(
+        _expressionNumber,
+        (match) => formatDisplayNumber(match[0]!),
+      );
+
+  /// Writes a stored number for a text field or the clipboard: with the
+  /// chosen decimal separator, but without thousands separators.
+  String localizeNumber(String number) =>
+      _commaDecimalEnabled ? number.replaceFirst('.', ',') : number;
+
+  /// Separates function arguments, e.g. "nCr(5;2)" beside comma decimals.
+  String get argumentSeparator => _commaDecimalEnabled ? ';' : ',';
+
+  /// Writes a stored expression ("nCr(5,2)+1.5") the way it is typed. The
+  /// length never changes, so cursor and error positions stay valid.
+  String localizeExpression(String expression) => _commaDecimalEnabled
+      ? expression.replaceAll(',', ';').replaceAll('.', ',')
+      : expression;
+
+  /// The stored form of a typed expression. See [localizeExpression].
+  String canonicalExpression(String text) => _commaDecimalEnabled
+      ? text.replaceAll(',', '.').replaceAll(';', ',')
+      : text;
+
+  /// Countries where English is a second language and decimals use a comma.
+  /// Other languages carry their own convention in the locale data.
+  static const _commaDecimalCountries = {
+    'AT', 'BE', 'BG', 'BR', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', //
+    'HR', 'HU', 'ID', 'IS', 'IT', 'LT', 'LU', 'LV', 'NL', 'NO', 'PL', 'PT',
+    'RO', 'RS', 'RU', 'SE', 'SI', 'SK', 'TR', 'UA', 'VN',
+  };
+
+  /// Spanish outside these countries follows the Latin American convention.
+  static const _commaDecimalSpanish = {
+    'AR', 'BO', 'CL', 'CO', 'CR', 'EC', 'ES', 'GQ', 'PY', 'UY', 'VE', //
+  };
+
+  /// Whether numbers in [locale] are normally written with comma decimals.
+  static bool usesCommaDecimal(Locale locale) {
+    final language = locale.languageCode;
+    final country = locale.countryCode;
+    if (country != null) {
+      if (language == 'en' && _commaDecimalCountries.contains(country)) {
+        return true;
+      }
+      if (language == 'es') return _commaDecimalSpanish.contains(country);
+    }
+    final name = Intl.verifiedLocale(
+      country == null ? language : '${language}_$country',
+      NumberFormat.localeExists,
+      onFailure: (_) => 'en',
+    );
+    return NumberFormat.decimalPattern(name).symbols.DECIMAL_SEP == ',';
+  }
+
   /// Reads only the already-loaded preferences, so settings add no startup wait.
-  void load() {
+  void load({Locale? deviceLocale}) {
     _loadGeneration++;
     _hapticsEnabled = _read(hapticsKey, defaultValue: true);
     _shakeToUndoEnabled = _read(shakeToUndoKey, defaultValue: true);
@@ -78,7 +139,13 @@ class InputSettings extends ChangeNotifier {
       thousandsSeparatorKey,
       defaultValue: true,
     );
-    _commaDecimalEnabled = _read(commaDecimalKey, defaultValue: false);
+    // Until the user chooses, write decimals the way their region does.
+    _commaDecimalEnabled = _read(
+      commaDecimalKey,
+      defaultValue: usesCommaDecimal(
+        deviceLocale ?? PlatformDispatcher.instance.locale,
+      ),
+    );
     _memoryBarEnabled = _read(memoryBarKey, defaultValue: false);
     _repeatEqualsEnabled = _read(repeatEqualsKey, defaultValue: false);
     notifyListeners();

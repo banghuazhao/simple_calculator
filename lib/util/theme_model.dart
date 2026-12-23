@@ -182,10 +182,28 @@ class ThemeModel with ChangeNotifier {
   }
 
   Color get secondaryTextColor =>
-      highContrastEnabled ? Colors.white : textColor1.withValues(alpha: 0.5);
-  Color get mutedTextColor => highContrastEnabled
-      ? const Color(0xffDDDDDD)
-      : textColor1.withValues(alpha: 0.65);
+      highContrastEnabled ? Colors.white : _softTextColor(0.5);
+  Color get mutedTextColor =>
+      highContrastEnabled ? const Color(0xffDDDDDD) : _softTextColor(0.65);
+
+  /// The text color faded to [strength], or only as far as small text stays
+  /// readable (4.5:1) on both the page and its panels.
+  Color _softTextColor(double strength) {
+    final ink = readableTextColor;
+    final panel = panelColor;
+    for (var alpha = strength; alpha < 1; alpha += 0.05) {
+      final color = Color.alphaBlend(
+        ink.withValues(alpha: alpha),
+        backgroundColor,
+      );
+      if (contrastRatio(color, backgroundColor) >= 4.5 &&
+          contrastRatio(color, panel) >= 4.5) {
+        return color;
+      }
+    }
+    return ink;
+  }
+
   Color get dividerColor => highContrastEnabled
       ? const Color(0xff777777)
       : textColor1.withValues(alpha: 0.08);
@@ -253,6 +271,7 @@ class ThemeModel with ChangeNotifier {
           onSurface: onSurface,
           onSurfaceVariant: onSurface,
           outline: panelBorderColor,
+          outlineVariant: dividerColor,
         );
     final chipLabelColor = WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.selected)) return backgroundColor;
@@ -339,6 +358,11 @@ class ThemeModel with ChangeNotifier {
     } catch (error) {
       debugPrint('Extended theme preferences unavailable: $error');
     }
+    _changeTheme();
+  }
+
+  /// The colors of one built-in theme, whatever the user has chosen.
+  ThemeModel.preview(int index) : _themeColor = index {
     _changeTheme();
   }
 

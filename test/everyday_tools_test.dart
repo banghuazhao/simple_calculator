@@ -7,6 +7,8 @@ import 'package:simple_calculator/everyday_tools_page.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
+import 'support/tool_harness.dart';
+
 Future<void> _open(WidgetTester tester, String tool) async {
   await tester.pumpWidget(
     ChangeNotifierProvider(
@@ -27,12 +29,6 @@ Future<void> _open(WidgetTester tester, String tool) async {
   expect(find.text('Tip and bill splitter'), findsOneWidget);
   expect(find.text('Unit price comparison'), findsOneWidget);
   await tester.tap(find.text(tool));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _enter(WidgetTester tester, Finder field, String value) async {
-  await tester.ensureVisible(field);
-  await tester.enterText(field, value);
   await tester.pumpAndSettle();
 }
 
@@ -82,16 +78,16 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _open(tester, 'Tip and bill splitter');
-    await _enter(tester, _field('Bill amount'), '100');
-    await _enter(tester, _field('Tip (%)'), '18');
-    await _enter(tester, _field('Number of people'), '3');
+    await enterNumberIn(tester, _field('Bill amount'), '100');
+    await enterNumberIn(tester, _field('Tip (%)'), '18');
+    await enterNumberIn(tester, _field('Number of people'), '3');
 
     expect(find.text('18.00'), findsOneWidget);
     expect(find.text('118.00'), findsOneWidget);
     expect(find.text('1 person pays 39.34'), findsOneWidget);
     expect(find.text('2 people pay 39.33'), findsOneWidget);
 
-    await _enter(tester, _field('Number of people'), '0');
+    await enterNumberIn(tester, _field('Number of people'), '0');
     expect(find.text('Enter a positive whole number.'), findsOneWidget);
     expect(find.text('118.00'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -103,10 +99,10 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(900, 680));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await _open(tester, 'Unit price comparison');
-      await _enter(tester, _productField('item-a-price'), '6.50');
-      await _enter(tester, _productField('item-a-size'), '750');
-      await _enter(tester, _productField('item-b-price'), '9.90');
-      await _enter(tester, _productField('item-b-size'), '1.2');
+      await enterNumberIn(tester, _productField('item-a-price'), '6.50');
+      await enterNumberIn(tester, _productField('item-a-size'), '750');
+      await enterNumberIn(tester, _productField('item-b-price'), '9.90');
+      await enterNumberIn(tester, _productField('item-b-size'), '1.2');
 
       await tester.tap(find.byKey(const ValueKey('item-b-unit')));
       await tester.pumpAndSettle();
@@ -116,17 +112,18 @@ void main() {
       expect(find.text('8.25 per kg'), findsOneWidget);
       expect(find.text('Item B costs less per unit.'), findsOneWidget);
 
-      await _enter(tester, _productField('item-b-price'), '10.40');
+      await enterNumberIn(tester, _productField('item-b-price'), '10.40');
       expect(find.text('Both items have the same unit price.'), findsOneWidget);
 
-      await _enter(tester, _productField('item-b-size'), '0');
+      await enterNumberIn(tester, _productField('item-b-size'), '0');
       expect(find.text('Enter a size greater than zero.'), findsOneWidget);
       expect(find.text('Both items have the same unit price.'), findsNothing);
 
+      await tester.ensureVisible(find.text('Count'));
       await tester.tap(find.text('Count'));
       await tester.pumpAndSettle();
-      await _enter(tester, _productField('item-a-size'), '6');
-      await _enter(tester, _productField('item-b-size'), '12');
+      await enterNumberIn(tester, _productField('item-a-size'), '6');
+      await enterNumberIn(tester, _productField('item-b-size'), '12');
       expect(find.text('1.0833 per item'), findsOneWidget);
       expect(find.text('0.8667 per item'), findsOneWidget);
       expect(tester.takeException(), isNull);

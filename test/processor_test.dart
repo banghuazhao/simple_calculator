@@ -181,12 +181,12 @@ void main() {
 
     await press([Keys.three, Keys.equals]);
     expect(state.current, '1');
-    final multiplication = Processor.historyLog.first;
-    expect(multiplication.expression, '${1 / 3} × 3');
+    final multiplication = Processor.historyLog.single;
+    expect(multiplication.expression, '1 ÷ 3 × 3');
     expect(Processor.rerunHistory(multiplication.expression), isTrue);
     await flushStates();
     expect(state.current, '1');
-    expect(Processor.historyLog, hasLength(3));
+    expect(Processor.historyLog, hasLength(2));
 
     Processor.setFromHistory(
       fraction.result,

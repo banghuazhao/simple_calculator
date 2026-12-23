@@ -20,42 +20,52 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_HK';
 
-  static String m0(date) => "匯率更新時間：${date}";
+  static String m0(date) => "內置匯率（${date}）";
 
-  static String m1(item) => "${item} 最划算。";
+  static String m1(date) => "${date}的匯率";
 
-  static String m2(letter) => "商品 ${letter}";
+  static String m2(item) => "${item} 最划算。";
 
-  static String m3(amount) => "1 人支付 ${amount}";
+  static String m3(letter) => "商品 ${letter}";
 
-  static String m4(people, amount) => "${people} 人各支付 ${amount}";
+  static String m4(amount) => "1 人支付 ${amount}";
 
-  static String m5(percent, savings, unit) =>
+  static String m5(people, amount) => "${people} 人各支付 ${amount}";
+
+  static String m6(percent, savings, unit) =>
       "節省 ${percent}%（每 ${unit} 省 ${savings}）";
 
-  static String m6(time) => "縮短 ${time}";
+  static String m7(time) => "縮短 ${time}";
 
-  static String m7(price, unit) => "每 ${unit} ${price}";
+  static String m8(price, unit) => "每 ${unit} ${price}";
 
-  static String m8(years, months) => "${years}年 ${months}個月";
+  static String m9(weeks, days) => "${weeks}週 ${days}天";
 
-  static String m9(alternate, baseline) => "差值（${alternate} − ${baseline}）";
+  static String m10(years, months) => "${years}年 ${months}個月";
 
-  static String m10(average) => "平均：${average}";
+  static String m11(alternate, baseline) => "差值（${alternate} − ${baseline}）";
 
-  static String m11(count, total) => "總計（${count} 項）：${total}";
+  static String m12(average) => "平均：${average}";
 
-  static String m12(message, position) => "${message}（第 ${position} 個字元）";
+  static String m13(count, total) => "總計（${count} 項）：${total}";
 
-  static String m13(name) => "未知函數 ${name}。";
+  static String m14(address) => "無法直接開啟，已複製 ${address}";
 
-  static String m14(name) => "請以數字或 Ans 取代 ${name}。";
+  static String m15(message, position) => "${message}（第 ${position} 個字元）";
 
-  static String m15(value) => "加入目前值 (${value})";
+  static String m16(name) => "未知函數 ${name}。";
 
-  static String m16(name) => "目前：${name}";
+  static String m17(name) => "請以數字或 Ans 取代 ${name}。";
 
-  static String m17(value) => "使用目前數值（${value}）";
+  static String m18(value) => "加入目前值 (${value})";
+
+  static String m19(example) => "例如：${example}";
+
+  static String m20(name) => "目前：${name}";
+
+  static String m21(example) => "在大數字中按千位分組，例如 ${example}";
+
+  static String m22(value) => "使用目前數值（${value}）";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -87,6 +97,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "We_Play_Piano": MessageLookupByLibrary.simpleMessage("彈鋼琴"),
     "World_Weather_Live": MessageLookupByLibrary.simpleMessage("極簡天氣"),
     "Yes_Habit": MessageLookupByLibrary.simpleMessage("簽簽習慣"),
+    "aboutAndSupport": MessageLookupByLibrary.simpleMessage("支援與關於"),
+    "adPrivacyOptions": MessageLookupByLibrary.simpleMessage("廣告私隱選項"),
+    "adPrivacyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "無法開啟廣告私隱選項，請檢查網絡後重試。",
+    ),
     "add": MessageLookupByLibrary.simpleMessage("加上"),
     "allClear": MessageLookupByLibrary.simpleMessage("全部清除"),
     "alwaysOnTop": MessageLookupByLibrary.simpleMessage("視窗置頂"),
@@ -216,13 +231,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "copySummary": MessageLookupByLibrary.simpleMessage("複製摘要"),
     "currencyConverter": MessageLookupByLibrary.simpleMessage("匯率換算"),
     "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
-      "支援 20 種貨幣離線換算或更新即時匯率",
+      "20 種貨幣，每日匯率自動更新，離線亦可使用",
     ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage("自訂匯率"),
     "currencyCustomRateActive": MessageLookupByLibrary.simpleMessage(
       "正在使用自訂匯率",
     ),
-    "currencyOfflineRates": MessageLookupByLibrary.simpleMessage("內置離線參考匯率"),
+    "currencyOfflineRates": m0,
     "currencyPinPair": MessageLookupByLibrary.simpleMessage("置頂貨幣組合"),
     "currencyPopularConversions": MessageLookupByLibrary.simpleMessage(
       "其他常用貨幣",
@@ -235,7 +250,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "currencyRefreshSuccess": MessageLookupByLibrary.simpleMessage("匯率已更新。"),
     "currencyResetRate": MessageLookupByLibrary.simpleMessage("重設匯率"),
     "currencyUnpinPair": MessageLookupByLibrary.simpleMessage("取消置頂貨幣組合"),
-    "currencyUpdatedAt": m0,
+    "currencyUpdatedAt": m1,
     "customTheme": MessageLookupByLibrary.simpleMessage("自訂主題"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage("套用自訂主題"),
     "customThemeBackground": MessageLookupByLibrary.simpleMessage("背景色"),
@@ -260,7 +275,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayAbsoluteChange": MessageLookupByLibrary.simpleMessage("變化量"),
     "everydayAddItem": MessageLookupByLibrary.simpleMessage("新增商品"),
     "everydayAnnualRate": MessageLookupByLibrary.simpleMessage("年利率（%）"),
-    "everydayBestValue": m1,
+    "everydayBestValue": m2,
     "everydayBill": MessageLookupByLibrary.simpleMessage("帳單金額"),
     "everydayBillTotal": MessageLookupByLibrary.simpleMessage("含小費總額"),
     "everydayBusinessDays": MessageLookupByLibrary.simpleMessage("工作日（週一至週五）"),
@@ -320,7 +335,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayItemACheaper": MessageLookupByLibrary.simpleMessage("商品 A 的單價較低。"),
     "everydayItemB": MessageLookupByLibrary.simpleMessage("商品 B"),
     "everydayItemBCheaper": MessageLookupByLibrary.simpleMessage("商品 B 的單價較低。"),
-    "everydayItemLabel": m2,
+    "everydayItemLabel": m3,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage("貸款與複利"),
     "everydayLoanCompoundSubtitle": MessageLookupByLibrary.simpleMessage(
       "每月供款、額外還款節省利息與複利增長",
@@ -337,14 +352,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayNonnegativeError": MessageLookupByLibrary.simpleMessage(
       "請輸入非負數字。",
     ),
-    "everydayOnePersonPays": m3,
+    "everydayOnePersonPays": m4,
     "everydayOriginalPrice": MessageLookupByLibrary.simpleMessage("原價"),
     "everydayPackCount": MessageLookupByLibrary.simpleMessage("每組數量"),
     "everydayPackageSize": MessageLookupByLibrary.simpleMessage("包裝規格"),
     "everydayPassengers": MessageLookupByLibrary.simpleMessage("乘客人數"),
     "everydayPayoffTime": MessageLookupByLibrary.simpleMessage("還清時間"),
     "everydayPeople": MessageLookupByLibrary.simpleMessage("人數"),
-    "everydayPeoplePay": m4,
+    "everydayPeoplePay": m5,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("每人應付"),
     "everydayPercentChange": MessageLookupByLibrary.simpleMessage("變化百分比"),
     "everydayPercentChangeTab": MessageLookupByLibrary.simpleMessage("變化率"),
@@ -362,7 +377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayRemoveItem": MessageLookupByLibrary.simpleMessage("移除商品"),
     "everydayResultDate": MessageLookupByLibrary.simpleMessage("目標日期"),
-    "everydaySavesPercent": m5,
+    "everydaySavesPercent": m6,
     "everydaySellingPrice": MessageLookupByLibrary.simpleMessage("售價"),
     "everydaySizeError": MessageLookupByLibrary.simpleMessage("請輸入大於零的規格。"),
     "everydayStartDate": MessageLookupByLibrary.simpleMessage("開始日期"),
@@ -372,7 +387,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTaxInclusiveMode": MessageLookupByLibrary.simpleMessage("價格含稅"),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("稅率（%）"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("年期（年）"),
-    "everydayTimeSaved": m6,
+    "everydayTimeSaved": m7,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage("小費金額"),
     "everydayTipPercent": MessageLookupByLibrary.simpleMessage("小費 (%)"),
     "everydayTipSplitter": MessageLookupByLibrary.simpleMessage("小費和帳單分攤"),
@@ -387,13 +402,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTotalPayment": MessageLookupByLibrary.simpleMessage("還款總額"),
     "everydayTripDistance": MessageLookupByLibrary.simpleMessage("行程距離"),
     "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage("總行程油費"),
-    "everydayUnitCost": m7,
+    "everydayUnitCost": m8,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage("單價比較"),
     "everydayUnitPriceSubtitle": MessageLookupByLibrary.simpleMessage(
       "跨單位比較每公斤、每公升或單件價格",
     ),
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage("週與天"),
-    "everydayYearsMonths": m8,
+    "everydayWeeksDays": m9,
+    "everydayYearsMonths": m10,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("節省金額"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage("跟隨系統外觀"),
     "followSystemThemeDescription": MessageLookupByLibrary.simpleMessage(
@@ -437,7 +453,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("下移"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("上移"),
     "formulaName": MessageLookupByLibrary.simpleMessage("公式名稱"),
-    "formulaNamedDifference": m9,
+    "formulaNamedDifference": m11,
     "formulaNew": MessageLookupByLibrary.simpleMessage("新增公式"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("沒有結果"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("儲存"),
@@ -523,7 +539,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "使用三角函數前，請在科學計算器中選擇「角度」或「弧度」。",
     ),
     "helpPremiumShortcut": MessageLookupByLibrary.simpleMessage(
-      "點按計算器工具列中的「進階版工具」，即可開啟科學計算器或可重用公式。",
+      "點按計算器工具列中的「進階版工具」，即可開啟任一進階功能。",
     ),
     "helpScientificAdvanced": MessageLookupByLibrary.simpleMessage(
       "用 Ans 使用上次科學計算結果，用 EXP 輸入指數，用 ENG 切換結果格式。開啟函數圖形可繪製函數、查看數值或在區間內求根。",
@@ -536,7 +552,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "增強數字和控制項的對比度。您選擇的主題將被保留。",
     ),
     "history": MessageLookupByLibrary.simpleMessage("歷史記錄"),
-    "historyAverage": m10,
+    "historyAverage": m12,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage("計算名稱"),
     "historyCopyAsTsv": MessageLookupByLibrary.simpleMessage("複製為 TSV"),
     "historyDeleted": MessageLookupByLibrary.simpleMessage("已刪除計算記錄"),
@@ -563,12 +579,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyUnpinCalculation": MessageLookupByLibrary.simpleMessage("取消釘選計算"),
     "historyUseAverage": MessageLookupByLibrary.simpleMessage("使用平均"),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("使用總計"),
-    "historyVisibleSum": m11,
+    "historyVisibleSum": m13,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("昨天"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("增加人數"),
     "inputSettings": MessageLookupByLibrary.simpleMessage("輸入設定"),
     "invalidPaste": MessageLookupByLibrary.simpleMessage("請先複製有效數字再貼上。"),
+    "keypadDone": MessageLookupByLibrary.simpleMessage("完成"),
+    "keypadNext": MessageLookupByLibrary.simpleMessage("下一項"),
     "lightTheme": MessageLookupByLibrary.simpleMessage("淺色主題"),
+    "linkCopied": m14,
     "memoryAdd": MessageLookupByLibrary.simpleMessage("加入記憶"),
     "memoryBar": MessageLookupByLibrary.simpleMessage("記憶按鍵"),
     "memoryBarDescription": MessageLookupByLibrary.simpleMessage(
@@ -603,34 +622,44 @@ class MessageLookup extends MessageLookupByLibrary {
     "premiumFailedGooglePlay": MessageLookupByLibrary.simpleMessage(
       "Google Play 無法完成要求，請重試。",
     ),
+    "premiumFormulasDescription": MessageLookupByLibrary.simpleMessage(
+      "儲存自己的公式，並比較兩組數值的結果",
+    ),
+    "premiumGraphDescription": MessageLookupByLibrary.simpleMessage(
+      "繪製一至兩個函數，求根和交點",
+    ),
     "premiumNotPurchased": MessageLookupByLibrary.simpleMessage(
       "找不到此 Apple 帳戶的進階版購買記錄。",
     ),
     "premiumNotPurchasedGooglePlay": MessageLookupByLibrary.simpleMessage(
       "找不到此 Google 帳戶的進階版購買記錄。",
     ),
-    "premiumOffer": MessageLookupByLibrary.simpleMessage("一次性購買即可解鎖兩款工具並移除廣告。"),
+    "premiumOffer": MessageLookupByLibrary.simpleMessage(
+      "一次性購買即可解鎖以下全部功能並移除廣告。",
+    ),
     "premiumOfferToolsOnly": MessageLookupByLibrary.simpleMessage(
-      "一次性購買即可解鎖科學計算器和可重用公式。",
+      "一次性購買即可解鎖以下全部功能。",
     ),
     "premiumPending": MessageLookupByLibrary.simpleMessage("購買正在等候批准。"),
+    "premiumPreview": MessageLookupByLibrary.simpleMessage("預覽"),
+    "premiumPreviewHint": MessageLookupByLibrary.simpleMessage("點按任一功能即可預覽。"),
+    "premiumProgrammerDescription": MessageLookupByLibrary.simpleMessage(
+      "十六、十、八、二進制互轉，支援位元運算",
+    ),
     "premiumRestore": MessageLookupByLibrary.simpleMessage("恢復購買"),
     "premiumRestored": MessageLookupByLibrary.simpleMessage("已恢復進階版購買。"),
+    "premiumScientificDescription": MessageLookupByLibrary.simpleMessage(
+      "三角函數、對數、次方和分數，並獨立保存記錄",
+    ),
     "premiumTools": MessageLookupByLibrary.simpleMessage("進階版工具"),
     "premiumUnavailable": MessageLookupByLibrary.simpleMessage("進階版暫時無法使用。"),
-    "premiumWhatIfAlternate": MessageLookupByLibrary.simpleMessage(
-      "減價 25% 後，實付 \$75。",
-    ),
-    "premiumWhatIfBaseline": MessageLookupByLibrary.simpleMessage(
-      "減價 10% 後，實付 \$90。",
-    ),
-    "premiumWhatIfPreview": MessageLookupByLibrary.simpleMessage("方案比較預覽"),
-    "premiumWhatIfPrice": MessageLookupByLibrary.simpleMessage("以原價 \$100 為例。"),
+    "privacyPolicy": MessageLookupByLibrary.simpleMessage("私隱政策"),
     "programmerBitwise": MessageLookupByLibrary.simpleMessage("位元運算"),
     "programmerInputBase": MessageLookupByLibrary.simpleMessage("輸入進位"),
     "programmerMode": MessageLookupByLibrary.simpleMessage("程式設計師進位轉換"),
     "programmerSecondValue": MessageLookupByLibrary.simpleMessage("第二個整數"),
     "programmerValue": MessageLookupByLibrary.simpleMessage("整數值"),
+    "rateApp": MessageLookupByLibrary.simpleMessage("為此 App 評分"),
     "redo": MessageLookupByLibrary.simpleMessage("重做"),
     "repeatEquals": MessageLookupByLibrary.simpleMessage("連續按等號重複運算"),
     "repeatEqualsDescription": MessageLookupByLibrary.simpleMessage(
@@ -654,7 +683,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "工程記數法",
     ),
-    "scientificErrorPosition": m12,
+    "scientificErrorPosition": m15,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("計算"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage("科學記數法指數"),
     "scientificExpression": MessageLookupByLibrary.simpleMessage("算式"),
@@ -686,9 +715,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "scientificTooDeep": MessageLookupByLibrary.simpleMessage("請減少巢狀運算層數。"),
     "scientificTooLong": MessageLookupByLibrary.simpleMessage("請縮短算式。"),
-    "scientificUnknownFunction": m13,
-    "scientificUnknownVariable": m14,
+    "scientificUnknownFunction": m16,
+    "scientificUnknownVariable": m17,
     "searchHistory": MessageLookupByLibrary.simpleMessage("搜尋歷史記錄"),
+    "sendFeedback": MessageLookupByLibrary.simpleMessage("意見回饋"),
+    "sendFeedbackDescription": MessageLookupByLibrary.simpleMessage(
+      "以電郵告訴我們問題或建議",
+    ),
     "settings": MessageLookupByLibrary.simpleMessage("設定"),
     "shakeToUndo": MessageLookupByLibrary.simpleMessage("搖動復原"),
     "shakeToUndoDescription": MessageLookupByLibrary.simpleMessage(
@@ -710,16 +743,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "按下計算機按鍵時播放輕柔按鍵音",
     ),
-    "statsAppendDisplay": m15,
+    "statsAppendDisplay": m18,
     "statsCount": MessageLookupByLibrary.simpleMessage("數量"),
     "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
       "在上方輸入或貼上數字，即可即時查看統計結果。",
     ),
-    "statsInputHint": MessageLookupByLibrary.simpleMessage(
-      "例如：12.5, 18, 24.75, 30",
-    ),
+    "statsInputHint": m19,
     "statsInputLabel": MessageLookupByLibrary.simpleMessage(
       "輸入數字（以逗號、空格或換行分隔）",
+    ),
+    "statsInputLabelSemicolon": MessageLookupByLibrary.simpleMessage(
+      "輸入數字（以分號、空格或換行分隔）",
     ),
     "statsMean": MessageLookupByLibrary.simpleMessage("平均數"),
     "statsMedian": MessageLookupByLibrary.simpleMessage("中位數"),
@@ -729,19 +763,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "statsSum": MessageLookupByLibrary.simpleMessage("總和"),
     "subtract": MessageLookupByLibrary.simpleMessage("減去"),
     "theme": MessageLookupByLibrary.simpleMessage("主題"),
-    "themeActiveLabel": m16,
+    "themeActiveLabel": m20,
     "themeFilterAll": MessageLookupByLibrary.simpleMessage("全部"),
     "themeFilterDark": MessageLookupByLibrary.simpleMessage("深色"),
     "themeFilterLight": MessageLookupByLibrary.simpleMessage("淺色"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage("千位分隔符"),
-    "thousandsSeparatorDescription": MessageLookupByLibrary.simpleMessage(
-      "在大數字中按千位分組，例如 1,234.56",
-    ),
+    "thousandsSeparatorDescription": m21,
     "undo": MessageLookupByLibrary.simpleMessage("復原"),
     "unitConverter": MessageLookupByLibrary.simpleMessage("單位換算"),
     "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
       "長度、重量、容量、溫度、面積、速度、數據、時間、能量與壓力",
     ),
-    "useCurrentDisplay": m17,
+    "useCurrentDisplay": m22,
+    "version": MessageLookupByLibrary.simpleMessage("版本"),
   };
 }

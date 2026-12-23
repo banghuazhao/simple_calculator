@@ -5,11 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 
 class ClipboardHelper {
+  /// Copies a stored number with the user's decimal separator, ungrouped so it
+  /// can be pasted into other apps.
   static Future<void> copyNumber(BuildContext context, String number) async {
     if (number == 'Error') return;
-    await copy(context, number);
+    await copy(context, InputSettings.instance.localizeNumber(number));
   }
 
   static Future<void> copy(

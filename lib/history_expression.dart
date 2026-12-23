@@ -7,7 +7,7 @@ class HistoryExpression {
   static const _number =
       r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?';
   static final _numbers = RegExp(_number);
-  static final _numericOperators = RegExp(r'^[0-9eE+×÷*/(). -]+$');
+  static final _numericOperators = RegExp(r'^[0-9eE+×÷*/%(). -]+$');
   static final _percent = RegExp('^($_number) *%\$');
   static final _binaryPercent = RegExp(
     '^($_number) *([+−×÷*/-]) *($_number) *%\$',

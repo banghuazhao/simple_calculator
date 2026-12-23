@@ -20,43 +20,55 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'es';
 
-  static String m0(date) => "Tipos actualizados: ${date}";
+  static String m0(date) => "Tipos incluidos, del ${date}";
 
-  static String m1(item) => "${item} es la mejor opción.";
+  static String m1(date) => "Tipos del ${date}";
 
-  static String m2(letter) => "Artículo ${letter}";
+  static String m2(item) => "${item} es la mejor opción.";
 
-  static String m3(amount) => "1 persona paga ${amount}";
+  static String m3(letter) => "Artículo ${letter}";
 
-  static String m4(people, amount) => "${people} personas pagan ${amount}";
+  static String m4(amount) => "1 persona paga ${amount}";
 
-  static String m5(percent, savings, unit) =>
+  static String m5(people, amount) => "${people} personas pagan ${amount}";
+
+  static String m6(percent, savings, unit) =>
       "Ahorra ${percent}% (${savings} por ${unit})";
 
-  static String m6(time) => "Ahorra ${time}";
+  static String m7(time) => "Ahorra ${time}";
 
-  static String m7(price, unit) => "${price} por ${unit}";
+  static String m8(price, unit) => "${price} por ${unit}";
 
-  static String m8(years, months) => "${years} a ${months} m";
+  static String m9(weeks, days) =>
+      "${Intl.plural(weeks, one: '1 semana', other: '${weeks} semanas')} ${Intl.plural(days, one: '1 día', other: '${days} días')}";
 
-  static String m9(alternate, baseline) =>
+  static String m10(years, months) => "${years} a ${months} m";
+
+  static String m11(alternate, baseline) =>
       "Diferencia (${alternate} − ${baseline})";
 
-  static String m10(average) => "Prom.: ${average}";
+  static String m12(average) => "Prom.: ${average}";
 
-  static String m11(count, total) => "Suma (${count}): ${total}";
+  static String m13(count, total) => "Suma (${count}): ${total}";
 
-  static String m12(message, position) => "${message} (carácter ${position})";
+  static String m14(address) => "No se pudo abrir aquí. Se copió ${address}";
 
-  static String m13(name) => "La función ${name} es desconocida.";
+  static String m15(message, position) => "${message} (carácter ${position})";
 
-  static String m14(name) => "Sustituye ${name} por un número o Ans.";
+  static String m16(name) => "La función ${name} es desconocida.";
 
-  static String m15(value) => "Añadir pantalla (${value})";
+  static String m17(name) => "Sustituye ${name} por un número o Ans.";
 
-  static String m16(name) => "Activo: ${name}";
+  static String m18(value) => "Añadir pantalla (${value})";
 
-  static String m17(value) => "Usar pantalla (${value})";
+  static String m19(example) => "p. ej. ${example}";
+
+  static String m20(name) => "Activo: ${name}";
+
+  static String m21(example) =>
+      "Agrupa dígitos en números grandes, como ${example}";
+
+  static String m22(value) => "Usar pantalla (${value})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -116,6 +128,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "World Weather Live",
     ),
     "Yes_Habit": MessageLookupByLibrary.simpleMessage("Yes Habit"),
+    "aboutAndSupport": MessageLookupByLibrary.simpleMessage(
+      "Ayuda e información",
+    ),
+    "adPrivacyOptions": MessageLookupByLibrary.simpleMessage(
+      "Opciones de privacidad de anuncios",
+    ),
+    "adPrivacyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "No se pudieron abrir las opciones de privacidad. Comprueba tu conexión e inténtalo de nuevo.",
+    ),
     "add": MessageLookupByLibrary.simpleMessage("Sumar"),
     "allClear": MessageLookupByLibrary.simpleMessage("Borrar todo"),
     "alwaysOnTop": MessageLookupByLibrary.simpleMessage(
@@ -308,7 +329,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Conversor de divisas",
     ),
     "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Convierte 20 divisas sin conexión o actualiza tasas",
+      "20 divisas con tipos diarios, también sin conexión",
     ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage(
       "Tipo personalizado",
@@ -316,9 +337,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "currencyCustomRateActive": MessageLookupByLibrary.simpleMessage(
       "Usando tipo personalizado",
     ),
-    "currencyOfflineRates": MessageLookupByLibrary.simpleMessage(
-      "Tipos de referencia sin conexión",
-    ),
+    "currencyOfflineRates": m0,
     "currencyPinPair": MessageLookupByLibrary.simpleMessage(
       "Fijar par de divisas",
     ),
@@ -341,7 +360,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "currencyUnpinPair": MessageLookupByLibrary.simpleMessage(
       "Desfijar par de divisas",
     ),
-    "currencyUpdatedAt": m0,
+    "currencyUpdatedAt": m1,
     "customTheme": MessageLookupByLibrary.simpleMessage("Tema personalizado"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage(
       "Aplicar tema personalizado",
@@ -382,7 +401,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayAnnualRate": MessageLookupByLibrary.simpleMessage(
       "Tasa de interés anual (%)",
     ),
-    "everydayBestValue": m1,
+    "everydayBestValue": m2,
     "everydayBill": MessageLookupByLibrary.simpleMessage(
       "Importe de la cuenta",
     ),
@@ -490,7 +509,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayItemBCheaper": MessageLookupByLibrary.simpleMessage(
       "El artículo B cuesta menos por unidad.",
     ),
-    "everydayItemLabel": m2,
+    "everydayItemLabel": m3,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage(
       "Préstamos e interés",
     ),
@@ -515,7 +534,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayNonnegativeError": MessageLookupByLibrary.simpleMessage(
       "Introduce un número no negativo.",
     ),
-    "everydayOnePersonPays": m3,
+    "everydayOnePersonPays": m4,
     "everydayOriginalPrice": MessageLookupByLibrary.simpleMessage(
       "Precio original",
     ),
@@ -532,7 +551,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayPeople": MessageLookupByLibrary.simpleMessage(
       "Número de personas",
     ),
-    "everydayPeoplePay": m4,
+    "everydayPeoplePay": m5,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("Por persona"),
     "everydayPercentChange": MessageLookupByLibrary.simpleMessage(
       "Cambio porcentual",
@@ -564,7 +583,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayResultDate": MessageLookupByLibrary.simpleMessage(
       "Fecha resultante",
     ),
-    "everydaySavesPercent": m5,
+    "everydaySavesPercent": m6,
     "everydaySellingPrice": MessageLookupByLibrary.simpleMessage(
       "Precio de venta",
     ),
@@ -588,7 +607,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("Impuesto (%)"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("Plazo (años)"),
-    "everydayTimeSaved": m6,
+    "everydayTimeSaved": m7,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage(
       "Importe de la propina",
     ),
@@ -617,7 +636,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage(
       "Costo total del viaje",
     ),
-    "everydayUnitCost": m7,
+    "everydayUnitCost": m8,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage(
       "Comparación de precio unitario",
     ),
@@ -627,7 +646,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage(
       "Semanas y días",
     ),
-    "everydayYearsMonths": m8,
+    "everydayWeeksDays": m9,
+    "everydayYearsMonths": m10,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("Ahorras"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage(
       "Seguir apariencia del sistema",
@@ -711,7 +731,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("Bajar"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("Subir"),
     "formulaName": MessageLookupByLibrary.simpleMessage("Nombre de la fórmula"),
-    "formulaNamedDifference": m9,
+    "formulaNamedDifference": m11,
     "formulaNew": MessageLookupByLibrary.simpleMessage("Nueva fórmula"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("Sin resultado"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("Guardar"),
@@ -811,7 +831,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Elige Grados o Radianes en la calculadora científica antes de usar funciones trigonométricas.",
     ),
     "helpPremiumShortcut": MessageLookupByLibrary.simpleMessage(
-      "Toca Herramientas Premium en la barra superior para abrir la calculadora científica o las fórmulas reutilizables.",
+      "Toca Herramientas Premium en la barra superior para abrir cualquier herramienta Premium.",
     ),
     "helpScientificAdvanced": MessageLookupByLibrary.simpleMessage(
       "Usa Ans para reutilizar tu último resultado científico, EXP para introducir un exponente y ENG para cambiar el formato. Abre Gráfica para trazar una función, ver valores o hallar raíces.",
@@ -824,7 +844,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Usa un mayor contraste para números y controles conservando el tema seleccionado.",
     ),
     "history": MessageLookupByLibrary.simpleMessage("Historial"),
-    "historyAverage": m10,
+    "historyAverage": m12,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage(
       "Nombre del cálculo",
     ),
@@ -869,14 +889,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "historyUseAverage": MessageLookupByLibrary.simpleMessage("Usar prom."),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("Usar suma"),
-    "historyVisibleSum": m11,
+    "historyVisibleSum": m13,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("Ayer"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("Aumentar personas"),
     "inputSettings": MessageLookupByLibrary.simpleMessage("Ajustes de entrada"),
     "invalidPaste": MessageLookupByLibrary.simpleMessage(
       "Copia un número válido para pegar.",
     ),
+    "keypadDone": MessageLookupByLibrary.simpleMessage("Listo"),
+    "keypadNext": MessageLookupByLibrary.simpleMessage("Siguiente"),
     "lightTheme": MessageLookupByLibrary.simpleMessage("Tema claro"),
+    "linkCopied": m14,
     "memoryAdd": MessageLookupByLibrary.simpleMessage("Sumar a la memoria"),
     "memoryBar": MessageLookupByLibrary.simpleMessage("Teclas de memoria"),
     "memoryBarDescription": MessageLookupByLibrary.simpleMessage(
@@ -921,6 +944,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "premiumFailedGooglePlay": MessageLookupByLibrary.simpleMessage(
       "Google Play no pudo completar la solicitud. Inténtalo de nuevo.",
     ),
+    "premiumFormulasDescription": MessageLookupByLibrary.simpleMessage(
+      "Guarda tus fórmulas y compara dos conjuntos de valores",
+    ),
+    "premiumGraphDescription": MessageLookupByLibrary.simpleMessage(
+      "Dibuja una o dos funciones y encuentra raíces e intersecciones",
+    ),
     "premiumNotPurchased": MessageLookupByLibrary.simpleMessage(
       "No se encontró ninguna compra Premium para esta cuenta de Apple.",
     ),
@@ -931,14 +960,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "Una compra única desbloquea todas las herramientas y elimina anuncios.",
     ),
     "premiumOfferToolsOnly": MessageLookupByLibrary.simpleMessage(
-      "Una compra única desbloquea la calculadora científica y las fórmulas reutilizables.",
+      "Una compra única desbloquea todas las herramientas.",
     ),
     "premiumPending": MessageLookupByLibrary.simpleMessage(
       "La compra está pendiente de aprobación.",
     ),
+    "premiumPreview": MessageLookupByLibrary.simpleMessage("Vista previa"),
+    "premiumPreviewHint": MessageLookupByLibrary.simpleMessage(
+      "Toca una herramienta para ver una vista previa.",
+    ),
+    "premiumProgrammerDescription": MessageLookupByLibrary.simpleMessage(
+      "Convierte entre HEX, DEC, OCT y BIN, con operaciones bit a bit",
+    ),
     "premiumRestore": MessageLookupByLibrary.simpleMessage("Restaurar compras"),
     "premiumRestored": MessageLookupByLibrary.simpleMessage(
       "Compra Premium restaurada.",
+    ),
+    "premiumScientificDescription": MessageLookupByLibrary.simpleMessage(
+      "Trigonometría, logaritmos, potencias y fracciones, con historial propio",
     ),
     "premiumTools": MessageLookupByLibrary.simpleMessage(
       "Herramientas Premium",
@@ -946,17 +985,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "premiumUnavailable": MessageLookupByLibrary.simpleMessage(
       "Premium no está disponible temporalmente.",
     ),
-    "premiumWhatIfAlternate": MessageLookupByLibrary.simpleMessage(
-      "Con 25% de descuento, pagas \$75.",
-    ),
-    "premiumWhatIfBaseline": MessageLookupByLibrary.simpleMessage(
-      "Con 10% de descuento, pagas \$90.",
-    ),
-    "premiumWhatIfPreview": MessageLookupByLibrary.simpleMessage(
-      "Vista previa de escenarios",
-    ),
-    "premiumWhatIfPrice": MessageLookupByLibrary.simpleMessage(
-      "Empieza con un precio de \$100.",
+    "privacyPolicy": MessageLookupByLibrary.simpleMessage(
+      "Política de privacidad",
     ),
     "programmerBitwise": MessageLookupByLibrary.simpleMessage(
       "Operación bit a bit",
@@ -971,6 +1001,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Segundo entero",
     ),
     "programmerValue": MessageLookupByLibrary.simpleMessage("Número entero"),
+    "rateApp": MessageLookupByLibrary.simpleMessage("Valorar esta app"),
     "redo": MessageLookupByLibrary.simpleMessage("Rehacer"),
     "repeatEquals": MessageLookupByLibrary.simpleMessage("Repetir igual"),
     "repeatEqualsDescription": MessageLookupByLibrary.simpleMessage(
@@ -1002,7 +1033,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "Notación de ingeniería",
     ),
-    "scientificErrorPosition": m12,
+    "scientificErrorPosition": m15,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("Calcular"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage(
       "Exponente científico",
@@ -1054,10 +1085,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificTooLong": MessageLookupByLibrary.simpleMessage(
       "Acorta la expresión.",
     ),
-    "scientificUnknownFunction": m13,
-    "scientificUnknownVariable": m14,
+    "scientificUnknownFunction": m16,
+    "scientificUnknownVariable": m17,
     "searchHistory": MessageLookupByLibrary.simpleMessage(
       "Buscar en el historial",
+    ),
+    "sendFeedback": MessageLookupByLibrary.simpleMessage("Enviar comentarios"),
+    "sendFeedbackDescription": MessageLookupByLibrary.simpleMessage(
+      "Informa de un problema o propón una mejora por correo",
     ),
     "settings": MessageLookupByLibrary.simpleMessage("Ajustes"),
     "shakeToUndo": MessageLookupByLibrary.simpleMessage("Agitar para deshacer"),
@@ -1088,16 +1123,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "Reproduce un clic sutil al pulsar teclas de la calculadora",
     ),
-    "statsAppendDisplay": m15,
+    "statsAppendDisplay": m18,
     "statsCount": MessageLookupByLibrary.simpleMessage("Cantidad"),
     "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
       "Introduce o pega números arriba para ver las estadísticas.",
     ),
-    "statsInputHint": MessageLookupByLibrary.simpleMessage(
-      "p. ej. 12.5, 18, 24.75, 30",
-    ),
+    "statsInputHint": m19,
     "statsInputLabel": MessageLookupByLibrary.simpleMessage(
       "Números (separados por comas, espacios o líneas)",
+    ),
+    "statsInputLabelSemicolon": MessageLookupByLibrary.simpleMessage(
+      "Números (separados por punto y coma, espacios o líneas)",
     ),
     "statsMean": MessageLookupByLibrary.simpleMessage("Promedio (media)"),
     "statsMedian": MessageLookupByLibrary.simpleMessage("Mediana"),
@@ -1107,16 +1143,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "statsSum": MessageLookupByLibrary.simpleMessage("Suma"),
     "subtract": MessageLookupByLibrary.simpleMessage("Restar"),
     "theme": MessageLookupByLibrary.simpleMessage("Tema"),
-    "themeActiveLabel": m16,
+    "themeActiveLabel": m20,
     "themeFilterAll": MessageLookupByLibrary.simpleMessage("Todos"),
     "themeFilterDark": MessageLookupByLibrary.simpleMessage("Oscuro"),
     "themeFilterLight": MessageLookupByLibrary.simpleMessage("Claro"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage(
       "Separador de miles",
     ),
-    "thousandsSeparatorDescription": MessageLookupByLibrary.simpleMessage(
-      "Agrupa dígitos en números grandes, como 1,234.56",
-    ),
+    "thousandsSeparatorDescription": m21,
     "undo": MessageLookupByLibrary.simpleMessage("Deshacer"),
     "unitConverter": MessageLookupByLibrary.simpleMessage(
       "Conversor de unidades",
@@ -1124,6 +1158,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
       "Longitud, masa, volumen, temp., área, velocidad, datos, tiempo, energía y presión",
     ),
-    "useCurrentDisplay": m17,
+    "useCurrentDisplay": m22,
+    "version": MessageLookupByLibrary.simpleMessage("Versión"),
   };
 }

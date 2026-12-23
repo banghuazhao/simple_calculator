@@ -131,6 +131,11 @@ abstract class Processor {
   static EntryPlaceholder? _placeholder;
   static bool _percentB = false;
   static _Calculation? _result;
+  static CalculatorChain? _chain;
+
+  /// The history entry of a calculation that has not been finished with "="
+  /// yet. Its next step updates the entry instead of adding another one.
+  static int? _openEntryId;
   static int _inputRevision = 0;
   static double? _memory;
 
@@ -322,6 +327,7 @@ abstract class Processor {
     placeholder: _placeholder,
     percentB: _percentB,
     result: _result,
+    chain: _chain,
   );
 
   /// Each accepted action records undo and publishes one finalized state.
@@ -360,6 +366,15 @@ abstract class Processor {
     } else {
       _applySnapshot(draft);
     }
+    // Keep adding to the entry of a calculation that was interrupted midway.
+    final chain = _chain;
+    final isOpen =
+        chain != null &&
+        _history.any(
+          (entry) =>
+              entry.id == chain.entryId && entry.equation == '${chain.text} =',
+        );
+    _openEntryId = isOpen ? chain.entryId : null;
     _inputRevision++;
     refresh();
   }
@@ -371,6 +386,7 @@ abstract class Processor {
     _placeholder = snapshot.placeholder;
     _percentB = snapshot.percentB;
     _result = snapshot.result;
+    _chain = snapshot.chain;
   }
 
   static void _publishMutation() {
@@ -384,6 +400,7 @@ abstract class Processor {
   /// Restore completed calculations without changing current input or undo.
   static void restoreHistory() {
     final entries = HistoryStorage.instance.load();
+    _openEntryId = null; // Imported entries may reuse its id.
     var remainingPins = HistoryStorage.maxPinnedEntries;
     _history
       ..clear()
@@ -508,28 +525,47 @@ abstract class Processor {
     return true;
   }
 
-  /// Parses clipboard text as one finite number. Accepts surrounding
-  /// whitespace, a leading + or Unicode minus, correctly grouped thousands
-  /// ("1,234.5") and scientific notation. Returns null for anything else.
-  static double? parseNumericInput(String text) {
+  static final _commaDecimalNumber = RegExp(
+    r'^-?(?:[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:,[0-9]*)?|'
+    r'(?:[0-9]+(?:,[0-9]*)?|,[0-9]+)(?:[eE][+-]?[0-9]+)?)$',
+  );
+  static final _groupedNumber = RegExp(
+    r'^-?[1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\.[0-9]*)?$',
+  );
+
+  /// Reads typed or pasted text as one finite number and returns it in the
+  /// stored form ("-1234.5"). Accepts surrounding whitespace, a leading + or
+  /// Unicode minus, correctly grouped thousands ("1,234.5", or "1.234,5" with
+  /// comma decimals) and scientific notation. Returns null for anything else.
+  static String? normalizeNumericInput(String text) {
     var value = text.trim().replaceAll('\u2212', '-');
     if (value.startsWith('+')) value = value.substring(1);
-    if (value.contains(',')) {
-      if (InputSettings.instance.commaDecimalEnabled &&
-          RegExp(
-            r'^-?(?:[0-9]{1,3}(\.[0-9]{3})+|[0-9]+),[0-9]*(?:[eE][+-]?[0-9]+)?$',
-          ).hasMatch(value)) {
-        value = value.replaceAll('.', '').replaceFirst(',', '.');
-      } else {
-        if (!RegExp(r'^-?[0-9]{1,3}(,[0-9]{3})+(\.[0-9]*)?$').hasMatch(value)) {
-          return null;
-        }
-        value = value.replaceAll(',', '');
-      }
+    if (InputSettings.instance.commaDecimalEnabled &&
+        _commaDecimalNumber.hasMatch(value)) {
+      value = value.replaceAll('.', '').replaceFirst(',', '.');
+    } else if (value.contains(',')) {
+      if (!_groupedNumber.hasMatch(value)) return null;
+      value = value.replaceAll(',', '');
     }
-    if (!HistoryStorage.isValidNumber(value)) return null;
-    return double.parse(value);
+    return HistoryStorage.isValidNumber(value) ? value : null;
   }
+
+  static double? parseNumericInput(String text) {
+    final value = normalizeNumericInput(text);
+    return value == null ? null : double.parse(value);
+  }
+
+  static final _typedNumber = RegExp(
+    r'(?:[0-9][0-9.,]*|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?',
+  );
+
+  /// The stored form of a typed calculation: each number is read by the rules
+  /// of [normalizeNumericInput], and anything else is left for validation.
+  static String normalizeTypedExpression(String text) =>
+      text.replaceAllMapped(
+        _typedNumber,
+        (match) => normalizeNumericInput(match[0]!) ?? match[0]!,
+      );
 
   static String? parsePastedNumber(String text) {
     final value = parseNumericInput(text);
@@ -555,7 +591,7 @@ abstract class Processor {
     final number = _formattedNumber(value);
     switch (edit.position) {
       case OperandPosition.left:
-        _valA = number;
+        _replaceLeft(number);
       case OperandPosition.right:
         _valB = number;
     }
@@ -577,7 +613,7 @@ abstract class Processor {
     final before = _snapshot;
     if (_result != null) _clear();
     if (_operator == null) {
-      _valA = number;
+      _replaceLeft(number);
     } else {
       _replaceRight(number);
     }
@@ -631,8 +667,10 @@ abstract class Processor {
       return false;
     }
     final before = _snapshot;
+    final number = _formattedNumber(value);
     _clear();
-    _completeCalculation(normalized, value);
+    _result = (equation: '$normalized =', number: number);
+    _addToHistory(normalized, normalized, number);
     _finishAction(before);
     return true;
   }
@@ -712,7 +750,7 @@ abstract class Processor {
             _result != _error &&
             _operator != null &&
             _valB != null) {
-          _valA = _result!.number;
+          _replaceLeft(_result!.number);
           _result = null;
           _calculate();
         }
@@ -722,7 +760,7 @@ abstract class Processor {
       return;
     }
     if (_result == null && _valB != null) {
-      _calculate();
+      _calculate(continues: true);
       if (_result == _error) return;
     }
     if (_result != null) _condense();
@@ -747,7 +785,7 @@ abstract class Processor {
     if (_result != null) _clear();
 
     if (_operator == null) {
-      _valA = _appendInput(_valA, value);
+      _replaceLeft(_appendInput(_valA, value));
     } else {
       final start = _placeholder == EntryPlaceholder.negativeZero
           ? _negativeZero
@@ -781,7 +819,7 @@ abstract class Processor {
     } else if (_operator != null) {
       _operator = null;
     } else if (_valA.text != '0') {
-      _valA = _backspaceValue(_valA) ?? _zero;
+      _replaceLeft(_backspaceValue(_valA) ?? _zero);
     }
   }
 
@@ -796,6 +834,12 @@ abstract class Processor {
     return remaining.isEmpty ? null : _number(remaining);
   }
 
+  static void _replaceLeft(_Number number) {
+    // A changed number no longer is the result of the earlier steps.
+    if (number != _valA) _chain = null;
+    _valA = number;
+  }
+
   static void _replaceRight(_Number? number, {EntryPlaceholder? placeholder}) {
     _valB = number;
     _placeholder = placeholder;
@@ -807,11 +851,12 @@ abstract class Processor {
     _replaceRight(null);
     _operator = null;
     _result = null;
+    _chain = null;
   }
 
   static void _sign() {
     if (_operator == null) {
-      _valA = _negate(_valA);
+      _replaceLeft(_negate(_valA));
     } else if (_valB == null) {
       _placeholder = _placeholder == EntryPlaceholder.negativeZero
           ? EntryPlaceholder.zero
@@ -841,41 +886,99 @@ abstract class Processor {
       _valB = _trimTrailingDecimal(_valB!);
       _percentB = true;
     } else if (_valA.text != '0') {
-      _valA = _formattedNumber(BasicArithmetic.evaluate(value, '÷', 100));
+      _replaceLeft(
+        _formattedNumber(BasicArithmetic.evaluate(value, '÷', 100)),
+      );
     }
   }
 
-  static void _calculate() {
+  /// Completes the pending operation and saves it. With [continues], another
+  /// operator follows, so the next step is added to the same history entry.
+  static void _calculate({bool continues = false}) {
     final operator = _operator;
     final right = _valB;
     if (operator == null || right == null) return;
-    final result = _evaluate(operator, right);
-    if (!result.isFinite) {
+    final value = _evaluate(operator, right);
+    if (!value.isFinite) {
       _result = _error;
       return;
     }
 
     final unit = _percentB ? '%' : '';
-    final expression = '${_valA.text} ${operator.value} ${right.text}$unit';
-    final rawExpression =
-        '${_valA.preciseValue ?? _valA.text} ${operator.value} '
-        '${right.preciseValue ?? right.text}$unit';
-    _completeCalculation(expression, result, rawExpression: rawExpression);
+    final step = '${operator.value} ${right.text}$unit';
+    final rawStep =
+        '${operator.value} ${right.preciseValue ?? right.text}$unit';
+    final number = _formattedNumber(value);
+    _result = (equation: '${_valA.text} $step =', number: number);
+
+    final chained = _addToChain(step, rawStep, value);
+    final text = chained?.text ?? '${_valA.text} $step';
+    final raw = chained?.raw ?? '${_valA.preciseValue ?? _valA.text} $rawStep';
+    final id = _addToHistory(
+      text,
+      raw,
+      number,
+      replacing: chained == null || _chain?.entryId != _openEntryId
+          ? null
+          : _openEntryId,
+    );
+    _openEntryId = continues ? id : null;
+    if (continues) {
+      _condense();
+      _chain = (text: text, raw: raw, entryId: id);
+    }
   }
 
-  static void _completeCalculation(
+  static final _endsWithSum = RegExp(r' [+-] [^()]*$');
+
+  /// The whole calculation including the new step. Null when there are no
+  /// earlier steps, or when it became too long to evaluate again later.
+  static ({String text, String raw})? _addToChain(
+    String step,
+    String rawStep,
+    double value,
+  ) {
+    final chain = _chain;
+    if (chain == null) return null;
+    // Keys apply from left to right, so a sum needs grouping before × and ÷.
+    final needsGroup =
+        (_operator == Keys.multiply || _operator == Keys.divide) &&
+        _endsWithSum.hasMatch(chain.text);
+    String join(String earlier, String next) =>
+        needsGroup ? '($earlier) $next' : '$earlier $next';
+    final text = join(chain.text, step);
+    final raw = join(chain.raw, rawStep);
+    try {
+      HistoryExpression.evaluate(text);
+      if (HistoryExpression.evaluate(raw) == value) {
+        return (text: text, raw: raw);
+      }
+    } on FormatException {
+      // Continue from the running result in a new entry.
+    }
+    return null;
+  }
+
+  /// Saves a completed calculation as the newest entry and returns its id.
+  /// Entries that were pinned or named in the meantime are never replaced.
+  static int _addToHistory(
     String expression,
-    double value, {
-    String? rawExpression,
+    String rawExpression,
+    _Number number, {
+    int? replacing,
   }) {
-    final equation = '$expression =';
-    final number = _formattedNumber(value);
-    _result = (equation: equation, number: number);
+    final index = replacing == null
+        ? -1
+        : _history.indexWhere(
+            (entry) =>
+                entry.id == replacing && !entry.isPinned && entry.name == null,
+          );
+    final id = index < 0 ? _nextHistoryId() : _history.removeAt(index).id;
     _history.insert(
       0,
       HistoryEntry(
-        id: _nextHistoryId(),
-        equation: equation,
+        id: id,
+        equation: '$expression =',
         result: number.text,
         rawResult: number.preciseValue?.toString(),
         rawExpression: rawExpression == expression ? null : rawExpression,
@@ -884,6 +987,7 @@ abstract class Processor {
     );
     _trimHistory();
     _saveHistory();
+    return id;
   }
 
   static _Number _number(String text, {double? preciseValue}) {

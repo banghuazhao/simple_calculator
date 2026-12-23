@@ -172,7 +172,9 @@ class _DisplayState extends State<Display> with SingleTickerProviderStateMixin {
       listenable: InputSettings.instance,
       builder: (context, _) {
         final current = widget.current;
-        final history = widget.history;
+        final history = InputSettings.instance.localizeExpression(
+          widget.history,
+        );
         final isResult = widget.isResult;
         final preview = widget.preview;
         final error = widget.error;
@@ -187,7 +189,10 @@ class _DisplayState extends State<Display> with SingleTickerProviderStateMixin {
             ? null
             : () => ClipboardHelper.copyNumber(context, current);
         final copyCalculation = isResult && !isError && history.isNotEmpty
-            ? () => ClipboardHelper.copy(context, '$history $current')
+            ? () => ClipboardHelper.copy(
+                context,
+                '$history ${InputSettings.instance.localizeNumber(current)}',
+              )
             : null;
         final left = widget.leftOperand;
         final right = widget.rightOperand;

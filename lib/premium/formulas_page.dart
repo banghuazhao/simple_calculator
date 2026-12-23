@@ -6,6 +6,7 @@ import 'package:simple_calculator/premium/formula_storage.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class FormulasPage extends StatefulWidget {
@@ -241,12 +242,16 @@ class _FormulasPageState extends State<FormulasPage> {
   Widget build(BuildContext context) {
     final model = context.watch<ThemeModel>();
     final strings = S.of(context);
+    final settings = InputSettings.instance;
     final q = _query.trim().toLowerCase();
     final visibleIndices = <int>[
       for (var i = 0; i < _formulas.length; i++)
         if (q.isEmpty ||
             _formulas[i].name.toLowerCase().contains(q) ||
-            _formulas[i].expression.toLowerCase().contains(q))
+            settings
+                .localizeExpression(_formulas[i].expression)
+                .toLowerCase()
+                .contains(q))
           i,
     ];
 
@@ -301,7 +306,9 @@ class _FormulasPageState extends State<FormulasPage> {
                     for (final example in _examples(strings))
                       ListTile(
                         title: Text(example.name),
-                        subtitle: Text(example.expression),
+                        subtitle: Text(
+                          settings.localizeExpression(example.expression),
+                        ),
                         onTap: () => _openFormula(example: example),
                       ),
                   ],
@@ -333,7 +340,7 @@ class _FormulasPageState extends State<FormulasPage> {
                 style: TextStyle(color: model.panelTextColor),
               ),
               subtitle: Text(
-                formula.expression,
+                settings.localizeExpression(formula.expression),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: model.panelTextColor),
@@ -379,6 +386,33 @@ class _FormulasPageState extends State<FormulasPage> {
   }
 }
 
+/// A filled-in comparison that shows what this page is for.
+class FormulaSamplePage extends StatelessWidget {
+  const FormulaSamplePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = S.of(context);
+    return _FormulaWorkspace(
+      formula: SavedFormula(
+        name: strings.formulaExampleDiscount,
+        expression: 'price × (1 - discount_percent / 100)',
+        baseline: const {'price': 100, 'discount_percent': 20},
+        alternate: const {'price': 100, 'discount_percent': 40},
+        inputMetadata: {
+          'price': FormulaInputMetadata(label: strings.everydayPrice),
+          'discount_percent': FormulaInputMetadata(
+            label: strings.everydayDiscountPercent,
+          ),
+        },
+      ),
+      isNew: false,
+      runFirst: true,
+      onSave: (_) async => false,
+    );
+  }
+}
+
 class _FormulaWorkspace extends StatefulWidget {
   const _FormulaWorkspace({
     required this.formula,
@@ -401,7 +435,9 @@ class _FormulaWorkspace extends StatefulWidget {
 class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
   late bool _editing = !widget.runFirst;
   late String _name = widget.formula?.name ?? '';
-  late String _expression = widget.formula?.expression ?? '';
+  late String _expression = InputSettings.instance.localizeExpression(
+    widget.formula?.expression ?? '',
+  );
   late String _baselineName = widget.formula?.baselineName ?? '';
   late String _alternateName = widget.formula?.alternateName ?? '';
   late final _baseline = _editableValues(widget.formula?.baseline);
@@ -423,6 +459,10 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
 
   Set<String>? get _variables => _compiled?.variables;
 
+  /// The typed formula with "." decimals, as it is evaluated and stored.
+  String get _source =>
+      InputSettings.instance.canonicalExpression(_expression).trim();
+
   @override
   void initState() {
     super.initState();
@@ -433,7 +473,7 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
       values?.map((name, value) => MapEntry(name, _numberText(value))) ?? {};
 
   void _parseExpression() {
-    final source = _expression.trim();
+    final source = _source;
     if (_compiledSource == source) return;
     _compiledSource = source;
     try {
@@ -459,7 +499,7 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
     for (final name in _variables ?? const <String>{}) {
       final text = input[name] ?? '';
       if (text.trim().isEmpty) continue;
-      final value = FormulaStorage.parseValue(text);
+      final value = _parseValue(text);
       if (value == null) return null;
       parsed[name] = value;
     }
@@ -515,7 +555,7 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
     final saved = await widget.onSave(
       SavedFormula(
         name: _name.trim(),
-        expression: _expression.trim(),
+        expression: _source,
         baseline: baseline,
         alternate: alternate,
         inputMetadata: inputMetadata,
@@ -623,8 +663,7 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                       errorText:
                           _submitted &&
                               (input[variable]?.trim().isNotEmpty ?? false) &&
-                              FormulaStorage.parseValue(input[variable]!) ==
-                                  null
+                              _parseValue(input[variable]!) == null
                           ? strings.formulaInvalidInput
                           : null,
                     ),
@@ -713,7 +752,9 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
         if (difference != null) ...[
           const SizedBox(height: 16),
           Text(differenceTitle),
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               AnimatedValueSwitcher(
                 valueKey: differenceText ?? strings.error,
@@ -721,13 +762,12 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                   differenceText ?? strings.error,
                   key: const ValueKey('formula-difference-result'),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: model.textColor1,
+                    color: model.readableTextColor,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              if (percentText != null) ...[
-                const SizedBox(width: 10),
+              if (percentText != null)
                 AnimatedValueSwitcher(
                   valueKey: percentText,
                   child: Text(
@@ -739,17 +779,14 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                     ),
                   ),
                 ),
-              ],
-              if (differenceText != null) ...[
-                const SizedBox(width: 8),
+              if (differenceText != null)
                 IconButton(
                   tooltip: strings.reuseResult,
                   visualDensity: VisualDensity.compact,
-                  color: model.textColor1,
+                  color: model.readableTextColor,
                   icon: const Icon(Icons.calculate_outlined, size: 20),
                   onPressed: () => _useInCalculator(difference),
                 ),
-              ],
             ],
           ),
         ],
@@ -961,15 +998,15 @@ class _FormulaScaffold extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         textTheme: theme.textTheme.apply(
-          bodyColor: model.textColor1,
-          displayColor: model.textColor1,
+          bodyColor: model.readableTextColor,
+          displayColor: model.readableTextColor,
         ),
         colorScheme: baseScheme.copyWith(
-          primary: model.textColor1,
+          primary: model.readableTextColor,
           onPrimary: model.backgroundColor,
           surface: model.backgroundColor,
-          onSurface: model.textColor1,
-          onSurfaceVariant: model.textColor1,
+          onSurface: model.readableTextColor,
+          onSurfaceVariant: model.readableTextColor,
           outline: model.mutedTextColor,
         ),
         inputDecorationTheme: const InputDecorationThemeData(
@@ -981,7 +1018,7 @@ class _FormulaScaffold extends StatelessWidget {
         backgroundColor: model.backgroundColor,
         appBar: AppBar(
           backgroundColor: model.backgroundColor,
-          foregroundColor: model.textColor1,
+          foregroundColor: model.readableTextColor,
           surfaceTintColor: Colors.transparent,
           title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: actions,
@@ -1001,8 +1038,15 @@ class _FormulaScaffold extends StatelessWidget {
   }
 }
 
-String _numberText(double value) =>
-    value == 0 ? '0' : value.toString().replaceFirst(RegExp(r'\.0(?=e|$)'), '');
+double? _parseValue(String text) => text.length > FormulaStorage.maxValueLength
+    ? null
+    : Processor.parseNumericInput(text);
+
+String _numberText(double value) => value == 0
+    ? '0'
+    : InputSettings.instance.localizeNumber(
+        value.toString().replaceFirst(RegExp(r'\.0(?=e|$)'), ''),
+      );
 
 String _resultText(double value) {
   final rounded = double.parse(value.toStringAsPrecision(12));

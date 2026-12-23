@@ -6,10 +6,20 @@ import 'package:simple_calculator/main.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
+import 'support/tool_harness.dart';
+
 Future<void> _openConverter(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Everyday tools'));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ListTile, 'Unit converter'));
+  final tile = find.widgetWithText(ListTile, 'Unit converter');
+  await tester.scrollUntilVisible(
+    tile,
+    120,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.ensureVisible(tile);
+  await tester.pumpAndSettle();
+  await tester.tap(tile);
   await tester.pumpAndSettle();
 }
 
@@ -30,8 +40,7 @@ void main() {
     await _openConverter(tester);
     await tester.tap(find.text('Temperature'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '-40');
-    await tester.pumpAndSettle();
+    await enterNumberIn(tester, find.byType(TextField), '-40');
     expect(find.text('-40 °F'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Swap units'));
@@ -73,13 +82,13 @@ void main() {
 
       final field = find.byType(TextField);
     final useResult = find.byWidgetPredicate((widget) => widget is FilledButton);
-      await tester.enterText(field, '1');
-      await tester.pumpAndSettle();
-      expect(find.text('3.28083989501312 ft'), findsOneWidget);
+      await enterNumberIn(tester, field, '1');
+      expect(find.text('3.2808399 ft'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Mass'));
       await tester.tap(find.text('Mass'));
       await tester.pumpAndSettle();
-      expect(find.text('2.20462262184878 lb'), findsOneWidget);
+      expect(find.text('2.2046226 lb'), findsOneWidget);
 
       await tester.tap(find.text('Volume'));
       await tester.pumpAndSettle();
@@ -87,10 +96,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Millilitres (mL)').last);
       await tester.pumpAndSettle();
-      expect(find.text('1000 mL'), findsOneWidget);
+      expect(find.text('1,000 mL'), findsOneWidget);
 
-      await tester.enterText(field, 'Infinity');
-      await tester.pumpAndSettle();
+      await enterNumberIn(tester, field, 'Infinity');
       expect(find.text('Enter a valid number.'), findsOneWidget);
       await tester.ensureVisible(useResult);
       expect(tester.widget<FilledButton>(useResult).onPressed, isNull);

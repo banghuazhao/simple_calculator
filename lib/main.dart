@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -96,11 +95,6 @@ Future<void> _runOptionalService(
 
 Future<void> _initializeAds(PremiumController premium) async {
   await premium.initialize();
-  if (Platform.isIOS && premium.allowsAds) {
-    await _runOptionalService('tracking authorization', () async {
-      await AppTrackingTransparency.requestTrackingAuthorization();
-    });
-  }
   final appOpenAdManager = AppOpenAdManager(
     adsAllowed: () => premium.allowsAds && !premium.isBusy,
   );
@@ -225,13 +219,19 @@ class _CalculatorAppState extends State<CalculatorApp>
             },
             builder: (context, appChild) {
               final resolved = themeModel.resolvedTheme(Theme.of(context));
+              final ink = resolved.colorScheme.primary;
               return AnimatedTheme(
                 data: resolved,
                 duration: AppMotion.duration(context, AppMotion.theme),
                 curve: AppMotion.curve,
-                child: AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: themeModel.systemOverlayStyle,
-                  child: appChild ?? const SizedBox.shrink(),
+                // MaterialApp sets these from its own, default purple theme.
+                child: DefaultSelectionStyle(
+                  cursorColor: ink,
+                  selectionColor: ink.withValues(alpha: 0.3),
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: themeModel.systemOverlayStyle,
+                    child: appChild ?? const SizedBox.shrink(),
+                  ),
                 ),
               );
             },

@@ -54,8 +54,9 @@ class HistoryStorage {
   static const maxNameLength = 60;
   static const maxId = 0x1fffffffffffff;
   static const _currentVersion = 2;
-  // Include escaped names in the bound for a full history of long expressions.
-  static const _maxPayloadLength = 80 * 1024;
+  // Room for a full history of the longest expressions, each stored rounded
+  // and precise, with escaped names.
+  static const maxPayloadLength = 192 * 1024;
   static const _maxNumberLength = 64;
   static final _nameSeparators = RegExp(r'[\s\x00-\x1f\x7f]+');
   static const _numberPattern =
@@ -130,8 +131,7 @@ class HistoryStorage {
             (rawResult is! String || !isValidNumber(rawResult))) ||
         (rawExpression != null &&
             (rawExpression is! String ||
-                !_isBinaryEquation(equation, allowPercent: true) ||
-                !_isBinaryEquation('$rawExpression =', allowPercent: true)))) {
+                !_isValidEquation('$rawExpression =', legacy: false)))) {
       return null;
     }
     seen.add(id);
@@ -156,7 +156,7 @@ class HistoryStorage {
   List<StoredCalculation> load() {
     try {
       final raw = _preferences()?.get(preferencesKey);
-      if (raw is! String || raw.length > _maxPayloadLength) return const [];
+      if (raw is! String || raw.length > maxPayloadLength) return const [];
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['entries'] is! List) return const [];
       final version = decoded['version'];

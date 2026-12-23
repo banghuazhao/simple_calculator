@@ -87,7 +87,7 @@ void main() {
       expect(Processor.historyLog, hasLength(1));
     });
 
-    test('continuing after equals records each calculation once', () async {
+    test('steps chained after equals share one new history entry', () async {
       await press([Keys.two, Keys.add, Keys.three, Keys.equals]);
       final original = Processor.historyLog.single;
 
@@ -110,7 +110,7 @@ void main() {
       expect(state.history, '20 - 1 =');
       expect(
         Processor.historyLog.map((entry) => (entry.equation, entry.result)),
-        [('20 - 1 =', '19'), ('5 × 4 =', '20'), ('2 + 3 =', '5')],
+        [('5 × 4 - 1 =', '19'), ('2 + 3 =', '5')],
       );
       expect(Processor.historyLog.last.id, original.id);
     });
@@ -633,7 +633,7 @@ void main() {
       expect(
         find
             .text(
-              'Tap Premium tools in the calculator toolbar to open the scientific calculator or reusable formulas.',
+              'Tap Premium tools in the calculator toolbar to open any Premium tool.',
             )
             .hitTestable(),
         findsOneWidget,

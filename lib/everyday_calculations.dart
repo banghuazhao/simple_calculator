@@ -10,14 +10,21 @@ class EverydayNumber {
   final BigInt numerator;
   final BigInt denominator;
 
+  /// Reads what the user typed, following their decimal separator.
   static EverydayNumber? parse(String text) {
-    final value = Processor.parseNumericInput(text);
-    if (value == null || value < 0) return null;
+    final number = Processor.normalizeNumericInput(text);
+    return number == null ? null : _fromStored(number);
+  }
 
-    final normalized = text.trim().replaceAll(',', '').replaceAll('−', '-');
-    final unsigned = normalized.startsWith(RegExp(r'^[+-]'))
-        ? normalized.substring(1)
-        : normalized;
+  /// Keeps a value the app already knows, such as a unit factor, exact.
+  factory EverydayNumber.fromDouble(double value) =>
+      _fromStored(value.toString())!;
+
+  static EverydayNumber? _fromStored(String number) {
+    final value = double.parse(number);
+    if (value < 0) return null;
+
+    final unsigned = number.startsWith('-') ? number.substring(1) : number;
     final parts = unsigned.toLowerCase().split('e');
     final digits = parts.first.split('.');
     final numerator = BigInt.parse(digits.join());

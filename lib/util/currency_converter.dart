@@ -17,13 +17,15 @@ class CurrencyInfo {
   final String name;
 }
 
+/// How much of a currency one US dollar buys, and the day that rate is for.
+typedef CurrencyQuote = ({double perUsd, DateTime date});
+
 class CurrencyConverterStore extends ChangeNotifier {
   CurrencyConverterStore._();
 
   static final CurrencyConverterStore instance = CurrencyConverterStore._();
 
-  static const _ratesKey = 'currency_rates_v1';
-  static const _updatedAtKey = 'currency_rates_updated_at_v1';
+  static const _ratesKey = 'currency_rates_v2';
   static const _customRatesKey = 'currency_custom_rates_v1';
   static const _fromKey = 'currency_last_from_v1';
   static const _toKey = 'currency_last_to_v1';
@@ -60,39 +62,49 @@ class CurrencyConverterStore extends ChangeNotifier {
     CurrencyInfo(code: 'THB', symbol: '฿', name: 'Thai Baht'),
   ];
 
-  /// Built-in offline reference rates (units per 1 USD).
+  /// Built-in reference rates (units per 1 USD), used until newer ones have
+  /// been downloaded.
   static const Map<String, double> defaultRatesPerUsd = {
     'USD': 1.0,
-    'EUR': 0.92,
-    'GBP': 0.79,
-    'JPY': 154.0,
-    'CNY': 7.24,
-    'HKD': 7.78,
-    'TWD': 32.5,
-    'AUD': 1.54,
-    'NZD': 1.69,
-    'CAD': 1.40,
-    'CHF': 0.88,
-    'SGD': 1.34,
-    'KRW': 1395.0,
-    'INR': 84.4,
-    'MXN': 20.3,
-    'BRL': 5.80,
-    'SEK': 10.9,
-    'NOK': 11.0,
+    'EUR': 0.93463,
+    'GBP': 0.78203,
+    'JPY': 161.73,
+    'CNY': 6.701,
+    'HKD': 7.838,
+    'TWD': 33.084,
+    'AUD': 1.5421,
+    'NZD': 1.8617,
+    'CAD': 1.4385,
+    'CHF': 0.86615,
+    'SGD': 1.301,
+    'KRW': 1337.32,
+    'INR': 92.4,
+    'MXN': 19.9924,
+    'BRL': 5.6674,
+    'SEK': 10.5158,
+    'NOK': 9.953,
     'AED': 3.6725,
-    'THB': 34.5,
+    'THB': 34.139,
   };
+  static final DateTime defaultRatesDate = DateTime(2026, 12, 22);
 
-  final Map<String, double> _rates = Map<String, double>.of(defaultRatesPerUsd);
+  /// Central banks publish their rates once or a few times a day.
+  static const _refreshInterval = Duration(hours: 6);
+
+  /// Downloaded rates that are at least as recent as the built-in ones.
+  final Map<String, CurrencyQuote> _quotes = {};
+  DateTime? _checkedAt;
+  Future<bool>? _refresh;
+
+  @visibleForTesting
+  Future<Object?> Function() download = downloadRates;
+
   final Map<String, double> _customRates = {};
   List<(String, String)> _pinnedPairs = List.of(defaultPinnedPairs);
-  String? _updatedAtIso;
   String _lastFrom = 'USD';
   String _lastTo = 'EUR';
   bool _loaded = false;
 
-  String? get updatedAtIso => _updatedAtIso;
   String get lastFrom => _lastFrom;
   String get lastTo => _lastTo;
   List<(String, String)> get pinnedPairs => List.unmodifiable(_pinnedPairs);
@@ -112,12 +124,11 @@ class CurrencyConverterStore extends ChangeNotifier {
 
   void load() {
     _loaded = true;
-    _rates
-      ..clear()
-      ..addAll(defaultRatesPerUsd);
+    _quotes.clear();
+    _checkedAt = null;
+    _refresh = null;
     _customRates.clear();
     _pinnedPairs = List.of(defaultPinnedPairs);
-    _updatedAtIso = null;
     _lastFrom = 'USD';
     _lastTo = 'EUR';
 
@@ -153,24 +164,9 @@ class CurrencyConverterStore extends ChangeNotifier {
       if (rawRates != null) {
         final decoded = jsonDecode(rawRates);
         if (decoded is Map) {
-          for (final entry in decoded.entries) {
-            final key = entry.key;
-            final val = entry.value;
-            if (key is String &&
-                defaultRatesPerUsd.containsKey(key) &&
-                val is num &&
-                val.isFinite &&
-                val > 0) {
-              _rates[key] = val.toDouble();
-            }
-          }
-          _rates['USD'] = 1.0;
+          _addQuotes(_parseQuotes(decoded['rates']));
+          _checkedAt = DateTime.tryParse('${decoded['checkedAt']}');
         }
-      }
-
-      final updated = prefs.getString(_updatedAtKey);
-      if (updated != null && updated.isNotEmpty) {
-        _updatedAtIso = updated;
       }
 
       final rawCustom = prefs.getString(_customRatesKey);
@@ -208,9 +204,24 @@ class CurrencyConverterStore extends ChangeNotifier {
 
   double baseRateBetween(String from, String to) {
     if (from == to) return 1.0;
-    final fromPerUsd = _rates[from] ?? 1.0;
-    final toPerUsd = _rates[to] ?? 1.0;
-    return toPerUsd / fromPerUsd;
+    return _perUsd(to) / _perUsd(from);
+  }
+
+  double _perUsd(String code) =>
+      _quotes[code]?.perUsd ?? defaultRatesPerUsd[code] ?? 1.0;
+
+  bool usesBuiltInRate(String from, String to) =>
+      [from, to].any((code) => code != 'USD' && !_quotes.containsKey(code));
+
+  /// The day the rate between two currencies is for: the older of the two.
+  DateTime rateDate(String from, String to) {
+    // All rates are per US dollar, so the dollar itself has no date.
+    final dates = [
+      for (final code in [from, to])
+        if (code != 'USD') _quotes[code]?.date ?? defaultRatesDate,
+    ];
+    if (dates.isEmpty) return defaultRatesDate;
+    return dates.reduce((a, b) => b.isBefore(a) ? b : a);
   }
 
   double rateBetween(String from, String to) {
@@ -288,32 +299,43 @@ class CurrencyConverterStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetches live reference rates (base USD) from Frankfurter (ECB data),
-  /// falling back gracefully to saved/offline rates when offline.
-  Future<bool> refreshOnline({
-    Future<Map<String, double>?> Function()? fetcher,
-  }) async {
+  /// Whether newer rates may have been published since the last check.
+  bool get needsRefresh {
+    final checkedAt = _checkedAt;
+    return checkedAt == null ||
+        DateTime.now().difference(checkedAt).abs() >= _refreshInterval;
+  }
+
+  /// Downloads the latest reference rates. When that fails, the saved or
+  /// built-in ones stay in use.
+  Future<bool> refreshOnline() => _refresh ??= _refreshOnline().whenComplete(
+    () => _refresh = null,
+  );
+
+  Future<bool> _refreshOnline() async {
     try {
-      final fetched = await (fetcher ?? _fetchFrankfurterRates)();
-      if (fetched == null || fetched.isEmpty) return false;
-      var updated = false;
-      for (final entry in fetched.entries) {
-        if (defaultRatesPerUsd.containsKey(entry.key) &&
-            entry.value.isFinite &&
-            entry.value > 0) {
-          _rates[entry.key] = entry.value;
-          updated = true;
-        }
-      }
-      if (!updated) return false;
-      _rates['USD'] = 1.0;
-      final now = DateTime.now();
-      _updatedAtIso =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final quotes = _parseQuotes(await download());
+      if (quotes.isEmpty) return false;
+      _addQuotes(quotes);
+      _checkedAt = DateTime.now();
       final prefs = StorageManager.sharedPreferences;
       if (prefs != null) {
-        unawaited(prefs.setString(_ratesKey, jsonEncode(_rates)));
-        unawaited(prefs.setString(_updatedAtKey, _updatedAtIso!));
+        unawaited(
+          prefs.setString(
+            _ratesKey,
+            jsonEncode({
+              'checkedAt': _checkedAt!.toIso8601String(),
+              'rates': [
+                for (final MapEntry(key: code, value: quote) in _quotes.entries)
+                  {
+                    'quote': code,
+                    'rate': quote.perUsd,
+                    'date': quote.date.toIso8601String(),
+                  },
+              ],
+            }),
+          ),
+        );
       }
       notifyListeners();
       return true;
@@ -323,32 +345,56 @@ class CurrencyConverterStore extends ChangeNotifier {
     }
   }
 
-  static Future<Map<String, double>?> _fetchFrankfurterRates() async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 5);
-    try {
-      final request = await client
-          .getUrl(Uri.parse('https://api.frankfurter.app/latest?from=USD'))
-          .timeout(const Duration(seconds: 5));
-      final response = await request.close().timeout(
-        const Duration(seconds: 5),
-      );
-      if (response.statusCode != HttpStatus.ok) return null;
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 5));
-      final decoded = jsonDecode(body);
-      if (decoded is! Map || decoded['rates'] is! Map) return null;
-      final result = <String, double>{'USD': 1.0};
-      for (final entry in (decoded['rates'] as Map).entries) {
-        final key = entry.key;
-        final value = entry.value;
-        if (key is String && value is num && value.isFinite && value > 0) {
-          result[key] = value.toDouble();
+  void _addQuotes(Map<String, CurrencyQuote> quotes) {
+    for (final MapEntry(key: code, value: quote) in quotes.entries) {
+      if (!quote.date.isBefore(defaultRatesDate)) _quotes[code] = quote;
+    }
+  }
+
+  /// Reads rows like `{"quote": "EUR", "rate": 0.93, "date": "2026-12-22"}`,
+  /// the format of both the download and the saved copy.
+  static Map<String, CurrencyQuote> _parseQuotes(Object? rows) {
+    final quotes = <String, CurrencyQuote>{};
+    if (rows is! List) return quotes;
+    for (final row in rows) {
+      if (row case {
+        'quote': final String code,
+        'rate': final num rate,
+        'date': final String day,
+      }) {
+        final date = DateTime.tryParse(day);
+        if (date != null &&
+            rate.isFinite &&
+            rate > 0 &&
+            code != 'USD' &&
+            defaultRatesPerUsd.containsKey(code)) {
+          quotes[code] = (perUsd: rate.toDouble(), date: date);
         }
       }
-      return result;
+    }
+    return quotes;
+  }
+
+  /// Reference rates from central banks, collected by frankfurter.dev.
+  @visibleForTesting
+  static Future<Object?> downloadRates() async {
+    const timeout = Duration(seconds: 5);
+    final codes = defaultRatesPerUsd.keys.where((code) => code != 'USD');
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final request = await client
+          .getUrl(
+            Uri.https('api.frankfurter.dev', '/v2/rates', {
+              'base': 'USD',
+              'quotes': codes.join(','),
+            }),
+          )
+          .timeout(timeout);
+      final response = await request.close().timeout(timeout);
+      if (response.statusCode != HttpStatus.ok) return null;
+      return jsonDecode(
+        await response.transform(utf8.decoder).join().timeout(timeout),
+      );
     } finally {
       client.close(force: true);
     }

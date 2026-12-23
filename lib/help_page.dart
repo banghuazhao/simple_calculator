@@ -12,11 +12,11 @@ class HelpPage extends StatelessWidget {
     final model = Provider.of<ThemeModel>(context);
     final strings = S.of(context);
     final bodyStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-      color: model.textColor1,
+      color: model.readableTextColor,
       height: 1.5,
     );
     final headingStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
-      color: model.textColor1,
+      color: model.readableTextColor,
       fontWeight: FontWeight.w600,
     );
     final keyStyle = bodyStyle?.copyWith(fontWeight: FontWeight.w600);
@@ -51,12 +51,12 @@ class HelpPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: model.backgroundColor,
         elevation: 0,
-        leading: BackButton(color: model.textColor1),
+        leading: BackButton(color: model.readableTextColor),
         title: Text(
           strings.helpAndShortcuts,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: model.textColor1),
+          style: TextStyle(color: model.readableTextColor),
         ),
       ),
       body: SafeArea(

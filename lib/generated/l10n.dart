@@ -370,6 +370,16 @@ class S {
     return Intl.message('Clear', name: 'clear', desc: '', args: []);
   }
 
+  /// `Next`
+  String get keypadNext {
+    return Intl.message('Next', name: 'keypadNext', desc: '', args: []);
+  }
+
+  /// `Done`
+  String get keypadDone {
+    return Intl.message('Done', name: 'keypadDone', desc: '', args: []);
+  }
+
   /// `No calculations yet`
   String get noCalculationsYet {
     return Intl.message(
@@ -610,10 +620,10 @@ class S {
     );
   }
 
-  /// `Tap Premium tools in the calculator toolbar to open the scientific calculator or reusable formulas.`
+  /// `Tap Premium tools in the calculator toolbar to open any Premium tool.`
   String get helpPremiumShortcut {
     return Intl.message(
-      'Tap Premium tools in the calculator toolbar to open the scientific calculator or reusable formulas.',
+      'Tap Premium tools in the calculator toolbar to open any Premium tool.',
       name: 'helpPremiumShortcut',
       desc: '',
       args: [],
@@ -880,61 +890,76 @@ class S {
     );
   }
 
-  /// `A one-time purchase unlocks both tools and removes ads.`
+  /// `A one-time purchase unlocks every tool below and removes ads.`
   String get premiumOffer {
     return Intl.message(
-      'A one-time purchase unlocks both tools and removes ads.',
+      'A one-time purchase unlocks every tool below and removes ads.',
       name: 'premiumOffer',
       desc: '',
       args: [],
     );
   }
 
-  /// `A one-time purchase unlocks the scientific calculator and reusable formulas.`
+  /// `A one-time purchase unlocks every tool below.`
   String get premiumOfferToolsOnly {
     return Intl.message(
-      'A one-time purchase unlocks the scientific calculator and reusable formulas.',
+      'A one-time purchase unlocks every tool below.',
       name: 'premiumOfferToolsOnly',
       desc: '',
       args: [],
     );
   }
 
-  /// `What-if preview`
-  String get premiumWhatIfPreview {
+  /// `Preview`
+  String get premiumPreview {
+    return Intl.message('Preview', name: 'premiumPreview', desc: '', args: []);
+  }
+
+  /// `Tap a tool to preview it.`
+  String get premiumPreviewHint {
     return Intl.message(
-      'What-if preview',
-      name: 'premiumWhatIfPreview',
+      'Tap a tool to preview it.',
+      name: 'premiumPreviewHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Start with a price of $100.`
-  String get premiumWhatIfPrice {
+  /// `Trigonometry, logarithms, powers, and fractions, with its own history`
+  String get premiumScientificDescription {
     return Intl.message(
-      'Start with a price of \$100.',
-      name: 'premiumWhatIfPrice',
+      'Trigonometry, logarithms, powers, and fractions, with its own history',
+      name: 'premiumScientificDescription',
       desc: '',
       args: [],
     );
   }
 
-  /// `With 10% off, you pay $90.`
-  String get premiumWhatIfBaseline {
+  /// `Plot one or two functions and find roots and intersections`
+  String get premiumGraphDescription {
     return Intl.message(
-      'With 10% off, you pay \$90.',
-      name: 'premiumWhatIfBaseline',
+      'Plot one or two functions and find roots and intersections',
+      name: 'premiumGraphDescription',
       desc: '',
       args: [],
     );
   }
 
-  /// `With 25% off, you pay $75.`
-  String get premiumWhatIfAlternate {
+  /// `Convert between HEX, DEC, OCT, and BIN, with bitwise operations`
+  String get premiumProgrammerDescription {
     return Intl.message(
-      'With 25% off, you pay \$75.',
-      name: 'premiumWhatIfAlternate',
+      'Convert between HEX, DEC, OCT, and BIN, with bitwise operations',
+      name: 'premiumProgrammerDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save your own formulas and compare two sets of values`
+  String get premiumFormulasDescription {
+    return Intl.message(
+      'Save your own formulas and compare two sets of values',
+      name: 'premiumFormulasDescription',
       desc: '',
       args: [],
     );
@@ -2415,13 +2440,13 @@ class S {
     );
   }
 
-  /// `Group digits in large numbers, such as 1,234.56`
-  String get thousandsSeparatorDescription {
+  /// `Group digits in large numbers, such as {example}`
+  String thousandsSeparatorDescription(String example) {
     return Intl.message(
-      'Group digits in large numbers, such as 1,234.56',
+      'Group digits in large numbers, such as $example',
       name: 'thousandsSeparatorDescription',
       desc: '',
-      args: [],
+      args: [example],
     );
   }
 
@@ -2952,6 +2977,16 @@ class S {
       name: 'everydayWeeksAndDays',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `{weeks, plural, =1{1 week} other{{weeks} weeks}} {days, plural, =1{1 day} other{{days} days}}`
+  String everydayWeeksDays(int weeks, int days) {
+    return Intl.message(
+      '${Intl.plural(weeks, one: '1 week', other: '$weeks weeks')} ${Intl.plural(days, one: '1 day', other: '$days days')}',
+      name: 'everydayWeeksDays',
+      desc: '',
+      args: [weeks, days],
     );
   }
 
@@ -3845,20 +3880,20 @@ class S {
     );
   }
 
-  /// `Reference offline rates`
-  String get currencyOfflineRates {
+  /// `Built-in rates from {date}`
+  String currencyOfflineRates(String date) {
     return Intl.message(
-      'Reference offline rates',
+      'Built-in rates from $date',
       name: 'currencyOfflineRates',
       desc: '',
-      args: [],
+      args: [date],
     );
   }
 
-  /// `Rates updated {date}`
+  /// `Rates from {date}`
   String currencyUpdatedAt(String date) {
     return Intl.message(
-      'Rates updated $date',
+      'Rates from $date',
       name: 'currencyUpdatedAt',
       desc: '',
       args: [date],
@@ -4023,6 +4058,86 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Support and about`
+  String get aboutAndSupport {
+    return Intl.message(
+      'Support and about',
+      name: 'aboutAndSupport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send feedback`
+  String get sendFeedback {
+    return Intl.message(
+      'Send feedback',
+      name: 'sendFeedback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Report a problem or suggest an improvement by email`
+  String get sendFeedbackDescription {
+    return Intl.message(
+      'Report a problem or suggest an improvement by email',
+      name: 'sendFeedbackDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rate this app`
+  String get rateApp {
+    return Intl.message('Rate this app', name: 'rateApp', desc: '', args: []);
+  }
+
+  /// `Privacy policy`
+  String get privacyPolicy {
+    return Intl.message(
+      'Privacy policy',
+      name: 'privacyPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ad privacy options`
+  String get adPrivacyOptions {
+    return Intl.message(
+      'Ad privacy options',
+      name: 'adPrivacyOptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The ad privacy options could not be opened. Check your connection and try again.`
+  String get adPrivacyUnavailable {
+    return Intl.message(
+      'The ad privacy options could not be opened. Check your connection and try again.',
+      name: 'adPrivacyUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not be opened here. Copied {address}`
+  String linkCopied(String address) {
+    return Intl.message(
+      'Could not be opened here. Copied $address',
+      name: 'linkCopied',
+      desc: '',
+      args: [address],
+    );
+  }
+
+  /// `Version`
+  String get version {
+    return Intl.message('Version', name: 'version', desc: '', args: []);
   }
 
   /// `Keep window on top`
@@ -4200,10 +4315,10 @@ class S {
     );
   }
 
-  /// `Convert 20 currencies offline or refresh live rates`
+  /// `20 currencies with daily rates, also offline`
   String get currencyConverterSubtitle {
     return Intl.message(
-      'Convert 20 currencies offline or refresh live rates',
+      '20 currencies with daily rates, also offline',
       name: 'currencyConverterSubtitle',
       desc: '',
       args: [],
@@ -4430,13 +4545,23 @@ class S {
     );
   }
 
-  /// `e.g. 12.5, 18, 24.75, 30`
-  String get statsInputHint {
+  /// `Numbers (semicolon, space, or line separated)`
+  String get statsInputLabelSemicolon {
     return Intl.message(
-      'e.g. 12.5, 18, 24.75, 30',
-      name: 'statsInputHint',
+      'Numbers (semicolon, space, or line separated)',
+      name: 'statsInputLabelSemicolon',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `e.g. {example}`
+  String statsInputHint(String example) {
+    return Intl.message(
+      'e.g. $example',
+      name: 'statsInputHint',
+      desc: '',
+      args: [example],
     );
   }
 

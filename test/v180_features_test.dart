@@ -26,6 +26,8 @@ import 'package:simple_calculator/util/quick_actions_service.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
+import 'support/tool_harness.dart';
+
 Widget _wrapPage(Widget child, {ThemeModel? theme}) {
   return ChangeNotifierProvider<ThemeModel>.value(
     value: theme ?? ThemeModel(),
@@ -228,9 +230,9 @@ void main() {
       expect(compound.interestEarned, closeTo(6288.95, 0.01));
     });
 
-    test('currency converter works offline, supports custom rate and online refresh', () async {
+    test('currency converter works offline and supports custom rates', () {
       final store = CurrencyConverterStore.instance;
-      expect(store.convert(100, 'USD', 'EUR'), closeTo(92.0, 0.01));
+      expect(store.convert(100, 'USD', 'EUR'), closeTo(93.46, 0.01));
 
       store.setCustomRate('USD', 'EUR', 0.95);
       expect(store.hasCustomRate('USD', 'EUR'), isTrue);
@@ -238,17 +240,7 @@ void main() {
 
       store.clearCustomRate('USD', 'EUR');
       expect(store.hasCustomRate('USD', 'EUR'), isFalse);
-
-      final ok = await store.refreshOnline(
-        fetcher: () async => {'USD': 1.0, 'EUR': 0.91, 'JPY': 150.0},
-      );
-      expect(ok, isTrue);
-      expect(store.updatedAtIso, isNotNull);
-      expect(store.convert(100, 'USD', 'EUR'), closeTo(91.0, 0.001));
-
-      final failed = await store.refreshOnline(fetcher: () async => null);
-      expect(failed, isFalse);
-      expect(store.convert(100, 'USD', 'EUR'), closeTo(91.0, 0.001));
+      expect(store.convert(100, 'USD', 'EUR'), closeTo(93.46, 0.01));
     });
 
     testWidgets('loan & compound and currency converter pages render and calculate', (
@@ -272,11 +264,11 @@ void main() {
         find.byKey(const ValueKey('currency-result-text')),
         findsOneWidget,
       );
-      await tester.enterText(
+      await enterNumberIn(
+        tester,
         find.byKey(const ValueKey('currency-custom-rate')),
         '2',
       );
-      await tester.pumpAndSettle();
       expect(find.textContaining('200.00'), findsOneWidget);
     });
 
@@ -292,8 +284,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(ActionChip, '°C → °F'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '100');
-      await tester.pumpAndSettle();
+      await enterNumberIn(tester, find.byType(TextField), '100');
       expect(find.text('212 °F'), findsOneWidget);
 
       // Pin m -> ft by switching back to Length (default m -> ft) and pinning.

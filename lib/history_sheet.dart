@@ -30,7 +30,6 @@ class HistorySheet extends StatefulWidget {
 class _HistorySheetState extends State<HistorySheet> {
   // Match the whole numeric token so malformed grouping stays literal.
   static final _searchNumber = RegExp(r'[\d.,]+(?:e[+-]?[\d.,]*)?');
-  static final _groupedNumber = RegExp(r'^\d{1,3}(?:,\d{3})+(?:\.\d*)?$');
 
   final TextEditingController _search = TextEditingController();
   StreamSubscription<void>? _historySub;
@@ -55,6 +54,13 @@ class _HistorySheetState extends State<HistorySheet> {
     _search.dispose();
     super.dispose();
   }
+
+  String _equation(HistoryEntry entry) =>
+      InputSettings.instance.localizeExpression(entry.equation);
+
+  String _copyText(HistoryEntry entry) =>
+      '${_equation(entry)} '
+      '${InputSettings.instance.localizeNumber(entry.result)}';
 
   String _searchable(String text) => text
       .toLowerCase()
@@ -197,7 +203,7 @@ class _HistorySheetState extends State<HistorySheet> {
     String? sectionHeader,
   }) {
     final strings = S.of(context);
-    final textColor = model.textColor1;
+    final textColor = model.readableTextColor;
     final name = entry.name;
     final formattedResult = InputSettings.instance.formatDisplayNumber(
       entry.result,
@@ -276,7 +282,7 @@ class _HistorySheetState extends State<HistorySheet> {
                         ),
                       ),
                       Text(
-                        entry.equation,
+                        _equation(entry),
                         style: TextStyle(
                           color: model.secondaryTextColor,
                           fontSize: 14,
@@ -302,17 +308,14 @@ class _HistorySheetState extends State<HistorySheet> {
           ),
           IconButton(
             tooltip: strings.copyCalculation,
-            onPressed: () => ClipboardHelper.copy(
-              context,
-              '${entry.equation} ${entry.result}',
-            ),
+            onPressed: () => ClipboardHelper.copy(context, _copyText(entry)),
             icon: Icon(Icons.copy_outlined, color: textColor),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: MergeSemantics(
               child: Semantics(
-                value: entry.equation,
+                value: _equation(entry),
                 child: PopupMenuButton<_HistoryEntryAction>(
                   tooltip: strings.historyEntryActions,
                   iconColor: textColor,
@@ -400,9 +403,8 @@ class _HistorySheetState extends State<HistorySheet> {
     final query = _searchable(_query);
     final numericQuery = query.replaceAllMapped(_searchNumber, (match) {
       final number = match[0]!;
-      return _groupedNumber.hasMatch(number)
-          ? number.replaceAll(',', '')
-          : number;
+      return Processor.normalizeNumericInput(number) ??
+          InputSettings.instance.canonicalExpression(number);
     });
     final filtered = entries.where((entry) {
       if (_pinnedOnly && !entry.isPinned) return false;
@@ -428,7 +430,7 @@ class _HistorySheetState extends State<HistorySheet> {
           );
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
-    final textColor = model.textColor1;
+    final textColor = model.readableTextColor;
     final filterActive = query.isNotEmpty || _pinnedOnly;
     final searchBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
@@ -480,12 +482,7 @@ class _HistorySheetState extends State<HistorySheet> {
                         ? null
                         : () => ClipboardHelper.copy(
                             context,
-                            filtered
-                                .map(
-                                  (entry) =>
-                                      '${entry.equation} ${entry.result}',
-                                )
-                                .join('\n'),
+                            filtered.map(_copyText).join('\n'),
                           ),
                     color: textColor,
                     disabledColor: textColor.withValues(alpha: 0.35),
@@ -502,9 +499,11 @@ class _HistorySheetState extends State<HistorySheet> {
                                 .map((entry) {
                                   final expression =
                                       HistoryExpression.fromEquation(
-                                        entry.equation,
+                                        _equation(entry),
                                       );
-                                  return '$expression\t${entry.result}';
+                                  final result = InputSettings.instance
+                                      .localizeNumber(entry.result);
+                                  return '$expression\t$result';
                                 })
                                 .join('\n'),
                           ),
@@ -622,7 +621,9 @@ class _HistorySheetState extends State<HistorySheet> {
             ),
           ),
         ),
-        const SliverToBoxAdapter(child: Divider(height: 1)),
+        SliverToBoxAdapter(
+          child: Divider(height: 1, color: model.dividerColor),
+        ),
         if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -796,11 +797,7 @@ class _HistorySheetState extends State<HistorySheet> {
                                   strings.historyAverage(formattedAvg),
                                   key: const ValueKey('history-visible-avg'),
                                   style: TextStyle(
-                                    color: model.panelTextColor.withValues(
-                                      alpha: model.highContrastEnabled
-                                          ? 1.0
-                                          : 0.78,
-                                    ),
+                                    color: model.mutedTextColor,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                     fontFeatures: const [
@@ -1005,7 +1002,9 @@ class _HistoryEditor extends StatefulWidget {
 }
 
 class _HistoryEditorState extends State<_HistoryEditor> {
-  late final _expression = TextEditingController(text: widget.expression);
+  late final _expression = TextEditingController(
+    text: InputSettings.instance.localizeExpression(widget.expression),
+  );
   bool _hasError = false;
 
   @override
@@ -1016,7 +1015,9 @@ class _HistoryEditorState extends State<_HistoryEditor> {
 
   void _calculate() {
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    if (Processor.rerunHistory(_expression.text)) {
+    if (Processor.rerunHistory(
+      Processor.normalizeTypedExpression(_expression.text),
+    )) {
       Navigator.of(context).pop(true);
     } else if (!_hasError) {
       setState(() => _hasError = true);
@@ -1027,7 +1028,7 @@ class _HistoryEditorState extends State<_HistoryEditor> {
   Widget build(BuildContext context) {
     final strings = S.of(context);
     final model = context.watch<ThemeModel>();
-    final textStyle = TextStyle(color: model.textColor1);
+    final textStyle = TextStyle(color: model.readableTextColor);
     return AlertDialog(
       scrollable: true,
       backgroundColor: model.backgroundColor,
@@ -1069,7 +1070,7 @@ class _HistoryEditorState extends State<_HistoryEditor> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: model.textColor1,
+            backgroundColor: model.readableTextColor,
             foregroundColor: model.backgroundColor,
           ),
           onPressed: _calculate,

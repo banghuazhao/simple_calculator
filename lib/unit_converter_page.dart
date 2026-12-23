@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/processor.dart';
+import 'package:simple_calculator/tool_keypad.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/measurement_units.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
@@ -58,6 +60,16 @@ class UnitPairPreset {
 
   @override
   int get hashCode => Object.hash(quantity, from, to);
+}
+
+/// Rounds a conversion to about eight significant digits, never dropping a
+/// whole digit. Copying or reusing a result keeps its full precision.
+String formatConvertedAmount(double value) {
+  final wholeDigits = value.abs().truncateToDouble().toStringAsFixed(0).length;
+  final rounded = value.toStringAsPrecision(wholeDigits.clamp(8, 15));
+  return InputSettings.instance.formatDisplayNumber(
+    Processor.formatResult(double.parse(rounded)),
+  );
 }
 
 class UnitConverterPage extends StatefulWidget {
@@ -270,7 +282,9 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
       _from = _to;
       _to = previousFrom;
       if (result != null && result.isFinite) {
-        final text = Processor.formatResult(result);
+        final text = InputSettings.instance.localizeNumber(
+          Processor.formatResult(result),
+        );
         _amount.value = TextEditingValue(
           text: text,
           selection: TextSelection.collapsed(offset: text.length),
@@ -281,7 +295,9 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
   }
 
   void _applyDisplayValue(double value) {
-    final text = Processor.formatResult(value);
+    final text = InputSettings.instance.localizeNumber(
+      Processor.formatResult(value),
+    );
     setState(() {
       _amount.value = TextEditingValue(
         text: text,
@@ -296,12 +312,17 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
     ValueChanged<MeasurementUnit> onChanged,
     S strings,
   ) {
+    final model = context.watch<ThemeModel>();
     return InputDecorator(
       decoration: InputDecoration(labelText: label),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<MeasurementUnit>(
           value: value,
           isExpanded: true,
+          dropdownColor: model.panelColor,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: model.panelTextColor),
           onChanged: (unit) {
             if (unit != null) {
               onChanged(unit);
@@ -340,8 +361,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: foreground, width: 2),
     );
-    final inputText = _amount.text.trim();
-    final amount = Processor.parseNumericInput(inputText);
+    final amount = Processor.parseNumericInput(_amount.text.trim());
     final result = amount == null
         ? null
         : _from.convertTo(amount, _to, _quantity);
@@ -378,6 +398,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
         appBar: AppBar(
           backgroundColor: model.backgroundColor,
           foregroundColor: foreground,
+          leading: const ToolBackButton(),
           title: Text(strings.unitConverter),
           actions: [
             IconButton(
@@ -397,10 +418,20 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
         ),
         body: SafeArea(
           top: false,
-          child: Center(
+          child: ToolKeypadHost(
+            results: [
+              ToolResult(
+                '${_from.label(strings)} → ${_to.label(strings)}',
+                validResult
+                    ? '${formatConvertedAmount(result)} ${_to.symbol}'
+                    : null,
+              ),
+            ],
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -421,20 +452,13 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                       ],
                     ),
                   const SizedBox(height: 12),
-                  TextField(
+                  ToolNumberField(
                     controller: _amount,
-                    style: TextStyle(color: foreground),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
-                    ),
-                    textInputAction: TextInputAction.done,
+                    signed: true,
                     onChanged: (_) => setState(() {}),
+                    error: amount == null ? strings.formulaInvalidInput : null,
                     decoration: InputDecoration(
                       labelText: strings.converterAmount,
-                      errorText: inputText.isNotEmpty && amount == null
-                          ? strings.formulaInvalidInput
-                          : null,
                     ),
                   ),
                   if (displayValue != null && displayValue != 0) ...[
@@ -449,7 +473,9 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                         ),
                         label: Text(
                           strings.useCurrentDisplay(
-                            Processor.formatResult(displayValue),
+                            InputSettings.instance.formatDisplayNumber(
+                              Processor.formatResult(displayValue),
+                            ),
                           ),
                         ),
                         onPressed: () => _applyDisplayValue(displayValue),
@@ -536,7 +562,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                                   Builder(
                                     builder: (context) {
                                       final resultLabel = validResult
-                                          ? '${Processor.formatResult(result)} ${_to.symbol}'
+                                          ? '${formatConvertedAmount(result)} ${_to.symbol}'
                                           : amount != null
                                           ? strings.error
                                           : strings.formulaNoResult;
@@ -566,10 +592,11 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                                       tooltip: strings.copyResult,
                                       color: model.panelTextColor,
                                       icon: const Icon(Icons.copy_outlined),
-                                      onPressed: () => ClipboardHelper.copy(
-                                        context,
-                                        Processor.formatResult(result),
-                                      ),
+                                      onPressed: () =>
+                                          ClipboardHelper.copyNumber(
+                                            context,
+                                            Processor.formatResult(result),
+                                          ),
                                     )
                                   : const SizedBox.shrink(
                                       key: ValueKey('unit-copy-hidden'),
@@ -676,14 +703,11 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                                     if (!converted.isFinite) {
                                       return const SizedBox.shrink();
                                     }
-                                    final formatted = Processor.formatResult(
-                                      converted,
-                                    );
                                     return InkWell(
                                       borderRadius: BorderRadius.circular(8),
-                                      onTap: () => ClipboardHelper.copy(
+                                      onTap: () => ClipboardHelper.copyNumber(
                                         context,
-                                        formatted,
+                                        Processor.formatResult(converted),
                                       ),
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
@@ -705,7 +729,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
                                             const SizedBox(width: 12),
                                             Flexible(
                                               child: Text(
-                                                '$formatted ${unit.symbol}',
+                                                '${formatConvertedAmount(converted)} ${unit.symbol}',
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 textAlign: TextAlign.end,

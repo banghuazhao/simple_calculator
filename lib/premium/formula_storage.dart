@@ -69,12 +69,6 @@ class FormulaStorage {
   final SharedPreferences? Function() _preferences;
   bool _writing = false;
 
-  static double? parseValue(String text) {
-    if (text.length > maxValueLength) return null;
-    final value = double.tryParse(text.trim().replaceAll('−', '-'));
-    return value != null && value.isFinite ? value : null;
-  }
-
   static SavedFormula? _decodeFormula(Object? entry) {
     if (entry is! Map) return null;
     final name = entry['name'];

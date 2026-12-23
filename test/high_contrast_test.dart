@@ -129,6 +129,55 @@ void main() {
     }
   });
 
+  test('small text is readable on every page and panel', () {
+    final model = ThemeModel();
+    void check(String theme) {
+      for (final (name, color) in [
+        ('secondary', model.secondaryTextColor),
+        ('muted', model.mutedTextColor),
+      ]) {
+        expect(
+          _contrast(color, model.backgroundColor),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name text on the page, $theme',
+        );
+      }
+      // Fading never makes supporting text stand out more than the main text.
+      expect(
+        _contrast(model.secondaryTextColor, model.backgroundColor),
+        lessThanOrEqualTo(
+          _contrast(model.readableTextColor, model.backgroundColor) + 1e-9,
+        ),
+        reason: theme,
+      );
+    }
+
+    for (var index = 0; index < ThemeModel.themeCount; index++) {
+      model.switchTheme(index);
+      check(ThemeModel.themeName(index));
+    }
+    for (final background in [0xff767676, 0xff808080, 0xffFF0000, 0xff0000FF]) {
+      model.setCustomPalette(
+        CustomThemePalette(
+          background: Color(background),
+          button1: Colors.white,
+          button2: Colors.white,
+          button3: Colors.white,
+        ),
+      );
+      check('custom ${background.toRadixString(16)}');
+    }
+  });
+
+  test('dividers follow the theme', () {
+    final model = ThemeModel();
+    for (var index = 0; index < ThemeModel.themeCount; index++) {
+      model.switchTheme(index);
+      final theme = model.resolvedTheme(ThemeData());
+      expect(theme.colorScheme.outlineVariant, model.dividerColor);
+    }
+  });
+
   test('contrast defaults off and invalid stored values are ignored', () async {
     expect(ThemeModel().highContrastEnabled, isFalse);
     expect(ThemeModel().accessibilityTheme, isNull);

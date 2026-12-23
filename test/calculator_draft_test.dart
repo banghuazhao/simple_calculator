@@ -48,6 +48,7 @@ CalculatorDraft _numberDraft(String text) => (
   percentB: false,
   placeholder: null,
   result: null,
+  chain: null,
 );
 
 void main() {

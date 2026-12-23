@@ -20,42 +20,52 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ko';
 
-  static String m0(date) => "환율 업데이트: ${date}";
+  static String m0(date) => "기본 환율(${date})";
 
-  static String m1(item) => "${item}이(가) 가장 가성비가 좋습니다.";
+  static String m1(date) => "${date} 환율";
 
-  static String m2(letter) => "상품 ${letter}";
+  static String m2(item) => "${item}이(가) 가장 가성비가 좋습니다.";
 
-  static String m3(amount) => "1명이 ${amount} 부담";
+  static String m3(letter) => "상품 ${letter}";
 
-  static String m4(people, amount) => "${people}명이 ${amount} 부담";
+  static String m4(amount) => "1명이 ${amount} 부담";
 
-  static String m5(percent, savings, unit) =>
+  static String m5(people, amount) => "${people}명이 ${amount} 부담";
+
+  static String m6(percent, savings, unit) =>
       "${percent}% 절약 (${unit}당 ${savings})";
 
-  static String m6(time) => "${time} 단축";
+  static String m7(time) => "${time} 단축";
 
-  static String m7(price, unit) => "${unit}당 ${price}";
+  static String m8(price, unit) => "${unit}당 ${price}";
 
-  static String m8(years, months) => "${years}년 ${months}개월";
+  static String m9(weeks, days) => "${weeks}주 ${days}일";
 
-  static String m9(alternate, baseline) => "차이 (${alternate} − ${baseline})";
+  static String m10(years, months) => "${years}년 ${months}개월";
 
-  static String m10(average) => "평균: ${average}";
+  static String m11(alternate, baseline) => "차이 (${alternate} − ${baseline})";
 
-  static String m11(count, total) => "합계 (${count}): ${total}";
+  static String m12(average) => "평균: ${average}";
 
-  static String m12(message, position) => "${message} (${position}번째 문자)";
+  static String m13(count, total) => "합계 (${count}): ${total}";
 
-  static String m13(name) => "알 수 없는 함수입니다: ${name}";
+  static String m14(address) => "여기에서 열 수 없어 ${address}을(를) 복사했습니다";
 
-  static String m14(name) => "${name} 을(를) 숫자 또는 Ans로 바꾸세요.";
+  static String m15(message, position) => "${message} (${position}번째 문자)";
 
-  static String m15(value) => "현재 값 추가 (${value})";
+  static String m16(name) => "알 수 없는 함수입니다: ${name}";
 
-  static String m16(name) => "사용 중: ${name}";
+  static String m17(name) => "${name} 을(를) 숫자 또는 Ans로 바꾸세요.";
 
-  static String m17(value) => "표시값 사용 (${value})";
+  static String m18(value) => "현재 값 추가 (${value})";
+
+  static String m19(example) => "예: ${example}";
+
+  static String m20(name) => "사용 중: ${name}";
+
+  static String m21(example) => "${example}처럼 큰 숫자를 3자리마다 구분합니다";
+
+  static String m22(value) => "표시값 사용 (${value})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -113,6 +123,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "World Weather Live",
     ),
     "Yes_Habit": MessageLookupByLibrary.simpleMessage("Yes Habit"),
+    "aboutAndSupport": MessageLookupByLibrary.simpleMessage("지원 및 정보"),
+    "adPrivacyOptions": MessageLookupByLibrary.simpleMessage("광고 개인정보 옵션"),
+    "adPrivacyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "광고 개인정보 옵션을 열 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
+    ),
     "add": MessageLookupByLibrary.simpleMessage("더하기"),
     "allClear": MessageLookupByLibrary.simpleMessage("모두 지우기"),
     "alwaysOnTop": MessageLookupByLibrary.simpleMessage("창 항상 위에 표시"),
@@ -251,13 +266,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "copySummary": MessageLookupByLibrary.simpleMessage("요약 복사"),
     "currencyConverter": MessageLookupByLibrary.simpleMessage("환율 계산기"),
     "currencyConverterSubtitle": MessageLookupByLibrary.simpleMessage(
-      "20개 통화 오프라인 환산 및 실시간 환율 새로고침",
+      "20개 통화, 매일 환율 자동 업데이트, 오프라인 사용 가능",
     ),
     "currencyCustomRate": MessageLookupByLibrary.simpleMessage("사용자 지정 환율"),
     "currencyCustomRateActive": MessageLookupByLibrary.simpleMessage(
       "사용자 지정 환율 사용 중",
     ),
-    "currencyOfflineRates": MessageLookupByLibrary.simpleMessage("오프라인 기준 환율"),
+    "currencyOfflineRates": m0,
     "currencyPinPair": MessageLookupByLibrary.simpleMessage("통화 쌍 고정"),
     "currencyPopularConversions": MessageLookupByLibrary.simpleMessage("기타 통화"),
     "currencyRate": MessageLookupByLibrary.simpleMessage("환율"),
@@ -270,7 +285,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "currencyResetRate": MessageLookupByLibrary.simpleMessage("환율 초기화"),
     "currencyUnpinPair": MessageLookupByLibrary.simpleMessage("통화 쌍 고정 해제"),
-    "currencyUpdatedAt": m0,
+    "currencyUpdatedAt": m1,
     "customTheme": MessageLookupByLibrary.simpleMessage("사용자 지정 테마"),
     "customThemeApply": MessageLookupByLibrary.simpleMessage("사용자 지정 테마 적용"),
     "customThemeBackground": MessageLookupByLibrary.simpleMessage("배경"),
@@ -295,7 +310,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayAbsoluteChange": MessageLookupByLibrary.simpleMessage("변화량"),
     "everydayAddItem": MessageLookupByLibrary.simpleMessage("상품 추가"),
     "everydayAnnualRate": MessageLookupByLibrary.simpleMessage("연이율 (%)"),
-    "everydayBestValue": m1,
+    "everydayBestValue": m2,
     "everydayBill": MessageLookupByLibrary.simpleMessage("결제 금액"),
     "everydayBillTotal": MessageLookupByLibrary.simpleMessage("팁 포함 합계"),
     "everydayBusinessDays": MessageLookupByLibrary.simpleMessage("영업일 (월–금)"),
@@ -363,7 +378,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayItemBCheaper": MessageLookupByLibrary.simpleMessage(
       "상품 B가 단위당 더 저렴합니다.",
     ),
-    "everydayItemLabel": m2,
+    "everydayItemLabel": m3,
     "everydayLoanCompound": MessageLookupByLibrary.simpleMessage("대출 및 복리"),
     "everydayLoanCompoundSubtitle": MessageLookupByLibrary.simpleMessage(
       "월 상환액, 추가 상환 이자 절감액 및 복리 수익",
@@ -382,14 +397,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayNonnegativeError": MessageLookupByLibrary.simpleMessage(
       "0 이상의 숫자를 입력하세요.",
     ),
-    "everydayOnePersonPays": m3,
+    "everydayOnePersonPays": m4,
     "everydayOriginalPrice": MessageLookupByLibrary.simpleMessage("원래 가격"),
     "everydayPackCount": MessageLookupByLibrary.simpleMessage("묶음 수량"),
     "everydayPackageSize": MessageLookupByLibrary.simpleMessage("용량/크기"),
     "everydayPassengers": MessageLookupByLibrary.simpleMessage("탑승 인원"),
     "everydayPayoffTime": MessageLookupByLibrary.simpleMessage("상환 기간"),
     "everydayPeople": MessageLookupByLibrary.simpleMessage("인원수"),
-    "everydayPeoplePay": m4,
+    "everydayPeoplePay": m5,
     "everydayPerPerson": MessageLookupByLibrary.simpleMessage("1인당 금액"),
     "everydayPercentChange": MessageLookupByLibrary.simpleMessage("증감률"),
     "everydayPercentChangeTab": MessageLookupByLibrary.simpleMessage("증감률"),
@@ -407,7 +422,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "everydayRemoveItem": MessageLookupByLibrary.simpleMessage("상품 제거"),
     "everydayResultDate": MessageLookupByLibrary.simpleMessage("결과 날짜"),
-    "everydaySavesPercent": m5,
+    "everydaySavesPercent": m6,
     "everydaySellingPrice": MessageLookupByLibrary.simpleMessage("판매가"),
     "everydaySizeError": MessageLookupByLibrary.simpleMessage(
       "0보다 큰 값을 입력하세요.",
@@ -419,7 +434,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTaxInclusiveMode": MessageLookupByLibrary.simpleMessage("세금 포함"),
     "everydayTaxPercent": MessageLookupByLibrary.simpleMessage("세율 (%)"),
     "everydayTermYears": MessageLookupByLibrary.simpleMessage("기간 (년)"),
-    "everydayTimeSaved": m6,
+    "everydayTimeSaved": m7,
     "everydayTipAmount": MessageLookupByLibrary.simpleMessage("팁 금액"),
     "everydayTipPercent": MessageLookupByLibrary.simpleMessage("팁 (%)"),
     "everydayTipSplitter": MessageLookupByLibrary.simpleMessage("팁 및 더치페이"),
@@ -434,13 +449,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "everydayTotalPayment": MessageLookupByLibrary.simpleMessage("총 상환액"),
     "everydayTripDistance": MessageLookupByLibrary.simpleMessage("주행 거리"),
     "everydayTripTotalCost": MessageLookupByLibrary.simpleMessage("총 주행 비용"),
-    "everydayUnitCost": m7,
+    "everydayUnitCost": m8,
     "everydayUnitPrice": MessageLookupByLibrary.simpleMessage("단가 비교"),
     "everydayUnitPriceSubtitle": MessageLookupByLibrary.simpleMessage(
       "용량·묶음별 kg, L, 개당 단가 비교",
     ),
     "everydayWeeksAndDays": MessageLookupByLibrary.simpleMessage("주 및 일"),
-    "everydayYearsMonths": m8,
+    "everydayWeeksDays": m9,
+    "everydayYearsMonths": m10,
     "everydayYouSave": MessageLookupByLibrary.simpleMessage("할인 금액"),
     "followSystemTheme": MessageLookupByLibrary.simpleMessage("시스템 화면 모드 따르기"),
     "followSystemThemeDescription": MessageLookupByLibrary.simpleMessage(
@@ -490,7 +506,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formulaMoveDown": MessageLookupByLibrary.simpleMessage("아래로 이동"),
     "formulaMoveUp": MessageLookupByLibrary.simpleMessage("위로 이동"),
     "formulaName": MessageLookupByLibrary.simpleMessage("수식 이름"),
-    "formulaNamedDifference": m9,
+    "formulaNamedDifference": m11,
     "formulaNew": MessageLookupByLibrary.simpleMessage("새 수식"),
     "formulaNoResult": MessageLookupByLibrary.simpleMessage("결과 없음"),
     "formulaSave": MessageLookupByLibrary.simpleMessage("저장"),
@@ -582,7 +598,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "삼각함수를 사용하기 전에 공학용 계산기에서 도(DEG) 또는 라디안(RAD)을 선택하세요.",
     ),
     "helpPremiumShortcut": MessageLookupByLibrary.simpleMessage(
-      "상단 도구 모음의 프리미엄 도구를 탭하여 공학용 계산기나 재사용 수식을 여세요.",
+      "상단 도구 모음의 프리미엄 도구를 탭하면 모든 프리미엄 도구를 열 수 있습니다.",
     ),
     "helpScientificAdvanced": MessageLookupByLibrary.simpleMessage(
       "Ans로 이전 결과, EXP로 지수, ENG로 공학 표기를 사용할 수 있습니다. 그래프에서 곡선 그리기, 값 표, 근 찾기를 지원합니다.",
@@ -595,7 +611,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "선택한 테마를 유지하면서 숫자와 버튼의 대비를 높입니다.",
     ),
     "history": MessageLookupByLibrary.simpleMessage("기록"),
-    "historyAverage": m10,
+    "historyAverage": m12,
     "historyCalculationName": MessageLookupByLibrary.simpleMessage("계산 이름"),
     "historyCopyAsTsv": MessageLookupByLibrary.simpleMessage("TSV로 복사"),
     "historyDeleted": MessageLookupByLibrary.simpleMessage("계산이 삭제되었습니다"),
@@ -626,12 +642,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "historyUnpinCalculation": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "historyUseAverage": MessageLookupByLibrary.simpleMessage("평균 사용"),
     "historyUseSum": MessageLookupByLibrary.simpleMessage("합계 사용"),
-    "historyVisibleSum": m11,
+    "historyVisibleSum": m13,
     "historyYesterday": MessageLookupByLibrary.simpleMessage("어제"),
     "increasePeople": MessageLookupByLibrary.simpleMessage("인원 늘리기"),
     "inputSettings": MessageLookupByLibrary.simpleMessage("입력 설정"),
     "invalidPaste": MessageLookupByLibrary.simpleMessage("붙여넣을 유효한 숫자를 복사하세요."),
+    "keypadDone": MessageLookupByLibrary.simpleMessage("완료"),
+    "keypadNext": MessageLookupByLibrary.simpleMessage("다음"),
     "lightTheme": MessageLookupByLibrary.simpleMessage("라이트 테마"),
+    "linkCopied": m14,
     "memoryAdd": MessageLookupByLibrary.simpleMessage("메모리 더하기"),
     "memoryBar": MessageLookupByLibrary.simpleMessage("메모리 키"),
     "memoryBarDescription": MessageLookupByLibrary.simpleMessage(
@@ -666,6 +685,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "premiumFailedGooglePlay": MessageLookupByLibrary.simpleMessage(
       "Google Play 요청을 완료하지 못했습니다. 다시 시도하세요.",
     ),
+    "premiumFormulasDescription": MessageLookupByLibrary.simpleMessage(
+      "나만의 수식을 저장하고 두 가지 값의 결과를 비교",
+    ),
+    "premiumGraphDescription": MessageLookupByLibrary.simpleMessage(
+      "함수를 하나 또는 두 개 그리고 근과 교점을 찾기",
+    ),
     "premiumNotPurchased": MessageLookupByLibrary.simpleMessage(
       "이 Apple 계정에서 프리미엄 구매 내역을 찾을 수 없습니다.",
     ),
@@ -676,34 +701,34 @@ class MessageLookup extends MessageLookupByLibrary {
       "일회성 구매로 모든 도구를 잠금 해제하고 광고를 제거합니다.",
     ),
     "premiumOfferToolsOnly": MessageLookupByLibrary.simpleMessage(
-      "일회성 구매로 공학용 계산기와 재사용 수식을 잠금 해제합니다.",
+      "일회성 구매로 모든 도구를 잠금 해제합니다.",
     ),
     "premiumPending": MessageLookupByLibrary.simpleMessage("구매 승인 대기 중입니다."),
+    "premiumPreview": MessageLookupByLibrary.simpleMessage("미리보기"),
+    "premiumPreviewHint": MessageLookupByLibrary.simpleMessage(
+      "도구를 탭하면 미리 볼 수 있습니다.",
+    ),
+    "premiumProgrammerDescription": MessageLookupByLibrary.simpleMessage(
+      "16, 10, 8, 2진수 변환과 비트 연산",
+    ),
     "premiumRestore": MessageLookupByLibrary.simpleMessage("구매 복원"),
     "premiumRestored": MessageLookupByLibrary.simpleMessage(
       "프리미엄 구매가 복원되었습니다.",
+    ),
+    "premiumScientificDescription": MessageLookupByLibrary.simpleMessage(
+      "삼각함수, 로그, 거듭제곱, 분수와 전용 기록",
     ),
     "premiumTools": MessageLookupByLibrary.simpleMessage("프리미엄 도구"),
     "premiumUnavailable": MessageLookupByLibrary.simpleMessage(
       "프리미엄을 일시적으로 사용할 수 없습니다.",
     ),
-    "premiumWhatIfAlternate": MessageLookupByLibrary.simpleMessage(
-      "25% 할인 시 \$75입니다.",
-    ),
-    "premiumWhatIfBaseline": MessageLookupByLibrary.simpleMessage(
-      "10% 할인 시 \$90입니다.",
-    ),
-    "premiumWhatIfPreview": MessageLookupByLibrary.simpleMessage(
-      "가상 시나리오 미리보기",
-    ),
-    "premiumWhatIfPrice": MessageLookupByLibrary.simpleMessage(
-      "\$100 가격으로 시작합니다.",
-    ),
+    "privacyPolicy": MessageLookupByLibrary.simpleMessage("개인정보 처리방침"),
     "programmerBitwise": MessageLookupByLibrary.simpleMessage("비트 연산"),
     "programmerInputBase": MessageLookupByLibrary.simpleMessage("입력 진법"),
     "programmerMode": MessageLookupByLibrary.simpleMessage("프로그래머 진법 변환"),
     "programmerSecondValue": MessageLookupByLibrary.simpleMessage("두 번째 정수"),
     "programmerValue": MessageLookupByLibrary.simpleMessage("정수 값"),
+    "rateApp": MessageLookupByLibrary.simpleMessage("앱 평가하기"),
     "redo": MessageLookupByLibrary.simpleMessage("다시 실행"),
     "repeatEquals": MessageLookupByLibrary.simpleMessage("등호 반복"),
     "repeatEqualsDescription": MessageLookupByLibrary.simpleMessage(
@@ -727,7 +752,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificEngineeringNotation": MessageLookupByLibrary.simpleMessage(
       "공학 표기법",
     ),
-    "scientificErrorPosition": m12,
+    "scientificErrorPosition": m15,
     "scientificEvaluate": MessageLookupByLibrary.simpleMessage("계산"),
     "scientificExponentEntry": MessageLookupByLibrary.simpleMessage("지수 입력"),
     "scientificExpression": MessageLookupByLibrary.simpleMessage("수식"),
@@ -769,9 +794,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "scientificTooLong": MessageLookupByLibrary.simpleMessage(
       "수식을 더 짧게 입력하세요.",
     ),
-    "scientificUnknownFunction": m13,
-    "scientificUnknownVariable": m14,
+    "scientificUnknownFunction": m16,
+    "scientificUnknownVariable": m17,
     "searchHistory": MessageLookupByLibrary.simpleMessage("기록 검색"),
+    "sendFeedback": MessageLookupByLibrary.simpleMessage("의견 보내기"),
+    "sendFeedbackDescription": MessageLookupByLibrary.simpleMessage(
+      "문제나 개선 의견을 이메일로 보내기",
+    ),
     "settings": MessageLookupByLibrary.simpleMessage("설정"),
     "shakeToUndo": MessageLookupByLibrary.simpleMessage("흔들어 실행 취소"),
     "shakeToUndoDescription": MessageLookupByLibrary.simpleMessage(
@@ -791,16 +820,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "soundEffectsDescription": MessageLookupByLibrary.simpleMessage(
       "계산기 키를 누를 때 은은한 클릭음을 재생합니다",
     ),
-    "statsAppendDisplay": m15,
+    "statsAppendDisplay": m18,
     "statsCount": MessageLookupByLibrary.simpleMessage("개수"),
     "statsEmptyHint": MessageLookupByLibrary.simpleMessage(
       "위에 숫자를 입력하거나 붙여넣으면 통계가 바로 표시됩니다.",
     ),
-    "statsInputHint": MessageLookupByLibrary.simpleMessage(
-      "예: 12.5, 18, 24.75, 30",
-    ),
+    "statsInputHint": m19,
     "statsInputLabel": MessageLookupByLibrary.simpleMessage(
       "숫자 목록 (쉼표, 공백 또는 줄바꿈 구분)",
+    ),
+    "statsInputLabelSemicolon": MessageLookupByLibrary.simpleMessage(
+      "숫자 목록 (세미콜론, 공백 또는 줄바꿈 구분)",
     ),
     "statsMean": MessageLookupByLibrary.simpleMessage("평균"),
     "statsMedian": MessageLookupByLibrary.simpleMessage("중앙값"),
@@ -810,19 +840,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "statsSum": MessageLookupByLibrary.simpleMessage("합계"),
     "subtract": MessageLookupByLibrary.simpleMessage("빼기"),
     "theme": MessageLookupByLibrary.simpleMessage("테마"),
-    "themeActiveLabel": m16,
+    "themeActiveLabel": m20,
     "themeFilterAll": MessageLookupByLibrary.simpleMessage("전체"),
     "themeFilterDark": MessageLookupByLibrary.simpleMessage("다크"),
     "themeFilterLight": MessageLookupByLibrary.simpleMessage("라이트"),
     "thousandsSeparator": MessageLookupByLibrary.simpleMessage("천 단위 구분 기호"),
-    "thousandsSeparatorDescription": MessageLookupByLibrary.simpleMessage(
-      "1,234.56처럼 큰 숫자를 3자리마다 구분합니다",
-    ),
+    "thousandsSeparatorDescription": m21,
     "undo": MessageLookupByLibrary.simpleMessage("실행 취소"),
     "unitConverter": MessageLookupByLibrary.simpleMessage("단위 변환기"),
     "unitConverterSubtitle": MessageLookupByLibrary.simpleMessage(
       "길이, 무게, 부피, 온도, 면적, 속도, 데이터, 시간, 에너지 및 압력",
     ),
-    "useCurrentDisplay": m17,
+    "useCurrentDisplay": m22,
+    "version": MessageLookupByLibrary.simpleMessage("버전"),
   };
 }

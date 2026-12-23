@@ -9,6 +9,7 @@ import 'package:simple_calculator/premium/expression_engine.dart';
 import 'package:simple_calculator/premium/scientific_graph.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificGraphPage extends StatefulWidget {
@@ -31,7 +32,7 @@ enum _GraphError { expression, variables, interval, noValues }
 
 class _ScientificGraphPageState extends State<ScientificGraphPage> {
   late final _expression = TextEditingController(
-    text: widget.initialExpression,
+    text: InputSettings.instance.localizeExpression(widget.initialExpression),
   );
   final _secondExpression = TextEditingController();
   final _minimum = TextEditingController(text: '-10');
@@ -65,7 +66,9 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
   }
 
   ScientificGraph _getFunction() {
-    final source = _expression.text.trim();
+    final source = InputSettings.instance
+        .canonicalExpression(_expression.text)
+        .trim();
     if (_compiledSource != source ||
         _compiledDegrees != _degrees ||
         _compiledFunction == null) {
@@ -82,7 +85,9 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
   }
 
   ScientificGraph? _getSecondFunction() {
-    final source = _secondExpression.text.trim();
+    final source = InputSettings.instance
+        .canonicalExpression(_secondExpression.text)
+        .trim();
     if (source.isEmpty) {
       _compiledSecondSource = null;
       _compiledSecondFunction = null;
@@ -140,8 +145,8 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
     final nextMin = center - half;
     final nextMax = center + half;
     if (GraphInterval.tryCreate(nextMin, nextMax) == null) return;
-    _minimum.text = Processor.formatResult(nextMin);
-    _maximum.text = Processor.formatResult(nextMax);
+    _minimum.text = _numberText(nextMin);
+    _maximum.text = _numberText(nextMax);
     setState(() => _updateGraph());
   }
 
@@ -152,8 +157,8 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
     final nextMin = current.minimum + shift;
     final nextMax = current.maximum + shift;
     if (GraphInterval.tryCreate(nextMin, nextMax) == null) return;
-    _minimum.text = Processor.formatResult(nextMin);
-    _maximum.text = Processor.formatResult(nextMax);
+    _minimum.text = _numberText(nextMin);
+    _maximum.text = _numberText(nextMax);
     setState(() => _updateGraph());
   }
 
@@ -553,10 +558,13 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
   }
 }
 
+String _numberText(double value) =>
+    InputSettings.instance.localizeNumber(Processor.formatResult(value));
+
 String _coordinateText(GraphPoint point, S strings, {bool root = false}) {
-  final x = Processor.formatResult(point.x);
+  final x = _numberText(point.x);
   final y = point.y;
-  final value = y == null ? strings.graphUndefined : Processor.formatResult(y);
+  final value = y == null ? strings.graphUndefined : _numberText(y);
   return root ? 'x ≈ $x    f(x) ≈ $value' : 'x = $x    f(x) = $value';
 }
 
@@ -639,13 +647,16 @@ class _GraphKeyPoints extends StatelessWidget {
       fontSize: 13,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final separator = InputSettings.instance.argumentSeparator;
+    String coordinates(double x, double y) =>
+        '(${_numberText(x)}$separator ${_numberText(y)})';
     final items = <String>[
-      if (data.yIntercept != null)
-        '${strings.graphYIntercept}: (0, ${Processor.formatResult(data.yIntercept!)})',
+      if (data.yIntercept case final y?)
+        '${strings.graphYIntercept}: ${coordinates(0, y)}',
       if (data.minimumPoint case final min?)
-        '${strings.graphMinimum}: (${Processor.formatResult(min.x)}, ${Processor.formatResult(min.y!)})',
+        '${strings.graphMinimum}: ${coordinates(min.x, min.y!)}',
       if (data.maximumPoint case final max?)
-        '${strings.graphMaximum}: (${Processor.formatResult(max.x)}, ${Processor.formatResult(max.y!)})',
+        '${strings.graphMaximum}: ${coordinates(max.x, max.y!)}',
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return DecoratedBox(
@@ -909,7 +920,9 @@ class _GraphPlotState extends State<_GraphPlot>
     if (!number.isFinite) return number.isNegative ? '−∞' : '∞';
     final text = number.toStringAsPrecision(5);
     final rounded = double.parse(text);
-    return rounded.isFinite ? Processor.formatResult(rounded) : text;
+    return rounded.isFinite
+        ? _numberText(rounded)
+        : InputSettings.instance.localizeNumber(text);
   }
 
   @override
@@ -1045,7 +1058,7 @@ class _GraphPlotState extends State<_GraphPlot>
                     ),
                     if (widget.data.secondFunction != null)
                       SelectableText(
-                        'g(x) = ${secondY == null ? strings.graphUndefined : Processor.formatResult(secondY)}',
+                        'g(x) = ${secondY == null ? strings.graphUndefined : _numberText(secondY)}',
                         style: TextStyle(color: model.panelTextColor),
                       ),
                   ],
@@ -1110,11 +1123,11 @@ class _GraphValueTable extends StatelessWidget {
                 for (final point in points)
                   TableRow(
                     children: [
-                      cell(Processor.formatResult(point.x), cellStyle),
+                      cell(_numberText(point.x), cellStyle),
                       cell(
                         point.y == null
                             ? strings.graphUndefined
-                            : Processor.formatResult(point.y!),
+                            : _numberText(point.y!),
                         cellStyle,
                       ),
                       if (second != null)
@@ -1124,7 +1137,7 @@ class _GraphValueTable extends StatelessWidget {
                             return cell(
                               gy == null
                                   ? strings.graphUndefined
-                                  : Processor.formatResult(gy),
+                                  : _numberText(gy),
                               cellStyle,
                             );
                           },

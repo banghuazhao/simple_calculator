@@ -192,7 +192,14 @@ void main() {
     );
 
     test('oversized JSON is ignored before parsing', () {
-      preferences.values[HistoryStorage.preferencesKey] = ' ' * (80 * 1024 + 1);
+      final valid = _payload([_entry(1).toJson()]);
+      preferences.values[HistoryStorage.preferencesKey] = valid.padRight(
+        HistoryStorage.maxPayloadLength,
+      );
+      expect(storage.load(), hasLength(1));
+      preferences.values[HistoryStorage.preferencesKey] = valid.padRight(
+        HistoryStorage.maxPayloadLength + 1,
+      );
       expect(storage.load(), isEmpty);
     });
 

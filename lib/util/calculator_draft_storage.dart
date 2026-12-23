@@ -12,6 +12,11 @@ import 'package:simple_calculator/util/storage_manager.dart';
 typedef CalculatorNumber = ({String text, double? preciseValue});
 typedef CalculatorResult = ({String equation, CalculatorNumber number});
 
+/// The calculation behind the left operand while more steps are added to it,
+/// so history can show "12 + 8 + 30 =" as one entry. [raw] keeps full
+/// precision and [entryId] is the history entry it was saved to.
+typedef CalculatorChain = ({String text, String raw, int entryId});
+
 /// A readout shown while the operator still awaits its first input digit.
 enum EntryPlaceholder { zero, negativeZero }
 
@@ -22,6 +27,7 @@ typedef CalculatorDraft = ({
   EntryPlaceholder? placeholder,
   bool percentB,
   CalculatorResult? result,
+  CalculatorChain? chain,
 });
 
 const CalculatorResult calculatorErrorResult = (
@@ -109,6 +115,7 @@ class CalculatorDraftStorage {
         placeholder: placeholder,
         percentB: percent,
         result: result,
+        chain: _chainFromJson(decoded['chain'], left),
       );
     } catch (_) {
       debugPrint('Saved calculator draft is unavailable.');
@@ -137,6 +144,12 @@ class CalculatorDraftStorage {
                     'equation': result.equation,
                     'number': _numberToJson(result.number),
                   },
+          if (draft.chain case final chain?)
+            'chain': {
+              'text': chain.text,
+              'raw': chain.raw,
+              'entry': chain.entryId,
+            },
         }),
       );
       if (_writeIdle case final idle?) return idle.future;
@@ -177,6 +190,30 @@ class CalculatorDraftStorage {
     if (raw == null) return (text: text, preciseValue: null);
     if (raw is! num || !raw.isFinite) return null;
     return (text: text, preciseValue: raw.toDouble());
+  }
+
+  /// Only affects how history is written, so a damaged chain is dropped
+  /// without losing the calculation itself.
+  static CalculatorChain? _chainFromJson(
+    Object? value,
+    CalculatorNumber left,
+  ) {
+    if (value case {
+      'text': final String text,
+      'raw': final String raw,
+      'entry': final int entryId,
+    } when entryId >= 0 && entryId <= HistoryStorage.maxId) {
+      try {
+        HistoryExpression.evaluate(text);
+        final result = HistoryExpression.evaluate(raw);
+        if (result == (left.preciseValue ?? double.parse(left.text))) {
+          return (text: text, raw: raw, entryId: entryId);
+        }
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
   }
 
   static Map<String, Object> _numberToJson(CalculatorNumber number) => {

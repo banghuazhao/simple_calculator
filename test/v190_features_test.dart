@@ -19,6 +19,8 @@ import 'package:simple_calculator/util/measurement_units.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
+import 'support/tool_harness.dart';
+
 Widget _wrapPage(Widget child, {ThemeModel? theme}) {
   return ChangeNotifierProvider<ThemeModel>.value(
     value: theme ?? ThemeModel(),
@@ -267,11 +269,11 @@ void main() {
       await tester.tap(find.text('Quick stats and average'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(
+      await enterNumberIn(
+        tester,
         find.byKey(const ValueKey('quick-stats-input')),
         '10, 20, 30',
       );
-      await tester.pumpAndSettle();
       expect(find.text('60'), findsOneWidget); // Sum
       expect(find.text('20'), findsWidgets); // Mean & Median
 

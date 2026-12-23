@@ -13,16 +13,23 @@ import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
+import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificPage extends StatefulWidget {
-  const ScientificPage({super.key, this.guard, this.canUse});
+  const ScientificPage({
+    super.key,
+    this.guard,
+    this.canUse,
+    this.initialExpression = '',
+  });
 
   static const anglePreferenceKey = 'scientific_angle_mode';
 
   final Widget Function(Widget)? guard;
   final bool Function()? canUse;
+  final String initialExpression;
 
   @override
   State<ScientificPage> createState() => _ScientificPageState();
@@ -82,7 +89,9 @@ class _ScientificPageState extends State<ScientificPage> {
     '=',
   ];
 
-  final _expression = TextEditingController();
+  late final _expression = TextEditingController(
+    text: InputSettings.instance.localizeExpression(widget.initialExpression),
+  );
   final _expressionFocus = FocusNode();
   final _editorAnchor = GlobalKey();
   final _resultAnchor = GlobalKey();
@@ -99,6 +108,10 @@ class _ScientificPageState extends State<ScientificPage> {
 
   double? get _inputAnswer =>
       _restoredEntry == null ? _answer : _restoredEntry!.answer;
+
+  /// The typed expression with "." decimals, as it is evaluated and stored.
+  String get _source =>
+      InputSettings.instance.canonicalExpression(_expression.text);
 
   @override
   void initState() {
@@ -126,7 +139,7 @@ class _ScientificPageState extends State<ScientificPage> {
   }
 
   double? _evaluatePreview() {
-    final source = _expression.text.trim();
+    final source = _source.trim();
     if (source.isEmpty || _result != null) return null;
     final answer = _inputAnswer;
     try {
@@ -147,7 +160,7 @@ class _ScientificPageState extends State<ScientificPage> {
 
   void _calculate() {
     if (widget.canUse?.call() == false) return;
-    final source = _expression.text;
+    final source = _source;
     final answer = _inputAnswer;
     try {
       final compiled = ExpressionEngine.compile(source);
@@ -256,7 +269,8 @@ class _ScientificPageState extends State<ScientificPage> {
     final twoArguments = token == 'nCr' || token == 'nPr' || token == 'mod';
     final hasSelectedArgument = twoArguments && selected.isNotEmpty;
     final replacement = function
-        ? '$token($selected${hasSelectedArgument ? ',' : ''})'
+        ? '$token($selected'
+              '${hasSelectedArgument ? InputSettings.instance.argumentSeparator : ''})'
         : token;
     final updated = text.replaceRange(start, end, replacement);
     if (updated.length > ExpressionEngine.maxLength) return;
@@ -273,6 +287,13 @@ class _ScientificPageState extends State<ScientificPage> {
     _expressionFocus.requestFocus();
   }
 
+  /// The decimal and argument keys follow the user's decimal separator.
+  String _keyText(String key) => switch (key) {
+    '.' => InputSettings.instance.decimalSeparator,
+    ',' => InputSettings.instance.argumentSeparator,
+    _ => key,
+  };
+
   void _pressKey(String key) {
     unawaited(InputFeedback.keyClick());
     switch (key) {
@@ -283,7 +304,7 @@ class _ScientificPageState extends State<ScientificPage> {
       case 'EXP':
         _insert('E');
       default:
-        _insert(key);
+        _insert(_keyText(key));
     }
   }
 
@@ -299,9 +320,12 @@ class _ScientificPageState extends State<ScientificPage> {
       ),
     );
     if (!mounted || entry == null || widget.canUse?.call() == false) return;
+    final expression = InputSettings.instance.localizeExpression(
+      entry.expression,
+    );
     _expression.value = TextEditingValue(
-      text: entry.expression,
-      selection: TextSelection.collapsed(offset: entry.expression.length),
+      text: expression,
+      selection: TextSelection.collapsed(offset: expression.length),
     );
     setState(() {
       _restoredEntry = entry;
@@ -315,7 +339,7 @@ class _ScientificPageState extends State<ScientificPage> {
   void _openGraph() {
     if (widget.canUse?.call() == false) return;
     final page = ScientificGraphPage(
-      initialExpression: _expression.text,
+      initialExpression: _source,
       degrees: _degrees,
       answer: _inputAnswer,
     );
@@ -343,14 +367,19 @@ class _ScientificPageState extends State<ScientificPage> {
       final frac = ExpressionEngine.toFraction(value);
       if (frac != null) return frac;
     }
-    if (!_engineering || value == 0) return Processor.formatResult(value);
+    final settings = InputSettings.instance;
+    if (!_engineering || value == 0) {
+      return settings.localizeNumber(Processor.formatResult(value));
+    }
     final parts = value.toStringAsExponential(14).split('e');
     final exponent = int.parse(parts[1]);
     final shift = exponent % 3;
     final engineeringExponent = exponent - shift;
     final mantissa = double.parse(parts[0]) * const [1, 10, 100][shift];
     final sign = engineeringExponent < 0 ? '' : '+';
-    return '${Processor.formatResult(mantissa)}e$sign$engineeringExponent';
+    return settings.localizeNumber(
+      '${Processor.formatResult(mantissa)}e$sign$engineeringExponent',
+    );
   }
 
   String? _errorText(S strings) {
@@ -665,7 +694,7 @@ class _ScientificPageState extends State<ScientificPage> {
             : FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  key,
+                  _keyText(key),
                   style: TextStyle(
                     fontSize: key.length > 1 ? 14 : 20,
                     fontWeight: FontWeight.w600,
