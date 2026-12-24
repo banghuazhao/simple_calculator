@@ -142,21 +142,13 @@ class AdsManager {
       );
 
   // --- Interstitial frequency cap (user-friendly) --------------------------
-  // Don't interrupt with a full-screen interstitial more than once per window,
-  // no matter how often the trigger (e.g. theme switching) fires.
+  // Don't interrupt with an interstitial this soon after the last full-screen
+  // ad, no matter how often the trigger (e.g. theme switching) fires.
   static const Duration interstitialMinInterval = Duration(seconds: 45);
-  static DateTime? _lastInterstitialTime;
 
-  static bool get canShowInterstitial {
-    if (disableAllAdsForScreenshot) return false;
-    final last = _lastInterstitialTime;
-    if (last == null) return true;
-    return DateTime.now().difference(last) >= interstitialMinInterval;
-  }
-
-  static void markInterstitialShown() {
-    _lastInterstitialTime = DateTime.now();
-  }
+  static bool get canShowInterstitial =>
+      !disableAllAdsForScreenshot &&
+      !AdState.closedFullScreenAdWithin(interstitialMinInterval);
 
   static void debugPrintID() {
     if (!kDebugMode) {
@@ -174,10 +166,31 @@ class AdsManager {
 }
 
 /// Shared guard so two full-screen formats (interstitial / app open) never try
-/// to show at the same time.
+/// to show at the same time, or one right after the other.
 class AdState {
   AdState._();
   static bool isShowingFullScreenAd = false;
+
+  /// When the last full-screen ad of either format closed. Closing one resumes
+  /// the app just like reopening it does, so each format has to keep its
+  /// distance from the other one's ads too, not only from its own.
+  @visibleForTesting
+  static DateTime? lastFullScreenAdClosed;
+
+  static void fullScreenAdClosed() {
+    isShowingFullScreenAd = false;
+    lastFullScreenAdClosed = DateTime.now();
+  }
+
+  static bool closedFullScreenAdWithin(Duration gap) {
+    final last = lastFullScreenAdClosed;
+    return last != null && DateTime.now().difference(last) < gap;
+  }
+
+  /// Set when the app itself opens a web page or another app. The next resume
+  /// is then the user coming back from there, not reopening the calculator, and
+  /// shows no app open ad.
+  static bool openedLink = false;
 }
 
 /// Loads and shows App Open ads on app foreground, with a cooldown so a user
@@ -195,7 +208,6 @@ class AppOpenAdManager {
   bool _isLoadingAd = false;
   bool _isShowingAd = false;
   DateTime? _appOpenLoadTime;
-  DateTime? _lastShowTime;
 
   /// Full-screen ads during the first seconds after process start coincide
   /// with Flutter/GMA setup and show up as launch crashes in Play vitals.
@@ -204,7 +216,7 @@ class AppOpenAdManager {
   /// Maximum time a loaded ad stays fresh before we reload (Google guidance).
   final Duration maxCacheDuration = const Duration(hours: 4);
 
-  /// Minimum gap between two app open ad displays — keeps it non-annoying.
+  /// Minimum gap since the last full-screen ad — keeps it non-annoying.
   final Duration minShowInterval = const Duration(minutes: 1);
 
   bool get isAdAvailable => _appOpenAd != null;
@@ -243,15 +255,7 @@ class AppOpenAdManager {
         adUnitId: AdsManager.appOpenAdUnitId,
         request: const AdRequest(),
         adLoadCallback: AppOpenAdLoadCallback(
-          onAdLoaded: (ad) {
-            _isLoadingAd = false;
-            if (!_canLoadOrShow) {
-              unawaited(AdsManager.disposeAd(ad));
-              return;
-            }
-            _appOpenLoadTime = DateTime.now();
-            _appOpenAd = ad;
-          },
+          onAdLoaded: onAdLoaded,
           onAdFailedToLoad: (error) {
             _isLoadingAd = false;
             debugPrint('AppOpenAd failed to load: $error');
@@ -262,6 +266,17 @@ class AppOpenAdManager {
       _isLoadingAd = false;
       debugPrint('App open ad unavailable: $error');
     }
+  }
+
+  @visibleForTesting
+  void onAdLoaded(AppOpenAd ad) {
+    _isLoadingAd = false;
+    if (!_canLoadOrShow) {
+      unawaited(AdsManager.disposeAd(ad));
+      return;
+    }
+    _appOpenLoadTime = DateTime.now();
+    _appOpenAd = ad;
   }
 
   /// Shows the ad if one is ready, not on cooldown, and nothing else is on
@@ -280,8 +295,7 @@ class AppOpenAdManager {
       return;
     }
 
-    final last = _lastShowTime;
-    if (last != null && DateTime.now().difference(last) < minShowInterval) {
+    if (AdState.closedFullScreenAdWithin(minShowInterval)) {
       return; // still on cooldown; keep the cached ad for later
     }
 
@@ -289,7 +303,6 @@ class AppOpenAdManager {
       onAdShowedFullScreenContent: (ad) {
         _isShowingAd = true;
         AdState.isShowingFullScreenAd = true;
-        _lastShowTime = DateTime.now();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         _isShowingAd = false;
@@ -300,7 +313,7 @@ class AppOpenAdManager {
       },
       onAdDismissedFullScreenContent: (ad) {
         _isShowingAd = false;
-        AdState.isShowingFullScreenAd = false;
+        AdState.fullScreenAdClosed();
         unawaited(AdsManager.disposeAd(ad));
         _appOpenAd = null;
         loadAd();
@@ -339,13 +352,16 @@ class AppLifecycleReactor with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_showOnResume());
+      final fromLink = AdState.openedLink;
+      AdState.openedLink = false;
+      unawaited(_onResume(showAd: !fromLink));
     }
   }
 
-  Future<void> _showOnResume() async {
+  Future<void> _onResume({required bool showAd}) async {
     await refreshEntitlement?.call();
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+    if (showAd &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       await appOpenAdManager.showAdIfAvailable();
     }
   }

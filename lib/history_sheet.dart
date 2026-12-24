@@ -443,25 +443,10 @@ class _HistorySheetState extends State<HistorySheet> {
       scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
-        if (!widget.embedded)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 4),
-              child: Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: model.handleColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-          ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            // The sheet's drag handle brings its own space above the title.
+            padding: EdgeInsets.fromLTRB(20, widget.embedded ? 8 : 0, 20, 8),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final title = Text(
@@ -879,6 +864,9 @@ class _HistorySheetState extends State<HistorySheet> {
       );
     }
     final media = MediaQuery.of(context);
+    // With the keyboard open the sheet is full height. Keep its handle below the
+    // status bar, whose height the sheet's route has removed from media.
+    final statusBar = MediaQueryData.fromView(View.of(context)).padding.top;
     return ListenableBuilder(
       listenable: InputSettings.instance,
       builder: (context, _) => LayoutBuilder(
@@ -886,6 +874,7 @@ class _HistorySheetState extends State<HistorySheet> {
           final available = max(
             0.0,
             min(constraints.maxHeight, media.size.height) -
+                statusBar -
                 media.viewInsets.bottom,
           );
           final height = min(

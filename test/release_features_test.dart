@@ -99,6 +99,58 @@ void main() {
   });
 
   testWidgets(
+    'pulling the handle down closes the history sheet',
+    (tester) async {
+      await tester.pumpWidget(const CalculatorApp());
+      await tester.pumpAndSettle();
+      for (final symbol in ['1', '+', '2', '=']) {
+        await press(tester, symbol);
+      }
+      await tester.tap(find.byTooltip('History'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+
+      // The list below the handle only scrolls.
+      await tester.drag(find.byType(Dismissible), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+
+      await tester.dragFrom(
+        tester.getRect(sheet).topCenter + const Offset(0, 24),
+        const Offset(0, 300),
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(current(tester), '3');
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets('the history handle stays below the status bar while searching', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(393, 852)
+      ..padding = const FakeViewPadding(top: 59)
+      ..viewPadding = const FakeViewPadding(top: 59);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const CalculatorApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('History'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('history-search')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    expect(sheet.top, 59);
+    expect(sheet.bottom, 852);
+  });
+
+  testWidgets(
     'settings control feedback, keyboard works, and remount keeps one listener',
     (tester) async {
       var vibrations = 0;

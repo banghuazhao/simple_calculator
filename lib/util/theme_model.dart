@@ -207,9 +207,6 @@ class ThemeModel with ChangeNotifier {
   Color get dividerColor => highContrastEnabled
       ? const Color(0xff777777)
       : textColor1.withValues(alpha: 0.08);
-  Color get handleColor => highContrastEnabled
-      ? const Color(0xffAAAAAA)
-      : textColor1.withValues(alpha: 0.2);
 
   /// Kept null when high contrast is off for backwards compatibility with
   /// MaterialApp.theme checks; [resolvedTheme] supplies dialog & surface theming

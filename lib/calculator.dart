@@ -184,6 +184,7 @@ class _CalculatorState extends State<Calculator> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       clipBehavior: Clip.antiAlias,
       backgroundColor: model.backgroundColor,
       sheetAnimationStyle: AppMotion.sheetAnimationStyle(context),

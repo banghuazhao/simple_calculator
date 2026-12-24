@@ -117,10 +117,9 @@ class _MorePageState extends State<MorePage> {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (InterstitialAd ad) {
         AdState.isShowingFullScreenAd = true;
-        AdsManager.markInterstitialShown();
       },
       onAdDismissedFullScreenContent: (InterstitialAd ad) {
-        AdState.isShowingFullScreenAd = false;
+        AdState.fullScreenAdClosed();
         ad.dispose();
       },
       onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
@@ -1068,6 +1067,7 @@ class _AboutSectionState extends State<_AboutSection> {
     String address,
     Future<bool> Function() open,
   ) async {
+    AdState.openedLink = true;
     try {
       if (await open()) return;
     } catch (error) {

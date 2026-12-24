@@ -256,10 +256,6 @@ void main() {
       _contrast(theme.dividerColor, theme.backgroundColor),
       greaterThanOrEqualTo(3),
     );
-    expect(
-      _contrast(theme.handleColor, theme.backgroundColor),
-      greaterThanOrEqualTo(3),
-    );
     final material = theme.accessibilityTheme!;
     expect(material.brightness, Brightness.dark);
     expect(

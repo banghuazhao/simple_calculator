@@ -8,6 +8,7 @@ import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/main.dart';
 import 'package:simple_calculator/premium/premium_controller.dart';
 import 'package:simple_calculator/util/ad_consent.dart';
+import 'package:simple_calculator/util/ads_manager.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 
 class _Store extends PremiumController {
@@ -18,6 +19,13 @@ class _Store extends PremiumController {
 
   @override
   bool get allowsAds => !isPremium;
+}
+
+class _AppOpenAds extends AppOpenAdManager {
+  int requests = 0;
+
+  @override
+  Future<void> showAdIfAvailable() async => requests++;
 }
 
 const _links = MethodChannel('plugins.flutter.io/url_launcher');
@@ -74,6 +82,22 @@ List<MethodCall> _record(
 }
 
 String _url(MethodCall call) => (call.arguments as Map)['url'] as String;
+
+/// Covers the app and uncovers it again. iOS reports the same steps for closing
+/// a page inside the app as for returning from another app.
+Future<void> _leaveAndReturn(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
+}
 
 void main() {
   tearDown(() => AdConsent.instance.canChange.value = false);
@@ -160,6 +184,35 @@ void main() {
         find.text(S.current.linkCopied('appsbayarea@gmail.com')),
         findsOneWidget,
       );
+    });
+  }
+
+  for (final (name, row, reply) in <(String, Finder, Object? Function())>[
+    ('the feedback email', _feedback, () => true),
+    ('the store page', _rate, () => true),
+    ('the privacy policy', _privacy, () => true),
+    // iOS answers these while its page still covers the app.
+    ('a page closed before it loaded', _privacy, () => false),
+    (
+      'a page that failed to load',
+      _privacy,
+      () => throw PlatformException(code: 'Error'),
+    ),
+  ]) {
+    testWidgets('coming back from $name shows no app open ad', (tester) async {
+      _record(tester, _links, reply: reply);
+      _record(tester, _review);
+      final ads = _AppOpenAds();
+      final reactor = AppLifecycleReactor(appOpenAdManager: ads)..listen();
+      addTearDown(() => tester.binding.removeObserver(reactor));
+      await _openSettings(tester);
+      await _tap(tester, row);
+      await _leaveAndReturn(tester);
+      expect(ads.requests, 0);
+
+      // Only that one return is exempt.
+      await _leaveAndReturn(tester);
+      expect(ads.requests, 1);
     });
   }
 
