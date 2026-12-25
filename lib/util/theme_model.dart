@@ -204,6 +204,43 @@ class ThemeModel with ChangeNotifier {
     return ink;
   }
 
+  /// Every color of the current theme. Equal only for themes that look alike.
+  Object get palette => (
+    highContrastEnabled,
+    backgroundColor,
+    panelColor,
+    textColor1,
+    textColor2,
+    buttonColor1,
+    buttonColor2,
+    buttonColor3,
+  );
+
+  /// The look of every text field and picker.
+  InputDecorationTheme get fieldTheme {
+    final ink = readableTextColor;
+    OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: side,
+    );
+    final outline = border(
+      BorderSide(color: highContrastEnabled ? ink : panelBorderColor),
+    );
+    final focused = border(BorderSide(color: ink, width: 2));
+    return InputDecorationTheme(
+      filled: !highContrastEnabled,
+      fillColor: panelColor,
+      border: outline,
+      enabledBorder: outline,
+      disabledBorder: outline,
+      focusedBorder: focused,
+      errorBorder: outline,
+      focusedErrorBorder: focused,
+      errorStyle: TextStyle(color: ink),
+      errorMaxLines: 3,
+    );
+  }
+
   Color get dividerColor => highContrastEnabled
       ? const Color(0xff777777)
       : textColor1.withValues(alpha: 0.08);
@@ -243,6 +280,10 @@ class ThemeModel with ChangeNotifier {
         scaffoldBackgroundColor: Colors.black,
         dividerColor: dividerColor,
         pageTransitionsTheme: AppMotion.pageTransitionsTheme,
+        inputDecorationTheme: fieldTheme,
+        appBarTheme: _appBarTheme,
+        popupMenuTheme: _popupMenuTheme,
+        dialogTheme: DialogThemeData(shape: _dialogShape),
       );
     }
     final brightness = backgroundBrightness;
@@ -282,21 +323,24 @@ class ThemeModel with ChangeNotifier {
       colorScheme: scheme,
       scaffoldBackgroundColor: backgroundColor,
       dividerColor: dividerColor,
+      // The default is a gray that lies like fog on dark themes.
+      splashColor: ink.withValues(alpha: 0.1),
+      highlightColor: ink.withValues(alpha: 0.08),
+      hoverColor: ink.withValues(alpha: 0.05),
+      focusColor: ink.withValues(alpha: 0.12),
       pageTransitionsTheme: AppMotion.pageTransitionsTheme,
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: ink,
         disabledColor: surface.withValues(alpha: 0.5),
         surfaceTintColor: Colors.transparent,
-        checkmarkColor: backgroundColor,
+        // The colors swap instead: a check mark would make the chip wider and
+        // push the others aside.
+        showCheckmark: false,
         iconTheme: IconThemeData(color: onSurface, size: 16),
-        labelStyle: TextStyle(
-          color: chipLabelColor,
-          fontWeight: FontWeight.w500,
-        ),
-        secondaryLabelStyle: TextStyle(
+        labelStyle: base.textTheme.labelLarge?.copyWith(color: chipLabelColor),
+        secondaryLabelStyle: base.textTheme.labelLarge?.copyWith(
           color: backgroundColor,
-          fontWeight: FontWeight.w600,
         ),
         side: BorderSide(color: panelBorderColor),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -304,17 +348,42 @@ class ThemeModel with ChangeNotifier {
       dialogTheme: DialogThemeData(
         backgroundColor: backgroundColor,
         surfaceTintColor: Colors.transparent,
+        shape: _dialogShape,
         titleTextStyle: base.textTheme.titleLarge?.copyWith(color: ink),
         contentTextStyle: base.textTheme.bodyMedium?.copyWith(color: ink),
       ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: backgroundColor,
-        foregroundColor: ink,
-        surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: systemOverlayStyle,
-      ),
+      inputDecorationTheme: fieldTheme,
+      appBarTheme: _appBarTheme,
+      popupMenuTheme: _popupMenuTheme,
     );
   }
+
+  /// A hairline appears below the bar once the page scrolls behind it.
+  AppBarTheme get _appBarTheme => AppBarTheme(
+    backgroundColor: backgroundColor,
+    foregroundColor: readableTextColor,
+    surfaceTintColor: Colors.transparent,
+    shadowColor: readableTextColor,
+    elevation: 0,
+    scrolledUnderElevation: 1,
+    systemOverlayStyle: systemOverlayStyle,
+  );
+
+  ShapeBorder get _dialogShape => RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(20),
+    side: BorderSide(color: panelBorderColor),
+  );
+
+  PopupMenuThemeData get _popupMenuTheme => PopupMenuThemeData(
+    color: backgroundColor,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(
+        color: highContrastEnabled ? readableTextColor : panelBorderColor,
+      ),
+    ),
+  );
 
   ThemeModel() {
     /// 获取主题色

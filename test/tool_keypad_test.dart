@@ -17,8 +17,8 @@ final _results = find.byKey(const ValueKey('tool-results'));
 final _next = find.byKey(const ValueKey('tool-keypad-next'));
 final _done = find.byKey(const ValueKey('tool-keypad-done'));
 
-Finder _key(String label) =>
-    find.descendant(of: _keypad, matching: find.text(label));
+Finder _key(String symbol) =>
+    find.descendant(of: _keypad, matching: keyFace(symbol));
 
 Finder _shown(String text) =>
     find.descendant(of: _results, matching: find.text(text));

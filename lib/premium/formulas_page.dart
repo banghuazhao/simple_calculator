@@ -6,11 +6,16 @@ import 'package:simple_calculator/premium/formula_storage.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class FormulasPage extends StatefulWidget {
   const FormulasPage({super.key, this.guard, this.canEdit});
+
+  static const icon = Icons.compare_arrows;
 
   final Widget Function(Widget)? guard;
   final bool Function()? canEdit;
@@ -256,9 +261,10 @@ class _FormulasPageState extends State<FormulasPage> {
     ];
 
     return _FormulaScaffold(
+      icon: FormulasPage.icon,
       title: strings.reusableFormulas,
       body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: pagePadding(context),
         itemCount: _formulas.isEmpty ? 2 : visibleIndices.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -521,11 +527,6 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
     }
   }
 
-  void _useInCalculator(double value) {
-    Processor.useResult(value);
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
   Future<void> _save() async {
     if (_saving || widget.canEdit?.call() == false) return;
     setState(() => _submitted = true);
@@ -618,7 +619,8 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                     visualDensity: VisualDensity.compact,
                     color: model.panelTextColor,
                     icon: const Icon(Icons.calculate_outlined, size: 20),
-                    onPressed: () => _useInCalculator(value),
+                    onPressed: () =>
+                        useInCalculator(context, value, name: keyPrefix),
                   ),
               ],
             ),
@@ -630,14 +632,21 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                     : result.error
                     ? strings.error
                     : strings.formulaNoResult;
-                return AnimatedValueSwitcher(
-                  valueKey: text,
-                  child: Text(
-                    text,
-                    key: ValueKey('formula-$keyPrefix-result'),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                final style = Theme.of(context).textTheme.headlineSmall!
+                    .copyWith(
                       color: model.panelTextColor,
                       fontFeatures: const [FontFeature.tabularFigures()],
+                    );
+                return NumberHero.result(
+                  name: keyPrefix,
+                  text: text,
+                  style: style,
+                  child: AnimatedValueSwitcher(
+                    valueKey: text,
+                    child: Text(
+                      text,
+                      key: ValueKey('formula-$keyPrefix-result'),
+                      style: style,
                     ),
                   ),
                 );
@@ -690,6 +699,10 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
     final differenceText = difference != null && difference.isFinite
         ? _resultText(difference)
         : null;
+    final differenceStyle = Theme.of(context).textTheme.headlineSmall!.copyWith(
+      color: model.readableTextColor,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     final percentChange =
         difference != null &&
             difference.isFinite &&
@@ -711,6 +724,18 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
     final differenceTitle = baselineName.isEmpty && alternateName.isEmpty
         ? strings.formulaDifference
         : strings.formulaNamedDifference(alternateTitle, baselineTitle);
+    final comparison =
+        baselineValue == null ||
+            alternateValue == null ||
+            differenceText == null
+        ? null
+        : [
+            if (_name.trim().isNotEmpty) _name.trim(),
+            _expression.trim(),
+            '$baselineTitle: ${_resultText(baselineValue)}',
+            '$alternateTitle: ${_resultText(alternateValue)}',
+            '$differenceTitle: $differenceText',
+          ].join('\n');
     final baselineCard = _scenario(
       title: baselineTitle,
       keyPrefix: 'baseline',
@@ -756,14 +781,16 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              AnimatedValueSwitcher(
-                valueKey: differenceText ?? strings.error,
-                child: Text(
-                  differenceText ?? strings.error,
-                  key: const ValueKey('formula-difference-result'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: model.readableTextColor,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              NumberHero.result(
+                name: 'difference',
+                text: differenceText ?? strings.error,
+                style: differenceStyle,
+                child: AnimatedValueSwitcher(
+                  valueKey: differenceText ?? strings.error,
+                  child: Text(
+                    differenceText ?? strings.error,
+                    key: const ValueKey('formula-difference-result'),
+                    style: differenceStyle,
                   ),
                 ),
               ),
@@ -785,30 +812,19 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
                   visualDensity: VisualDensity.compact,
                   color: model.readableTextColor,
                   icon: const Icon(Icons.calculate_outlined, size: 20),
-                  onPressed: () => _useInCalculator(difference),
+                  onPressed: () =>
+                      useInCalculator(context, difference, name: 'difference'),
                 ),
             ],
           ),
         ],
-        if (baselineValue != null &&
-            alternateValue != null &&
-            differenceText != null) ...[
+        if (comparison != null) ...[
           const SizedBox(height: 8),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
-              onPressed: () {
-                final name = _name.trim();
-                final comparison = [
-                  if (name.isNotEmpty) name,
-                  _expression.trim(),
-                  '$baselineTitle: ${_resultText(baselineValue)}',
-                  '$alternateTitle: ${_resultText(alternateValue)}',
-                  '$differenceTitle: $differenceText',
-                ].join('\n');
-                ClipboardHelper.copy(context, comparison);
-              },
-              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => ClipboardHelper.copy(context, comparison),
+              icon: CopyIcon(comparison),
               label: Text(strings.formulaCopyComparison),
             ),
           ),
@@ -913,7 +929,7 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
         ],
         body: ListView(
           key: ValueKey(_editing),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: pagePadding(context),
           children: [
             if (_editing) ...[
               TextFormField(
@@ -974,11 +990,13 @@ class _FormulaWorkspaceState extends State<_FormulaWorkspace> {
 
 class _FormulaScaffold extends StatelessWidget {
   const _FormulaScaffold({
+    this.icon,
     required this.title,
     required this.body,
     this.actions,
   });
 
+  final IconData? icon;
   final String title;
   final Widget body;
   final List<Widget>? actions;
@@ -1009,10 +1027,6 @@ class _FormulaScaffold extends StatelessWidget {
           onSurfaceVariant: model.readableTextColor,
           outline: model.mutedTextColor,
         ),
-        inputDecorationTheme: const InputDecorationThemeData(
-          border: OutlineInputBorder(),
-          errorMaxLines: 3,
-        ),
       ),
       child: Scaffold(
         backgroundColor: model.backgroundColor,
@@ -1020,11 +1034,12 @@ class _FormulaScaffold extends StatelessWidget {
           backgroundColor: model.backgroundColor,
           foregroundColor: model.readableTextColor,
           surfaceTintColor: Colors.transparent,
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: PageTitle(title, icon: icon),
           actions: actions,
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(

@@ -26,6 +26,10 @@ Future<void> pumpPage(
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        builder: (context, child) => Theme(
+          data: context.watch<ThemeModel>().resolvedTheme(Theme.of(context)),
+          child: child!,
+        ),
         home: page,
       ),
     ),
@@ -36,6 +40,13 @@ Future<void> pumpPage(
     await tester.pump();
   }
 }
+
+/// What a key shows for [symbol].
+Finder keyFace(String symbol) => switch (symbol) {
+  '⌫' => find.byIcon(Icons.backspace_outlined),
+  '-' => find.text('−'),
+  _ => find.text(symbol),
+};
 
 /// Opens a tool from the everyday tools list, starting the list if needed.
 Future<void> openTool(

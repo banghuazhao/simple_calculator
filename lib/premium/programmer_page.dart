@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
-import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 enum _NumberBase {
@@ -33,6 +35,8 @@ enum _BitwiseOp {
 
 class ProgrammerPage extends StatefulWidget {
   const ProgrammerPage({super.key});
+
+  static const icon = Icons.memory;
 
   @override
   State<ProgrammerPage> createState() => _ProgrammerPageState();
@@ -111,25 +115,26 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
     final model = context.watch<ThemeModel>();
     final theme = Theme.of(context);
     final ink = model.readableTextColor;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: model.highContrastEnabled ? ink : model.panelBorderColor,
-      ),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: ink, width: 2),
-    );
     final a = _parse(_primary.text);
     final b = _parse(_secondary.text);
     final needsSecond =
         _op != _BitwiseOp.none && _op != _BitwiseOp.not;
     final value = _compute(a, b);
 
-    Widget baseRow(String label, String formatted, String raw) => InkWell(
+    final heroStyle = theme.textTheme.bodyMedium!.copyWith(
+      color: model.panelTextColor,
+      fontSize: 16,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+    Widget baseRow(
+      String label,
+      String formatted,
+      String raw, {
+      Widget Function(Widget number)? wrap,
+    }) => InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => ClipboardHelper.copy(context, raw),
+      onTap: () => ClipboardHelper.copy(context, raw, source: (label, raw)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
@@ -146,19 +151,21 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
               ),
             ),
             Expanded(
-              child: AnimatedValueSwitcher(
-                valueKey: formatted,
-                child: SelectableText(
-                  formatted,
-                  style: TextStyle(
-                    color: model.panelTextColor,
-                    fontSize: 16,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              child: (wrap ?? (number) => number)(
+                AnimatedValueSwitcher(
+                  valueKey: formatted,
+                  child: SelectableText(
+                    formatted,
+                    style: TextStyle(
+                      color: model.panelTextColor,
+                      fontSize: 16,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
             ),
-            Icon(Icons.copy_outlined, size: 18, color: model.panelTextColor),
+            CopyIcon((label, raw), size: 18, color: model.panelTextColor),
           ],
         ),
       ),
@@ -176,38 +183,29 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
           onSurfaceVariant: ink,
           outline: ink,
         ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: !model.highContrastEnabled,
-          fillColor: model.panelColor,
-          border: border,
-          enabledBorder: border,
-          focusedBorder: focusedBorder,
-          errorBorder: border,
-          focusedErrorBorder: focusedBorder,
-        ),
       ),
       child: Scaffold(
         backgroundColor: model.backgroundColor,
         appBar: AppBar(
           backgroundColor: model.backgroundColor,
           foregroundColor: ink,
-          title: Text(strings.programmerMode),
+          title: PageTitle(strings.programmerMode, icon: ProgrammerPage.icon),
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                padding: pagePadding(context),
                 children: [
                   Text(
                     strings.programmerInputBase,
                     style: TextStyle(color: ink, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
+                  ChipGroup(
                     children: [
                       for (final base in _NumberBase.values)
                         ChoiceChip(
@@ -253,9 +251,7 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
                     style: TextStyle(color: ink, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+                  ChipGroup(
                     children: [
                       for (final op in _BitwiseOp.values)
                         ChoiceChip(
@@ -328,6 +324,11 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
                                         'DEC',
                                         value.toString(),
                                         value.toString(),
+                                        wrap: (number) => NumberHero.result(
+                                          text: value.toString(),
+                                          style: heroStyle,
+                                          child: number,
+                                        ),
                                       ),
                                       Divider(
                                         height: 1,
@@ -352,15 +353,12 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: FilledButton.icon(
-                                  onPressed: () {
-                                    Processor.useResult(value.toDouble());
-                                    Navigator.of(
-                                      context,
-                                    ).popUntil((route) => route.isFirst);
-                                  },
+                              ResultActions(
+                                primary: FilledButton.icon(
+                                  onPressed: () => useInCalculator(
+                                    context,
+                                    value.toDouble(),
+                                  ),
                                   icon: const Icon(Icons.calculate_outlined),
                                   label: Text(strings.reuseResult),
                                 ),

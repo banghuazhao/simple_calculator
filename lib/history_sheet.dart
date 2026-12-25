@@ -11,9 +11,11 @@ import 'package:simple_calculator/history_expression.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
 import 'package:simple_calculator/util/history_storage.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 enum _HistoryEntryAction { edit, pin, name, delete }
@@ -36,6 +38,13 @@ class _HistorySheetState extends State<HistorySheet> {
   String _query = '';
   bool _pinnedOnly = false;
   int _deletionRevision = 0;
+
+  /// Every calculation at the last build, to notice when one is added.
+  Set<int>? _known;
+  int? _arriving;
+
+  /// The calculation that was just deleted, and where, while its row closes.
+  (int, HistoryEntry)? _leaving;
 
   @override
   void initState() {
@@ -140,15 +149,23 @@ class _HistorySheetState extends State<HistorySheet> {
     setState(() {
       _query = '';
       _pinnedOnly = false;
+      _leaving = null;
     });
     unawaited(InputFeedback.mediumImpact());
   }
 
-  void _delete(BuildContext sheetContext, HistoryEntry entry) {
+  /// Deletes the [entry] and closes its row at [index].
+  void _delete(
+    BuildContext sheetContext,
+    HistoryEntry entry, {
+    required int index,
+  }) {
     final deletion = Processor.removeHistoryEntry(entry.id);
     if (deletion == null) return;
     final revision = ++_deletionRevision;
-    setState(() {});
+    setState(() {
+      _leaving = AppMotion.reduceMotion(sheetContext) ? null : (index, entry);
+    });
     unawaited(InputFeedback.lightImpact());
     final strings = S.of(sheetContext);
     final messenger = ScaffoldMessenger.of(sheetContext);
@@ -163,7 +180,7 @@ class _HistorySheetState extends State<HistorySheet> {
             if (!mounted || revision != _deletionRevision) return;
             _deletionRevision++;
             if (Processor.restoreHistoryEntry(deletion)) {
-              setState(() {});
+              setState(() => _leaving = null);
               unawaited(InputFeedback.lightImpact());
             }
           },
@@ -200,7 +217,11 @@ class _HistorySheetState extends State<HistorySheet> {
     BuildContext context,
     HistoryEntry entry,
     ThemeModel model, {
-    String? sectionHeader,
+    required int index,
+    required String? heading,
+    required bool showHeading,
+    required bool isHeadingOfRow,
+    required bool isNew,
   }) {
     final strings = S.of(context);
     final textColor = model.readableTextColor;
@@ -221,7 +242,9 @@ class _HistorySheetState extends State<HistorySheet> {
           color: Colors.white,
         ),
       ),
-      onDismissed: (_) => _delete(context, entry),
+      // The row closes its gap itself, without the pause this one makes first.
+      resizeDuration: null,
+      onDismissed: (_) => _delete(context, entry, index: index),
       child: Row(
         children: [
           Expanded(
@@ -282,7 +305,9 @@ class _HistorySheetState extends State<HistorySheet> {
                         ),
                       ),
                       Text(
-                        _equation(entry),
+                        InputSettings.instance.formatDisplayExpression(
+                          entry.equation,
+                        ),
                         style: TextStyle(
                           color: model.secondaryTextColor,
                           fontSize: 14,
@@ -308,8 +333,12 @@ class _HistorySheetState extends State<HistorySheet> {
           ),
           IconButton(
             tooltip: strings.copyCalculation,
-            onPressed: () => ClipboardHelper.copy(context, _copyText(entry)),
-            icon: Icon(Icons.copy_outlined, color: textColor),
+            onPressed: () => ClipboardHelper.copy(
+              context,
+              _copyText(entry),
+              source: entry.id,
+            ),
+            icon: CopyIcon(entry.id, color: textColor),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -319,14 +348,6 @@ class _HistorySheetState extends State<HistorySheet> {
                 child: PopupMenuButton<_HistoryEntryAction>(
                   tooltip: strings.historyEntryActions,
                   iconColor: textColor,
-                  color: model.backgroundColor,
-                  surfaceTintColor: Colors.transparent,
-                  shape: model.highContrastEnabled
-                      ? RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          side: BorderSide(color: textColor),
-                        )
-                      : null,
                   requestFocus: true,
                   onSelected: (action) {
                     if (!mounted || !context.mounted) return;
@@ -338,7 +359,7 @@ class _HistorySheetState extends State<HistorySheet> {
                       case _HistoryEntryAction.name:
                         unawaited(_name(context, entry));
                       case _HistoryEntryAction.delete:
-                        _delete(context, entry);
+                        _delete(context, entry, index: index);
                     }
                   },
                   itemBuilder: (_) => [
@@ -373,33 +394,56 @@ class _HistorySheetState extends State<HistorySheet> {
         ],
       ),
     );
-    if (sectionHeader == null) return row;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 2),
-          child: Semantics(
-            header: true,
-            child: Text(
-              sectionHeader,
-              style: TextStyle(
-                color: model.mutedTextColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+    final day = heading == null
+        ? null
+        : AnimatedReveal(
+            visible: showHeading,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 2),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  heading,
+                  style: TextStyle(
+                    color: model.mutedTextColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        row,
-      ],
+          );
+    return _HistoryRow(
+      key: _itemKey(entry),
+      heading: day,
+      isHeadingOfRow: isHeadingOfRow,
+      isNew: isNew,
+      onGone: entry.id == _leaving?.$2.id
+          ? () => setState(() => _leaving = null)
+          : null,
+      child: row,
     );
+  }
+
+  static LocalKey _itemKey(HistoryEntry entry) => ValueKey(('item', entry.id));
+
+  void _noticeArrival(List<HistoryEntry> entries) {
+    final known = _known;
+    final all = _known = {for (final entry in entries) entry.id};
+    if (known == null) return;
+    final added = all.difference(known);
+    // A restored backup adds many at once.
+    if (added.length != 1) return;
+    _arriving = added.single;
+    // Rows that are built later only scroll into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _arriving = null);
   }
 
   Widget _contents(BuildContext context, ThemeModel model) {
     final strings = S.of(context);
     final entries = Processor.historyLog;
     final hasPinned = entries.any((entry) => entry.isPinned);
+    _noticeArrival(entries);
     final query = _searchable(_query);
     final numericQuery = query.replaceAllMapped(_searchNumber, (match) {
       final number = match[0]!;
@@ -428,16 +472,15 @@ class _HistorySheetState extends State<HistorySheet> {
         : InputSettings.instance.formatDisplayNumber(
             Processor.formatResult(visibleAvg),
           );
+    final rows = [...filtered];
+    if (_leaving case (final index, final entry)) {
+      rows.insert(min(index, rows.length), entry);
+    }
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final textColor = model.readableTextColor;
     final filterActive = query.isNotEmpty || _pinnedOnly;
-    final searchBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: model.highContrastEnabled ? textColor : model.panelBorderColor,
-      ),
-    );
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
@@ -468,10 +511,14 @@ class _HistorySheetState extends State<HistorySheet> {
                         : () => ClipboardHelper.copy(
                             context,
                             filtered.map(_copyText).join('\n'),
+                            source: #historyText,
                           ),
                     color: textColor,
                     disabledColor: textColor.withValues(alpha: 0.35),
-                    icon: const Icon(Icons.copy_all_outlined),
+                    icon: const CopyIcon(
+                      #historyText,
+                      icon: Icons.copy_all_outlined,
+                    ),
                   ),
                   IconButton(
                     key: const ValueKey('history-copy-tsv'),
@@ -491,10 +538,14 @@ class _HistorySheetState extends State<HistorySheet> {
                                   return '$expression\t$result';
                                 })
                                 .join('\n'),
+                            source: #historyTable,
                           ),
                     color: textColor,
                     disabledColor: textColor.withValues(alpha: 0.35),
-                    icon: const Icon(Icons.table_chart_outlined),
+                    icon: const CopyIcon(
+                      #historyTable,
+                      icon: Icons.table_chart_outlined,
+                    ),
                   ),
                   if (entries.isNotEmpty)
                     TextButton(
@@ -549,8 +600,6 @@ class _HistorySheetState extends State<HistorySheet> {
                   decoration: InputDecoration(
                     labelText: strings.searchHistory,
                     labelStyle: TextStyle(color: textColor),
-                    filled: !model.highContrastEnabled,
-                    fillColor: model.panelColor,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
@@ -571,11 +620,6 @@ class _HistorySheetState extends State<HistorySheet> {
                               icon: Icon(Icons.close, color: textColor),
                             ),
                     ),
-                    border: searchBorder,
-                    enabledBorder: searchBorder,
-                    focusedBorder: searchBorder.copyWith(
-                      borderSide: BorderSide(color: textColor, width: 2),
-                    ),
                   ),
                 ),
                 AnimatedReveal(
@@ -585,19 +629,16 @@ class _HistorySheetState extends State<HistorySheet> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: FilterChip(
-                        key: const ValueKey('history-pinned-filter'),
-                        avatar: Icon(
-                          Icons.push_pin_outlined,
-                          size: 16,
-                          color: _pinnedOnly
-                              ? model.backgroundColor
-                              : model.panelTextColor,
-                        ),
-                        label: Text(strings.historyPinnedOnly),
+                      child: SmoothChip(
                         selected: _pinnedOnly,
-                        onSelected: (selected) =>
-                            setState(() => _pinnedOnly = selected),
+                        child: FilterChip(
+                          key: const ValueKey('history-pinned-filter'),
+                          avatar: const Icon(Icons.push_pin_outlined, size: 16),
+                          label: Text(strings.historyPinnedOnly),
+                          selected: _pinnedOnly,
+                          onSelected: (selected) =>
+                              setState(() => _pinnedOnly = selected),
+                        ),
                       ),
                     ),
                   ),
@@ -609,85 +650,92 @@ class _HistorySheetState extends State<HistorySheet> {
         SliverToBoxAdapter(
           child: Divider(height: 1, color: model.dividerColor),
         ),
-        if (filtered.isEmpty)
+        if (rows.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: AnimatedValueSwitcher(
-                  valueKey: filterActive ? 'no-matches' : 'empty',
-                  alignment: Alignment.center,
-                  duration: AppMotion.medium,
-                  slideOffset: const Offset(0, 0.08),
-                  scale: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                    if (MediaQuery.textScalerOf(context).scale(14) <= 28) ...[
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: model.panelColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: model.panelBorderColor),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Icon(
-                            !filterActive
-                                ? Icons.history_rounded
-                                : Icons.search_off_rounded,
-                            size: 28,
-                            color: model.mutedTextColor,
+                padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
+                child: StaggeredEntrance(
+                  child: AnimatedValueSwitcher(
+                    valueKey: filterActive ? 'no-matches' : 'empty',
+                    alignment: Alignment.center,
+                    duration: AppMotion.medium,
+                    slideOffset: const Offset(0, 0.08),
+                    scale: true,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (MediaQuery.textScalerOf(context).scale(14) <=
+                            28) ...[
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: model.panelColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: model.panelBorderColor),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Icon(
+                                !filterActive
+                                    ? Icons.history_rounded
+                                    : Icons.search_off_rounded,
+                                size: 28,
+                                color: model.mutedTextColor,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    Text(
-                      !filterActive
-                          ? strings.noCalculationsYet
-                          : strings.noHistoryMatches,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (!filterActive &&
-                        MediaQuery.textScalerOf(context).scale(14) <= 28) ...[
-                      const SizedBox(height: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 280),
-                        child: Text(
-                          strings.historyEmptyHint,
+                          const SizedBox(height: 12),
+                        ],
+                        Text(
+                          !filterActive
+                              ? strings.noCalculationsYet
+                              : strings.noHistoryMatches,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: model.mutedTextColor,
-                            fontSize: 13,
+                            color: textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                    ] else if (filterActive) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: textColor,
-                          side: BorderSide(color: model.panelBorderColor),
-                        ),
-                        onPressed: () {
-                          _search.clear();
-                          setState(() {
-                            _query = '';
-                            _pinnedOnly = false;
-                          });
-                        },
-                        icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                        label: Text(strings.clearSearch),
-                      ),
-                    ],
-                  ],
+                        if (!filterActive &&
+                            MediaQuery.textScalerOf(context).scale(14) <=
+                                28) ...[
+                          const SizedBox(height: 6),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 280),
+                            child: Text(
+                              strings.historyEmptyHint,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: model.mutedTextColor,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ] else if (filterActive) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: textColor,
+                              side: BorderSide(color: model.panelBorderColor),
+                            ),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() {
+                                _query = '';
+                                _pinnedOnly = false;
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.filter_alt_off_outlined,
+                              size: 18,
+                            ),
+                            label: Text(strings.clearSearch),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -697,27 +745,31 @@ class _HistorySheetState extends State<HistorySheet> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             sliver: SliverList.separated(
-              itemCount: filtered.length,
+              itemCount: rows.length,
               findItemIndexCallback: (key) {
-                final index = filtered.indexWhere(
-                  (entry) => ValueKey(entry.id) == key,
+                final index = rows.indexWhere(
+                  (entry) => _itemKey(entry) == key,
                 );
                 return index < 0 ? null : index;
               },
               itemBuilder: (_, index) {
-                final entry = filtered[index];
-                final bucket = filtered.length >= 2
-                    ? _dateBucket(entry, strings, todayStart)
-                    : null;
-                final prevBucket = index == 0 || filtered.length < 2
+                final entry = rows[index];
+                String? dayAt(int index) => index < 0 || index >= rows.length
                     ? null
-                    : _dateBucket(filtered[index - 1], strings, todayStart);
-                final showHeader = bucket != null && bucket != prevBucket;
+                    : _dateBucket(rows[index], strings, todayStart);
+                final day = dayAt(index);
+                final isNew = entry.id == _arriving;
                 return _entry(
                   context,
                   entry,
                   model,
-                  sectionHeader: showHeader ? bucket : null,
+                  index: index,
+                  heading: day == dayAt(index - 1) ? null : day,
+                  // A single calculation needs no heading.
+                  showHeading: filtered.length >= 2,
+                  isHeadingOfRow:
+                      day != dayAt(index + 1) || isNew && filtered.length == 2,
+                  isNew: isNew,
                 );
               },
               separatorBuilder: (_, _) => Divider(
@@ -728,116 +780,128 @@ class _HistorySheetState extends State<HistorySheet> {
               ),
             ),
           ),
-          if (visibleSum != null && formattedSum != null)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                child: AnimatedContainer(
-                  key: const ValueKey('history-visible-sum'),
-                  duration: AppMotion.duration(context, AppMotion.theme),
-                  curve: AppMotion.curve,
-                  decoration: BoxDecoration(
-                    color: model.panelColor,
-                    border: Border.all(color: model.panelBorderColor),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 2,
-                      children: [
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            AnimatedValueSwitcher(
-                              valueKey: '${filtered.length}:$formattedSum',
-                              child: Text(
-                                strings.historyVisibleSum(
-                                  filtered.length,
-                                  formattedSum,
-                                ),
-                                style: TextStyle(
-                                  color: model.panelTextColor,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (formattedAvg != null)
-                              AnimatedValueSwitcher(
-                                valueKey: formattedAvg,
-                                child: Text(
-                                  strings.historyAverage(formattedAvg),
-                                  key: const ValueKey('history-visible-avg'),
-                                  style: TextStyle(
-                                    color: model.mutedTextColor,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
+          SliverToBoxAdapter(
+            child: AnimatedReveal(
+              visible: visibleSum != null && formattedSum != null,
+              child: visibleSum == null || formattedSum == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: AnimatedContainer(
+                        key: const ValueKey('history-visible-sum'),
+                        duration: AppMotion.duration(context, AppMotion.theme),
+                        curve: AppMotion.curve,
+                        decoration: BoxDecoration(
+                          color: model.panelColor,
+                          border: Border.all(color: model.panelBorderColor),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        Wrap(
-                          spacing: 2,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (visibleAvg != null && visibleAvg.isFinite)
-                              TextButton(
-                                key: const ValueKey('history-use-avg'),
-                                onPressed: () {
-                                  Processor.useResult(visibleAvg);
-                                  if (!widget.embedded) Navigator.pop(context);
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: model.panelTextColor,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 2,
+                            children: [
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  AnimatedValueSwitcher(
+                                    valueKey:
+                                        '${filtered.length}:$formattedSum',
+                                    child: Text(
+                                      strings.historyVisibleSum(
+                                        filtered.length,
+                                        formattedSum,
+                                      ),
+                                      style: TextStyle(
+                                        color: model.panelTextColor,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                child: Text(strings.historyUseAverage),
+                                  if (formattedAvg != null)
+                                    AnimatedValueSwitcher(
+                                      valueKey: formattedAvg,
+                                      child: Text(
+                                        strings.historyAverage(formattedAvg),
+                                        key: const ValueKey(
+                                          'history-visible-avg',
+                                        ),
+                                        style: TextStyle(
+                                          color: model.mutedTextColor,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                ],
                               ),
-                            TextButton(
-                              onPressed: () {
-                                Processor.useResult(visibleSum);
-                                if (!widget.embedded) Navigator.pop(context);
-                              },
-                              style: TextButton.styleFrom(
-                                foregroundColor: model.panelTextColor,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                visualDensity: VisualDensity.compact,
+                              Wrap(
+                                spacing: 2,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (visibleAvg != null && visibleAvg.isFinite)
+                                    TextButton(
+                                      key: const ValueKey('history-use-avg'),
+                                      onPressed: () {
+                                        Processor.useResult(visibleAvg);
+                                        if (!widget.embedded) {
+                                          Navigator.pop(context);
+                                        }
+                                      },
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: model.panelTextColor,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: Text(strings.historyUseAverage),
+                                    ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Processor.useResult(visibleSum);
+                                      if (!widget.embedded) {
+                                        Navigator.pop(context);
+                                      }
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: model.panelTextColor,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: Text(strings.historyUseSum),
+                                  ),
+                                ],
                               ),
-                              child: Text(strings.historyUseSum),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
         ],
       ],
     );
@@ -855,6 +919,7 @@ class _HistorySheetState extends State<HistorySheet> {
             backgroundColor: model.backgroundColor,
             body: SafeArea(
               top: false,
+              bottom: false,
               child: Builder(
                 builder: (context) => _contents(context, model),
               ),
@@ -891,6 +956,7 @@ class _HistorySheetState extends State<HistorySheet> {
                   backgroundColor: model.backgroundColor,
                   body: SafeArea(
                     top: false,
+                    bottom: false,
                     child: Builder(
                       builder: (context) => _contents(context, model),
                     ),
@@ -903,6 +969,128 @@ class _HistorySheetState extends State<HistorySheet> {
       ),
     );
   }
+}
+
+/// Makes room for a new calculation instead of pushing the others down at once,
+/// and closes the gap of a deleted one.
+class _HistoryRow extends StatefulWidget {
+  const _HistoryRow({
+    super.key,
+    required this.heading,
+    required this.isHeadingOfRow,
+    required this.isNew,
+    required this.onGone,
+    required this.child,
+  });
+
+  final Widget? heading;
+
+  /// Whether the [heading] comes and goes with this row.
+  final bool isHeadingOfRow;
+  final bool isNew;
+
+  /// Set once the calculation is deleted, to be called when the gap is closed.
+  final VoidCallback? onGone;
+  final Widget child;
+
+  @override
+  State<_HistoryRow> createState() => _HistoryRowState();
+}
+
+class _HistoryRowState extends State<_HistoryRow>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.medium,
+    value: widget.isNew || widget.onGone != null ? 0 : 1,
+  );
+  late final _size = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.emphasized,
+    reverseCurve: AppMotion.exitCurve,
+  );
+
+  /// How often the calculation was restored before its row was gone. What had
+  /// been swiped aside has to be there again.
+  int _returns = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onGone == null) return;
+    // It was scrolled out of the list before the gap was closed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onGone?.call();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_HistoryRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.onGone == null) == (widget.onGone == null)) return;
+    if (widget.onGone == null) {
+      _returns++;
+      unawaited(_controller.forward());
+    } else {
+      unawaited(
+        _controller.reverse().whenComplete(() {
+          if (mounted) widget.onGone?.call();
+        }),
+      );
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller.value > 0 || widget.onGone != null) return;
+    if (AppMotion.reduceMotion(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _size.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.heading case final heading?)
+        SizeTransition(
+          key: const ValueKey('heading'),
+          sizeFactor: widget.isHeadingOfRow ? _size : kAlwaysCompleteAnimation,
+          alignment: Alignment.bottomCenter,
+          child: FadeTransition(
+            opacity: widget.isHeadingOfRow
+                ? _controller
+                : kAlwaysCompleteAnimation,
+            child: SizedBox(width: double.infinity, child: heading),
+          ),
+        ),
+      SizeTransition(
+        key: const ValueKey('row'),
+        sizeFactor: _size,
+        alignment: Alignment.bottomCenter,
+        child: FadeTransition(
+          opacity: _controller,
+          child: IgnorePointer(
+            ignoring: widget.onGone != null,
+            child: KeyedSubtree(
+              key: ValueKey(('return', _returns)),
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _HistoryNameDialog extends StatefulWidget {
@@ -959,7 +1147,6 @@ class _HistoryNameDialogState extends State<_HistoryNameDialog> {
             labelText: strings.historyCalculationName,
             labelStyle: textStyle,
             errorStyle: textStyle,
-            border: const OutlineInputBorder(),
           ),
         ),
       ),
@@ -1049,7 +1236,6 @@ class _HistoryEditorState extends State<_HistoryEditor> {
           errorText: _hasError ? strings.historyInvalidExpression : null,
           errorStyle: textStyle,
           errorMaxLines: 3,
-          border: const OutlineInputBorder(),
         ),
       ),
       actions: [

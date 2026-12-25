@@ -199,14 +199,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(Processor.rerunHistory('1234.5 × 2'), isTrue);
     await tester.pumpAndSettle();
-    expect(find.text('1234,5 × 2 ='), findsOneWidget);
+    expect(find.text('1.234,5 × 2 ='), findsOneWidget);
 
     await tester.tap(find.byTooltip('History'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     Finder inSheet(String text) =>
         find.descendant(of: sheet, matching: find.text(text));
-    expect(inSheet('1234,5 × 2 ='), findsOneWidget);
+    expect(inSheet('1.234,5 × 2 ='), findsOneWidget);
     expect(inSheet('2.469'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('history-copy-bulk')));
     await tester.pump();
@@ -224,7 +224,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        inSheet('1234,5 × 2 ='),
+        inSheet('1.234,5 × 2 ='),
         visible ? findsOneWidget : findsNothing,
         reason: query,
       );

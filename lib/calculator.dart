@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -27,6 +29,7 @@ import 'package:simple_calculator/util/shake_listener.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
 
 class Calculator extends StatefulWidget {
   const Calculator({super.key});
@@ -282,13 +285,20 @@ class _CalculatorState extends State<Calculator> {
             ],
           );
         }
+        final keypadHeight = constraints.maxHeight * 2 / 3;
+        const margins = KeyPad.margin * 2;
+        final keypadWidth = KeyPad.sizeWithin(
+          math.max(0, constraints.maxWidth - margins),
+          keypadHeight,
+        ).width;
         return Column(
           children: [
-            Expanded(child: display),
+            Expanded(
+              // Keep the display and the keypad equally wide in low windows.
+              child: SizedBox(width: keypadWidth + margins, child: display),
+            ),
             ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight * 2 / 3,
-              ),
+              constraints: BoxConstraints(maxHeight: keypadHeight),
               child: keypad,
             ),
           ],
@@ -401,9 +411,9 @@ class _CalculatorState extends State<Calculator> {
                           builder: (_) => const PremiumPage(),
                         ),
                       ),
-                      icon: Icon(
-                        Icons.workspace_premium_outlined,
-                        color: toolbarColor,
+                      icon: IconTheme.merge(
+                        data: IconThemeData(color: toolbarColor),
+                        child: const ToolIcon.plain(PremiumPage.icon),
                       ),
                     ),
                   IconButton(
@@ -420,22 +430,30 @@ class _CalculatorState extends State<Calculator> {
                     builder: (_, state, _) => Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(
-                          tooltip: strings.undo,
-                          style: toolbarButtonStyle,
-                          onPressed: state.canUndo ? Processor.undo : null,
-                          color: toolbarColor,
-                          disabledColor: toolbarColor.withValues(alpha: 0.35),
-                          icon: const Icon(Icons.undo),
+                        TurnOnTap(
+                          turns: -0.1,
+                          enabled: state.canUndo,
+                          child: IconButton(
+                            tooltip: strings.undo,
+                            style: toolbarButtonStyle,
+                            onPressed: state.canUndo ? Processor.undo : null,
+                            color: toolbarColor,
+                            disabledColor: toolbarColor.withValues(alpha: 0.35),
+                            icon: const Icon(Icons.undo),
+                          ),
                         ),
-                        IconButton(
-                          key: const ValueKey('toolbar-redo-button'),
-                          tooltip: strings.redo,
-                          style: toolbarButtonStyle,
-                          onPressed: state.canRedo ? Processor.redo : null,
-                          color: toolbarColor,
-                          disabledColor: toolbarColor.withValues(alpha: 0.35),
-                          icon: const Icon(Icons.redo),
+                        TurnOnTap(
+                          turns: 0.1,
+                          enabled: state.canRedo,
+                          child: IconButton(
+                            key: const ValueKey('toolbar-redo-button'),
+                            tooltip: strings.redo,
+                            style: toolbarButtonStyle,
+                            onPressed: state.canRedo ? Processor.redo : null,
+                            color: toolbarColor,
+                            disabledColor: toolbarColor.withValues(alpha: 0.35),
+                            icon: const Icon(Icons.redo),
+                          ),
                         ),
                       ],
                     ),
@@ -573,24 +591,28 @@ class _AnimatedHistorySidebarState extends State<_AnimatedHistorySidebar>
     if (!widget.visible && _controller.isDismissed) {
       return const SizedBox.shrink();
     }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final t = AppMotion.emphasized.transform(_controller.value);
-        return ClipRect(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            widthFactor: t.clamp(0.0, 1.0),
-            child: Opacity(
-              opacity: t.clamp(0.0, 1.0),
-              child: Transform.translate(
-                offset: Offset((1 - t) * 24, 0),
-                child: child,
+    return EasedAnimation(
+      parent: _controller,
+      builder: (context, eased, child) => AnimatedBuilder(
+        animation: eased,
+        child: child,
+        builder: (context, child) {
+          final t = eased.value;
+          return ClipRect(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: t.clamp(0.0, 1.0),
+              child: Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset((1 - t) * 24, 0),
+                  child: child,
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -650,18 +672,10 @@ class _CorrectOperandDialogState extends State<_CorrectOperandDialog> {
     final model = context.watch<ThemeModel>();
     final ink = model.readableTextColor;
     final stale = _failure == OperandCorrection.stale;
-    final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: ink),
-    );
     return AlertDialog(
       key: const ValueKey('correct-operand-dialog'),
       scrollable: true,
       backgroundColor: model.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: model.panelBorderColor),
-      ),
       title: Text(
         widget.operand.position == OperandPosition.left
             ? strings.editFirstOperand
@@ -711,15 +725,6 @@ class _CorrectOperandDialogState extends State<_CorrectOperandDialog> {
             },
             errorStyle: TextStyle(color: ink),
             errorMaxLines: 3,
-            border: outline,
-            enabledBorder: outline,
-            focusedBorder: outline.copyWith(
-              borderSide: BorderSide(color: ink, width: 2),
-            ),
-            errorBorder: outline,
-            focusedErrorBorder: outline.copyWith(
-              borderSide: BorderSide(color: ink, width: 2),
-            ),
           ),
         ),
       ),

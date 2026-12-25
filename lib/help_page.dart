@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/util/app_motion.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class HelpPage extends StatelessWidget {
@@ -50,19 +51,14 @@ class HelpPage extends StatelessWidget {
       backgroundColor: model.backgroundColor,
       appBar: AppBar(
         backgroundColor: model.backgroundColor,
-        elevation: 0,
-        leading: BackButton(color: model.readableTextColor),
-        title: Text(
-          strings.helpAndShortcuts,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: model.readableTextColor),
-        ),
+        foregroundColor: model.readableTextColor,
+        title: PageTitle(strings.helpAndShortcuts),
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: pagePadding(context, side: 20, top: 16),
           children: [
             Align(
               alignment: Alignment.topCenter,

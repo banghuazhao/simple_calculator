@@ -4,6 +4,7 @@ import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/premium/scientific_history.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificHistoryPage extends StatelessWidget {
@@ -23,10 +24,11 @@ class ScientificHistoryPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: theme.backgroundColor,
         foregroundColor: theme.readableTextColor,
-        title: Text(strings.scientificHistory),
+        title: PageTitle(strings.scientificHistory),
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -40,7 +42,7 @@ class ScientificHistoryPage extends StatelessWidget {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: pagePadding(context, top: 8),
                     itemCount: entries.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {

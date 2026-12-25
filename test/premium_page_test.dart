@@ -18,11 +18,12 @@ import 'package:simple_calculator/util/quick_actions_service.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 
 class _FakeStore implements PremiumStore {
-  _FakeStore({this.entitlement});
+  _FakeStore({this.entitlement, this.outcome});
 
   static const price = '9,99\u00a0€';
   final updates = StreamController<bool>.broadcast();
   final Future<bool>? entitlement;
+  final Future<PremiumOutcome>? outcome;
 
   @override
   Stream<bool> get entitlementUpdates => updates.stream;
@@ -34,7 +35,8 @@ class _FakeStore implements PremiumStore {
   Future<String?> loadPrice() async => price;
 
   @override
-  Future<PremiumOutcome> purchase() async => PremiumOutcome.purchased;
+  Future<PremiumOutcome> purchase() async =>
+      await outcome ?? PremiumOutcome.purchased;
 
   @override
   Future<PremiumOutcome> restore() async => PremiumOutcome.notPurchased;
@@ -312,6 +314,57 @@ void main() {
     });
   }
 
+  testWidgets('waiting for the store moves nothing on the page', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await StorageManager.init();
+    final outcome = Completer<PremiumOutcome>();
+    final controller = PremiumController(
+      store: _FakeStore(outcome: outcome.future),
+      supported: true,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.loadProduct();
+    await tester.pumpWidget(CalculatorApp(premiumController: controller));
+    await tester.pumpAndSettle();
+    unawaited(
+      Navigator.of(tester.element(find.byType(Display)))
+          .push(MaterialPageRoute<void>(builder: (_) => const PremiumPage())),
+    );
+    await tester.pumpAndSettle();
+    final buy = find.text('Buy Premium · ${_FakeStore.price}');
+    final button = find.ancestor(
+      of: buy,
+      matching: find.bySubtype<FilledButton>(),
+    );
+    List<Rect> places() => [
+      tester.getRect(button),
+      tester.getRect(find.text('Restore purchases')),
+      tester.getRect(find.widgetWithText(ListTile, 'Scientific calculator')),
+    ];
+    final before = places();
+
+    await tester.tap(buy);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(places(), before);
+
+    outcome.complete(PremiumOutcome.cancelled);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
   testWidgets('buying from a preview unlocks every tool', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await StorageManager.init();
@@ -322,9 +375,8 @@ void main() {
     await tester.pumpWidget(CalculatorApp(premiumController: controller));
     await tester.pumpAndSettle();
     unawaited(
-      Navigator.of(tester.element(find.byType(Display))).push(
-        MaterialPageRoute<void>(builder: (_) => const PremiumPage()),
-      ),
+      Navigator.of(tester.element(find.byType(Display)))
+          .push(MaterialPageRoute<void>(builder: (_) => const PremiumPage())),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Graph'));
@@ -397,5 +449,40 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
     }
+  });
+
+  testWidgets('what is for buyers folds away once Premium is active', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await StorageManager.init();
+    final store = _FakeStore();
+    final controller = PremiumController(store: store, supported: true);
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await tester.pumpWidget(CalculatorApp(premiumController: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SwiftSum Premium'));
+    await tester.pumpAndSettle();
+    final buy = find.textContaining(_FakeStore.price);
+    final hint = find.text('Tap a tool to preview it.');
+    double top() => tester.getTopLeft(find.text('Graph')).dy;
+    expect(buy, findsOneWidget);
+    expect(hint, findsOneWidget);
+    final before = top();
+
+    store.updates.add(true);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final folding = top();
+    await tester.pumpAndSettle();
+    expect(find.text('Premium is active.'), findsOneWidget);
+    expect(buy, findsNothing);
+    expect(hint, findsNothing);
+    expect(folding, inExclusiveRange(top(), before));
+    expect(tester.takeException(), isNull);
   });
 }

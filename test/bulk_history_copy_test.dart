@@ -266,10 +266,11 @@ void main() {
 
     final search = find.byKey(const ValueKey('history-search'));
     const equation = '-1234567.5 ÷ 1000 =';
+    const shown = '-1,234,567.5 ÷ 1,000 =';
     for (final query in ['-1234.5675', '−1,234.5675', '−1,234,567.5 / 1,000']) {
       await tester.enterText(search, query);
       await tester.pumpAndSettle();
-      expect(find.text(equation), findsOneWidget, reason: query);
+      expect(find.text(shown), findsOneWidget, reason: query);
       expect(find.text('8 ÷ 2 ='), findsNothing, reason: query);
     }
 

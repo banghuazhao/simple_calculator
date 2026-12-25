@@ -22,6 +22,8 @@ import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
+import 'support/tool_harness.dart';
+
 void main() {
   group('calculator engine', () {
     late CalcState state;
@@ -184,7 +186,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(CalculatorKey),
-          matching: find.text(symbol),
+          matching: keyFace(symbol),
         ),
       );
       await tester.pumpAndSettle();
@@ -478,6 +480,8 @@ void main() {
       await press(tester, '=');
       expect(current(tester), '0');
       expect(Processor.historyLog.first.equation, '0.3 - 0.3 =');
+      // The sidebar shows a real minus sign.
+      expect(find.text('0.3 − 0.3 ='), findsOneWidget);
     });
 
     testWidgets('an unfinished calculation accepts a corrected operand', (

@@ -18,6 +18,8 @@ import 'package:simple_calculator/util/ad_consent.dart';
 import 'package:simple_calculator/util/backup_manager.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/desktop_window_helper.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
 import 'package:simple_calculator/util/app_motion.dart';
@@ -171,6 +173,7 @@ class _MorePageState extends State<MorePage> {
       trailing: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: value,
+          borderRadius: BorderRadius.circular(14),
           dropdownColor: model.backgroundColor,
           style: TextStyle(color: model.panelTextColor, fontSize: 14),
           onChanged: (selected) {
@@ -215,27 +218,19 @@ class _MorePageState extends State<MorePage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: Text(strings.settings),
-          leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),
+          title: PageTitle(strings.settings),
           backgroundColor: model.backgroundColor,
           foregroundColor: model.readableTextColor,
         ),
         backgroundColor: model.backgroundColor,
         body: SafeArea(
           top: false,
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: pagePadding(context, top: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -244,9 +239,7 @@ class _MorePageState extends State<MorePage> {
                         children: [
                           if (premiumSupported) ...[
                             ListTile(
-                              leading: const Icon(
-                                Icons.workspace_premium_outlined,
-                              ),
+                              leading: const ToolIcon.plain(PremiumPage.icon),
                               title: Text(strings.premium),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => Navigator.push<void>(
@@ -318,9 +311,7 @@ class _MorePageState extends State<MorePage> {
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
+                              child: ChipGroup(
                                 children: [
                                   for (final (filter, label) in [
                                     (_ThemeFilter.all, strings.themeFilterAll),
@@ -339,7 +330,6 @@ class _MorePageState extends State<MorePage> {
                                       ),
                                       label: Text(label),
                                       selected: _themeFilter == filter,
-                                      visualDensity: VisualDensity.compact,
                                       onSelected: (_) {
                                         if (_themeFilter == filter) return;
                                         setState(() => _themeFilter = filter);
@@ -486,7 +476,7 @@ class _MorePageState extends State<MorePage> {
                             color: model.panelBorderColor,
                           ),
                           ListTile(
-                            leading: const Icon(Icons.palette_outlined),
+                            leading: const ToolIcon.plain(CustomThemePage.icon),
                             title: Text(strings.customTheme),
                             subtitle: Text(strings.customThemeDescription),
                             trailing: Icon(
@@ -647,6 +637,10 @@ class _ThemePreview extends StatelessWidget {
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: onTap,
+                            // The card shrinks already. A ripple would cover
+                            // the colors it is about.
+                            splashFactory: NoSplash.splashFactory,
+                            highlightColor: Colors.transparent,
                             child: Align(
                               alignment: AlignmentDirectional.topEnd,
                               child: Padding(
@@ -961,17 +955,9 @@ class _BackupImportDialogState extends State<_BackupImportDialog> {
     final model = context.watch<ThemeModel>();
     final strings = S.of(context);
     final ink = model.readableTextColor;
-    final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: ink),
-    );
     return AlertDialog(
       scrollable: true,
       backgroundColor: model.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: model.panelBorderColor),
-      ),
       title: Text(strings.backupImport, style: TextStyle(color: ink)),
       content: SizedBox(
         width: 420,
@@ -988,11 +974,6 @@ class _BackupImportDialogState extends State<_BackupImportDialog> {
               decoration: InputDecoration(
                 hintText: strings.backupPasteHint,
                 hintStyle: TextStyle(color: ink.withValues(alpha: 0.6)),
-                border: outline,
-                enabledBorder: outline,
-                focusedBorder: outline.copyWith(
-                  borderSide: BorderSide(color: ink, width: 2),
-                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -1278,20 +1259,18 @@ class _MoreAppsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: model.backgroundColor,
       appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
         backgroundColor: model.backgroundColor,
         foregroundColor: model.readableTextColor,
-        title: Text(strings.MoreApps),
-        leading: BackButton(color: model.readableTextColor),
+        title: PageTitle(strings.MoreApps),
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: pagePadding(context, top: 8),
               itemCount: apps.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {

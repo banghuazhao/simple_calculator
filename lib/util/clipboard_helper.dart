@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:simple_calculator/generated/l10n.dart';
@@ -7,18 +8,50 @@ import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 
+/// Tells what was just copied.
+class CopyReport extends ChangeNotifier {
+  Object? source;
+
+  void _add(Object source) {
+    this.source = source;
+    notifyListeners();
+  }
+}
+
 class ClipboardHelper {
+  /// How long a message stays, and the check mark of what was copied.
+  static const messageDuration = Duration(milliseconds: 1200);
+
+  static final copied = CopyReport();
+
+  /// Whether the system itself shows what was copied, as Android does since
+  /// version 13. That would cover a message from here.
+  @visibleForTesting
+  static bool shownBySystem = false;
+
+  static Future<void> init() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    const channel = MethodChannel('com.appsbay.simple_calculator/clipboard');
+    shownBySystem = await channel.invokeMethod<bool>('shownBySystem') ?? false;
+  }
+
+  /// What [copyNumber] puts on the clipboard.
+  static String numberText(String number) =>
+      InputSettings.instance.localizeNumber(number);
+
   /// Copies a stored number with the user's decimal separator, ungrouped so it
   /// can be pasted into other apps.
   static Future<void> copyNumber(BuildContext context, String number) async {
     if (number == 'Error') return;
-    await copy(context, InputSettings.instance.localizeNumber(number));
+    await copy(context, numberText(number));
   }
 
+  /// The [CopyIcon] of the [source], by default the text itself, confirms it.
   static Future<void> copy(
     BuildContext context,
     String text, {
     String? confirmation,
+    Object? source,
   }) async {
     try {
       await Clipboard.setData(ClipboardData(text: text));
@@ -27,9 +60,12 @@ class ClipboardHelper {
       return;
     }
     if (!context.mounted) return;
+    copied._add(source ?? text);
     // Feedback is optional; it must not delay successful copy confirmation.
     unawaited(InputFeedback.mediumImpact());
-    showMessage(context, confirmation ?? S.of(context).copied);
+    if (confirmation != null || !shownBySystem) {
+      showMessage(context, confirmation ?? S.of(context).copied);
+    }
   }
 
   /// Reads the clipboard and enters it as the current number when it is a
@@ -65,7 +101,7 @@ class ClipboardHelper {
             textAlign: TextAlign.center,
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
-          duration: const Duration(milliseconds: 1200),
+          duration: messageDuration,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(

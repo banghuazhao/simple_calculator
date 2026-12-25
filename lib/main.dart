@@ -11,9 +11,11 @@ import 'package:simple_calculator/premium/premium_controller.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
+import 'package:simple_calculator/util/theme_cross_fade.dart';
 import 'package:simple_calculator/util/theme_model.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
 import 'package:simple_calculator/util/ads_manager.dart';
-import 'package:simple_calculator/util/app_motion.dart';
+import 'package:simple_calculator/util/clipboard_helper.dart';
 import 'package:simple_calculator/util/desktop_window_helper.dart';
 import 'package:simple_calculator/util/in_app_reviewer_helper.dart';
 import 'package:simple_calculator/util/local_storage.dart';
@@ -68,6 +70,7 @@ Future<void> main() async {
           ]);
         }),
       );
+      unawaited(_runOptionalService('clipboard', ClipboardHelper.init));
     }
     if (Platform.isMacOS) {
       unawaited(_runOptionalService('desktop window', () async {
@@ -122,6 +125,7 @@ class CalculatorApp extends StatefulWidget {
 
 class _CalculatorAppState extends State<CalculatorApp>
     with WidgetsBindingObserver {
+  final _navigatorObservers = <NavigatorObserver>[OpenPages()];
   Timer? _windowSaveTimer;
   Brightness _platformBrightness =
       WidgetsBinding.instance.platformDispatcher.platformBrightness;
@@ -191,6 +195,7 @@ class _CalculatorAppState extends State<CalculatorApp>
           return MaterialApp(
             theme: themeModel.accessibilityTheme,
             debugShowCheckedModeBanner: false,
+            navigatorObservers: _navigatorObservers,
             localizationsDelegates: const [
               S.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -220,17 +225,18 @@ class _CalculatorAppState extends State<CalculatorApp>
             builder: (context, appChild) {
               final resolved = themeModel.resolvedTheme(Theme.of(context));
               final ink = resolved.colorScheme.primary;
-              return AnimatedTheme(
-                data: resolved,
-                duration: AppMotion.duration(context, AppMotion.theme),
-                curve: AppMotion.curve,
-                // MaterialApp sets these from its own, default purple theme.
-                child: DefaultSelectionStyle(
-                  cursorColor: ink,
-                  selectionColor: ink.withValues(alpha: 0.3),
-                  child: AnnotatedRegion<SystemUiOverlayStyle>(
-                    value: themeModel.systemOverlayStyle,
-                    child: appChild ?? const SizedBox.shrink(),
+              return ThemeCrossFade(
+                theme: themeModel.palette,
+                child: Theme(
+                  data: resolved,
+                  // MaterialApp sets these from its own, default purple theme.
+                  child: DefaultSelectionStyle(
+                    cursorColor: ink,
+                    selectionColor: ink.withValues(alpha: 0.3),
+                    child: AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: themeModel.systemOverlayStyle,
+                      child: appChild ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               );

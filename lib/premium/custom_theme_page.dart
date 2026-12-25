@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/util/app_motion.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class CustomThemePage extends StatefulWidget {
   const CustomThemePage({super.key});
+
+  static const icon = Icons.palette_outlined;
 
   @override
   State<CustomThemePage> createState() => _CustomThemePageState();
@@ -207,15 +210,16 @@ class _CustomThemePageState extends State<CustomThemePage> {
       appBar: AppBar(
         backgroundColor: model.backgroundColor,
         foregroundColor: ink,
-        title: Text(strings.customTheme),
+        title: PageTitle(strings.customTheme, icon: CustomThemePage.icon),
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: pagePadding(context),
               children: [
                 AnimatedContainer(
                   duration: previewDuration,

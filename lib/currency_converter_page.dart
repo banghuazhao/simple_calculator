@@ -8,8 +8,11 @@ import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/tool_keypad.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
 import 'package:simple_calculator/util/currency_converter.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 String _formatMoney(double value) =>
@@ -17,6 +20,8 @@ String _formatMoney(double value) =>
 
 class CurrencyConverterPage extends StatefulWidget {
   const CurrencyConverterPage({super.key});
+
+  static const icon = Icons.currency_exchange;
 
   @override
   State<CurrencyConverterPage> createState() => _CurrencyConverterPageState();
@@ -128,33 +133,15 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
     String value,
     ValueChanged<String> onChanged,
   ) {
-    final model = context.watch<ThemeModel>();
-    return InputDecorator(
-      decoration: InputDecoration(labelText: label),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          dropdownColor: model.panelColor,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: model.panelTextColor),
-          onChanged: (selected) {
-            if (selected != null) onChanged(selected);
-          },
-          items: [
-            for (final c in CurrencyConverterStore.currencies)
-              DropdownMenuItem(
-                value: c.code,
-                child: Text(
-                  '${c.code} (${c.symbol}) — ${c.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-        ),
-      ),
+    return PickerField<String>(
+      label: label,
+      value: value,
+      values: [for (final c in CurrencyConverterStore.currencies) c.code],
+      textOf: (code) {
+        final c = CurrencyConverterStore.infoFor(code);
+        return '${c.code} (${c.symbol}) — ${c.name}';
+      },
+      onChanged: onChanged,
     );
   }
 
@@ -164,16 +151,6 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
     final model = context.watch<ThemeModel>();
     final theme = Theme.of(context);
     final foreground = model.readableTextColor;
-    final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: model.highContrastEnabled ? foreground : model.panelBorderColor,
-      ),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: foreground, width: 2),
-    );
     final displayValue = Processor.currentNumericValue;
 
     return ListenableBuilder(
@@ -213,16 +190,6 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
               onSurface: model.panelTextColor,
               onSurfaceVariant: foreground,
             ),
-            inputDecorationTheme: InputDecorationTheme(
-              filled: !model.highContrastEnabled,
-              fillColor: model.panelColor,
-              border: fieldBorder,
-              enabledBorder: fieldBorder,
-              focusedBorder: focusedBorder,
-              errorBorder: fieldBorder,
-              focusedErrorBorder: focusedBorder,
-              errorStyle: TextStyle(color: foreground),
-            ),
           ),
           child: Scaffold(
             backgroundColor: model.backgroundColor,
@@ -230,7 +197,10 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
               backgroundColor: model.backgroundColor,
               foregroundColor: foreground,
               leading: const ToolBackButton(),
-              title: Text(strings.currencyConverter),
+              title: PageTitle(
+                strings.currencyConverter,
+                icon: CurrencyConverterPage.icon,
+              ),
               actions: [
                 IconButton(
                   key: const ValueKey('currency-pin-button'),
@@ -275,6 +245,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
             ),
             body: SafeArea(
               top: false,
+              bottom: false,
               child: ToolKeypadHost(
                 results: [ToolResult('$_from → $_to', resultText)],
                 child: ConstrainedBox(
@@ -282,7 +253,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    padding: pagePadding(context),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -363,21 +334,43 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                 ),
                               ),
                             );
+                            // Each field keeps its choice and trades places.
+                            final swapped = (_swapTurns * 2).round().isOdd;
                             if (wide) {
                               return Row(
                                 children: [
-                                  Expanded(child: fromField),
+                                  Expanded(
+                                    key: ValueKey(swapped),
+                                    child: SlideToPlace(
+                                      trigger: _swapTurns,
+                                      child: fromField,
+                                    ),
+                                  ),
                                   swap,
-                                  Expanded(child: toField),
+                                  Expanded(
+                                    key: ValueKey(!swapped),
+                                    child: SlideToPlace(
+                                      trigger: _swapTurns,
+                                      child: toField,
+                                    ),
+                                  ),
                                 ],
                               );
                             }
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                fromField,
+                                SlideToPlace(
+                                  key: ValueKey(swapped),
+                                  trigger: _swapTurns,
+                                  child: fromField,
+                                ),
                                 Align(child: swap),
-                                toField,
+                                SlideToPlace(
+                                  key: ValueKey(!swapped),
+                                  trigger: _swapTurns,
+                                  child: toField,
+                                ),
                               ],
                             );
                           },
@@ -421,23 +414,28 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                                 final resultLabel =
                                                     resultText ??
                                                     strings.formulaNoResult;
-                                                return AnimatedValueSwitcher(
-                                                  valueKey: resultLabel,
-                                                  child: SelectableText(
-                                                    resultLabel,
-                                                    key: const ValueKey(
-                                                      'currency-result-text',
+                                                final style = theme
+                                                    .textTheme
+                                                    .headlineSmall!
+                                                    .copyWith(
+                                                      color:
+                                                          model.panelTextColor,
+                                                      fontFeatures: const [
+                                                        FontFeature.tabularFigures(),
+                                                      ],
+                                                    );
+                                                return NumberHero.result(
+                                                  text: resultLabel,
+                                                  style: style,
+                                                  child: AnimatedValueSwitcher(
+                                                    valueKey: resultLabel,
+                                                    child: SelectableText(
+                                                      resultLabel,
+                                                      key: const ValueKey(
+                                                        'currency-result-text',
+                                                      ),
+                                                      style: style,
                                                     ),
-                                                    style: theme
-                                                        .textTheme
-                                                        .headlineSmall
-                                                        ?.copyWith(
-                                                          color: model
-                                                              .panelTextColor,
-                                                          fontFeatures: const [
-                                                            FontFeature.tabularFigures(),
-                                                          ],
-                                                        ),
                                                   ),
                                                 );
                                               },
@@ -454,8 +452,10 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                                 ),
                                                 tooltip: strings.copyResult,
                                                 color: model.panelTextColor,
-                                                icon: const Icon(
-                                                  Icons.copy_outlined,
+                                                icon: CopyIcon(
+                                                  ClipboardHelper.numberText(
+                                                    result.toStringAsFixed(2),
+                                                  ),
                                                 ),
                                                 onPressed: () =>
                                                     ClipboardHelper.copyNumber(
@@ -507,9 +507,13 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                 ),
                               ),
                             ),
-                            if (isCustom) ...[
-                              const SizedBox(width: 8),
-                              IconButton(
+                            AnimatedReveal(
+                              visible: isCustom,
+                              alignment: Alignment.centerRight,
+                              slideOffset: const Offset(0.3, 0),
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: IconButton(
                                 key: const ValueKey('currency-reset-rate'),
                                 tooltip: strings.currencyResetRate,
                                 color: foreground,
@@ -519,7 +523,8 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                   _syncRateController();
                                 },
                               ),
-                            ],
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -528,12 +533,7 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                             minimumSize: const Size(0, 48),
                           ),
                           onPressed: validResult
-                              ? () {
-                                  Processor.useResult(result);
-                                  Navigator.of(
-                                    context,
-                                  ).popUntil((route) => route.isFirst);
-                                }
+                              ? () => useInCalculator(context, result)
                               : null,
                           icon: const Icon(Icons.calculate_outlined),
                           label: Text(strings.reuseResult),
@@ -552,10 +552,8 @@ class _CurrencyConverterPageState extends State<CurrencyConverterPage> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Wrap(
+                              ChipGroup(
                                 key: const ValueKey('currency-pinned-pairs'),
-                                spacing: 8,
-                                runSpacing: 6,
                                 children: [
                                   for (final pair in _store.pinnedPairs)
                                     ActionChip(

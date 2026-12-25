@@ -239,7 +239,9 @@ class _ToolKeypadHostState extends State<ToolKeypadHost> {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final short = constraints.maxHeight < _shortWindow;
+            final height =
+                constraints.maxHeight - MediaQuery.paddingOf(context).bottom;
+            final short = height < _shortWindow;
             final beside =
                 short &&
                 _fields.isNotEmpty &&
@@ -249,12 +251,12 @@ class _ToolKeypadHostState extends State<ToolKeypadHost> {
                 !keypadOpen &&
                 widget.editingText &&
                 isTouchPlatform &&
-                constraints.maxHeight >= _minHeightForResults;
+                height >= _minHeightForResults;
             final rowHeight =
-                (constraints.maxHeight *
-                        (compact ? 0.28 : 0.36) /
-                        (compact ? 2 : 4))
-                    .clamp(compact ? 44.0 : 48.0, 56.0);
+                (height * (compact ? 0.28 : 0.36) / (compact ? 2 : 4)).clamp(
+                  compact ? 44.0 : 48.0,
+                  56.0,
+                );
             final border = BorderSide(color: model.panelBorderColor);
             return Flex(
               direction: beside ? Axis.horizontal : Axis.vertical,
@@ -290,25 +292,28 @@ class _ToolKeypadHostState extends State<ToolKeypadHost> {
                               ? BorderDirectional(start: border)
                               : BorderDirectional(top: border),
                         ),
-                        child: Center(
-                          heightFactor: beside ? null : 1,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _ToolResults(widget.results),
-                                if (keypadOpen)
-                                  // Beside the page, the height is limited.
-                                  Flexible(
-                                    flex: beside ? 1 : 0,
-                                    child: _keypad(
-                                      context,
-                                      compact: compact,
-                                      rowHeight: rowHeight,
+                        child: SafeArea(
+                          top: false,
+                          child: Center(
+                            heightFactor: beside ? null : 1,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 520),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _ToolResults(widget.results),
+                                  if (keypadOpen)
+                                    // Beside the page, the height is limited.
+                                    Flexible(
+                                      flex: beside ? 1 : 0,
+                                      child: _keypad(
+                                        context,
+                                        compact: compact,
+                                        rowHeight: rowHeight,
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -360,10 +365,18 @@ class _ToolResults extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        if (result.isBest) ...[
-                          Icon(Icons.check_circle, size: 14, color: ink),
-                          const SizedBox(width: 4),
-                        ],
+                        AnimatedReveal(
+                          visible: result.isBest,
+                          slideOffset: Offset.zero,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 4),
+                            child: Icon(
+                              Icons.check_circle,
+                              size: 14,
+                              color: ink,
+                            ),
+                          ),
+                        ),
                         Flexible(
                           child: Text(
                             result.label,

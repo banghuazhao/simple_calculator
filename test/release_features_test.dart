@@ -182,7 +182,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.digit9, character: '9');
       await tester.pumpAndSettle();
       expect(current(tester), '0');
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await press(tester, '1');
       expect(vibrations, 0);

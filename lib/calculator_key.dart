@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
@@ -34,6 +35,10 @@ abstract class Keys {
   static const KeySymbol nine = KeySymbol('9');
 }
 
+/// The height of a key's cell on a typical phone. Larger keys get a larger
+/// label and rounder corners, so that they keep the same look on a tablet.
+const _designHeight = 84.0;
+
 class CalculatorKey extends StatefulWidget {
   const CalculatorKey({
     super.key,
@@ -58,25 +63,28 @@ class CalculatorKey extends StatefulWidget {
 
 class _CalculatorKeyState extends State<CalculatorKey>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 75),
-    reverseDuration: const Duration(milliseconds: 165),
-  );
-  late final Animation<double> _scale = Tween<double>(
-    begin: 1.0,
-    end: 0.935,
-  ).animate(
-    CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-      reverseCurve: const Cubic(0.18, 1.12, 0.36, 1.0),
-    ),
-  );
+  late final AnimationController _controller =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 75),
+        reverseDuration: const Duration(milliseconds: 165),
+      )..addStatusListener((status) {
+        if (status.isCompleted && !_held) _release();
+      });
+  late final Animation<double> _scale = Tween<double>(begin: 1.0, end: 0.935)
+      .animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Curves.easeOutCubic,
+          // Flipped, because a curve runs backwards on the way out.
+          reverseCurve: const Cubic(0.18, 1.12, 0.36, 1.0).flipped,
+        ),
+      );
 
   Timer? _holdDelay;
   Timer? _repeatTimer;
   bool _repeated = false;
+  bool _held = false;
   bool _pressed = false;
   bool _hovered = false;
 
@@ -100,11 +108,27 @@ class _CalculatorKeyState extends State<CalculatorKey>
     }
   }
 
-  void _onTapDown(TapDownDetails _) {
-    _repeated = false;
+  /// Reacts to the touch itself. A key that also has a long press only learns
+  /// of a tap once it is over, too late to look or feel pressed.
+  void _onPointerDown(PointerDownEvent event) {
+    if (event.buttons != kPrimaryButton) return;
+    _held = true;
     _setPressed(true);
     unawaited(InputFeedback.keyClick());
     if (!AppMotion.reduceMotion(context)) _controller.forward();
+  }
+
+  void _release() {
+    _held = false;
+    // Goes all the way down first: a tap on a trackpad can be over before the
+    // next frame, and would not show at all.
+    if (_controller.status == AnimationStatus.forward) return;
+    _setPressed(false);
+    _controller.reverse();
+  }
+
+  void _onTapDown(TapDownDetails _) {
+    _repeated = false;
     if (widget.symbol == Keys.back) {
       _cancelRepeat();
       _holdDelay = Timer(const Duration(milliseconds: 380), () {
@@ -125,8 +149,7 @@ class _CalculatorKeyState extends State<CalculatorKey>
 
   void _onTapUp(TapUpDetails _) {
     _cancelRepeat();
-    _setPressed(false);
-    _controller.reverse();
+    _release();
     if (!_repeated) {
       _fireKey();
     }
@@ -143,23 +166,20 @@ class _CalculatorKeyState extends State<CalculatorKey>
 
   void _onSemanticTap() {
     unawaited(InputFeedback.keyClick());
-    _setPressed(false);
-    _controller.reverse();
+    _release();
     _fireKey();
   }
 
   void _onTapCancel() {
     _cancelRepeat();
     _repeated = false;
-    _setPressed(false);
-    _controller.reverse();
+    _release();
   }
 
   void _onLongPress() {
     _cancelRepeat();
     _repeated = false;
-    _setPressed(false);
-    _controller.reverse();
+    _release();
     unawaited(InputFeedback.mediumImpact());
     widget.onLongPress?.call();
   }
@@ -243,67 +263,82 @@ class _CalculatorKeyState extends State<CalculatorKey>
       builder: (context, _) {
         final displayLabel =
             widget.labelOverride ??
-            (widget.symbol == Keys.decimal
-                ? InputSettings.instance.decimalSeparator
-                : widget.symbol.value);
-        final keyFace = SizedBox.square(
-          dimension: kMinInteractiveDimension,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: AnimatedContainer(
-              duration: surfaceDuration,
-              curve: AppMotion.curve,
-              decoration: BoxDecoration(
-                color: color,
-                border: model.highContrastEnabled
-                    ? Border.all(
-                        color: isActive ? Colors.yellowAccent : Colors.white,
-                        width: isActive ? 2.5 : 1.5,
-                      )
-                    : isActive
-                    ? Border.all(color: baseColor, width: 2.5)
-                    : isEquals
-                    ? Border.all(
-                        color: foreground.withValues(alpha: 0.5),
-                        width: 2,
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(
-                  !reduceMotion && _pressed ? 22 : 16,
-                ),
-              ),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AnimatedDefaultTextStyle(
-                    duration: surfaceDuration,
-                    curve: AppMotion.curve,
-                    style: style,
-                    child: labelDuration == Duration.zero
-                        ? Text(displayLabel)
-                        : AnimatedSwitcher(
-                            duration: labelDuration,
-                            switchInCurve: AppMotion.emphasized,
-                            switchOutCurve: AppMotion.exitCurve,
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: animation.drive(
-                                      Tween<double>(begin: 0.82, end: 1.0),
-                                    ),
-                                    child: child,
-                                  ),
-                                ),
-                            child: Text(
-                              displayLabel,
-                              key: ValueKey(displayLabel),
-                            ),
-                          ),
-                  ),
-                ),
+            switch (widget.symbol) {
+              Keys.decimal => InputSettings.instance.decimalSeparator,
+              _ => InputSettings.typesetOperators(widget.symbol.value),
+            };
+
+        Widget face(double scale) => Padding(
+          padding: const EdgeInsets.all(4),
+          child: AnimatedContainer(
+            duration: surfaceDuration,
+            curve: AppMotion.curve,
+            decoration: BoxDecoration(
+              color: color,
+              border: model.highContrastEnabled
+                  ? Border.all(
+                      color: isActive ? Colors.yellowAccent : Colors.white,
+                      width: isActive ? 2.5 : 1.5,
+                    )
+                  : isActive
+                  ? Border.all(color: baseColor, width: 2.5)
+                  : isEquals
+                  ? Border.all(
+                      color: foreground.withValues(alpha: 0.5),
+                      width: 2,
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(
+                (!reduceMotion && _pressed ? 22 : 16) * scale,
               ),
             ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: widget.symbol == Keys.back
+                    // The ⌫ character looks different on every platform.
+                    ? Icon(
+                        Icons.backspace_outlined,
+                        size: 24 * scale,
+                        color: foreground,
+                      )
+                    : AnimatedDefaultTextStyle(
+                        duration: surfaceDuration,
+                        curve: AppMotion.curve,
+                        style: style.copyWith(
+                          fontSize: (style.fontSize ?? 24) * scale,
+                        ),
+                        child: labelDuration == Duration.zero
+                            ? Text(displayLabel)
+                            : AnimatedSwitcher(
+                                duration: labelDuration,
+                                switchInCurve: AppMotion.emphasized,
+                                switchOutCurve: AppMotion.exitCurve,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: animation.drive(
+                                          Tween<double>(begin: 0.82, end: 1.0),
+                                        ),
+                                        child: child,
+                                      ),
+                                    ),
+                                child: Text(
+                                  displayLabel,
+                                  key: ValueKey(displayLabel),
+                                ),
+                              ),
+                      ),
+              ),
+            ),
+          ),
+        );
+        final keyFace = SizedBox.square(
+          dimension: kMinInteractiveDimension,
+          child: LayoutBuilder(
+            builder: (_, constraints) =>
+                face((constraints.maxHeight / _designHeight).clamp(1.0, 1.7)),
           ),
         );
 
@@ -326,14 +361,19 @@ class _CalculatorKeyState extends State<CalculatorKey>
             cursor: SystemMouseCursors.click,
             onEnter: (_) => setState(() => _hovered = true),
             onExit: (_) => setState(() => _hovered = false),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTapDown: _onTapDown,
-              onTapUp: _onTapUp,
-              onTapCancel: _onTapCancel,
-              onLongPress: widget.onLongPress == null ? null : _onLongPress,
-              child: interactiveFace,
+            child: Listener(
+              onPointerDown: _onPointerDown,
+              onPointerUp: (_) => _release(),
+              onPointerCancel: (_) => _release(),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTapDown: _onTapDown,
+                onTapUp: _onTapUp,
+                onTapCancel: _onTapCancel,
+                onLongPress: widget.onLongPress == null ? null : _onLongPress,
+                child: interactiveFace,
+              ),
             ),
           ),
         );

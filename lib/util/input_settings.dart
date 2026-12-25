@@ -72,12 +72,19 @@ class InputSettings extends ChangeNotifier {
 
   static final _expressionNumber = RegExp(r'\d+(?:\.\d*)?(?:[eE][+-]?\d+)?');
 
-  /// Formats every number in a stored calculation such as "1234.5 × 2 =".
-  String formatDisplayExpression(String expression) =>
-      expression.replaceAllMapped(
-        _expressionNumber,
-        (match) => formatDisplayNumber(match[0]!),
-      );
+  /// Writes a stored calculation such as "1234.5 - 2 =" for reading, with
+  /// numbers and operators as on the display.
+  String formatDisplayExpression(String expression) => typesetOperators(
+    expression.replaceAllMapped(
+      _expressionNumber,
+      (match) => formatDisplayNumber(match[0]!),
+    ),
+  );
+
+  /// Draws the minus between two operands as a real minus sign. A hyphen is too
+  /// short to stand next to + × ÷, but it is what copied text should contain.
+  static String typesetOperators(String expression) =>
+      expression == '-' ? '−' : expression.replaceAll(' - ', ' − ');
 
   /// Writes a stored number for a text field or the clipboard: with the
   /// chosen decimal separator, but without thousands separators.

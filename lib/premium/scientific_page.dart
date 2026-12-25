@@ -12,8 +12,11 @@ import 'package:simple_calculator/premium/scientific_history_page.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
 import 'package:simple_calculator/util/input_feedback.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
@@ -24,6 +27,8 @@ class ScientificPage extends StatefulWidget {
     this.canUse,
     this.initialExpression = '',
   });
+
+  static const icon = Icons.functions;
 
   static const anglePreferenceKey = 'scientific_angle_mode';
 
@@ -358,8 +363,7 @@ class _ScientificPageState extends State<ScientificPage> {
 
   void _useResult(double result) {
     if (widget.canUse?.call() == false) return;
-    Processor.useResult(result);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    useInCalculator(context, result);
   }
 
   String _formatResult(double value) {
@@ -415,16 +419,6 @@ class _ScientificPageState extends State<ScientificPage> {
 
   Widget _editor(S strings, ThemeModel model, bool useTouchKeyboard) {
     final ink = model.readableTextColor;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: model.highContrastEnabled ? ink : model.panelBorderColor,
-      ),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: ink, width: 2),
-    );
     final error = _errorText(strings);
     final result = _result;
     final displayedResult = result == null ? null : _formatResult(result);
@@ -432,6 +426,10 @@ class _ScientificPageState extends State<ScientificPage> {
         ? _evaluatePreview()
         : null;
     final textStyle = TextStyle(color: ink);
+    final resultStyle = Theme.of(context).textTheme.headlineSmall!.copyWith(
+      color: model.panelTextColor,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     ChoiceChip angleChip(String label, bool degrees) => ChoiceChip(
       label: Text(label),
@@ -467,13 +465,6 @@ class _ScientificPageState extends State<ScientificPage> {
             errorText: error,
             errorStyle: textStyle,
             errorMaxLines: 4,
-            border: border,
-            enabledBorder: border,
-            focusedBorder: focusedBorder,
-            errorBorder: border,
-            focusedErrorBorder: focusedBorder,
-            filled: !model.highContrastEnabled,
-            fillColor: model.panelColor,
             suffixIcon: IconButton(
               tooltip: strings.clearInput,
               color: ink,
@@ -529,34 +520,37 @@ class _ScientificPageState extends State<ScientificPage> {
           ),
         ),
         const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        ChipGroup(
           children: [
             angleChip(strings.scientificDegrees, true),
             angleChip(strings.scientificRadians, false),
             Tooltip(
               message: strings.scientificEngineeringNotation,
-              child: FilterChip(
-                label: const Text('ENG'),
+              child: SmoothChip(
                 selected: _engineering,
-                onSelected: (selected) => setState(() {
-                  _engineering = selected;
-                  if (selected) _fraction = false;
-                }),
+                child: FilterChip(
+                  label: const Text('ENG'),
+                  selected: _engineering,
+                  onSelected: (selected) => setState(() {
+                    _engineering = selected;
+                    if (selected) _fraction = false;
+                  }),
+                ),
               ),
             ),
             Tooltip(
               message: strings.scientificFraction,
-              child: FilterChip(
-                key: const ValueKey('scientific-fraction-chip'),
-                label: const Text('a/b'),
+              child: SmoothChip(
                 selected: _fraction,
-                onSelected: (selected) => setState(() {
-                  _fraction = selected;
-                  if (selected) _engineering = false;
-                }),
+                child: FilterChip(
+                  key: const ValueKey('scientific-fraction-chip'),
+                  label: const Text('a/b'),
+                  selected: _fraction,
+                  onSelected: (selected) => setState(() {
+                    _fraction = selected;
+                    if (selected) _engineering = false;
+                  }),
+                ),
               ),
             ),
           ],
@@ -593,20 +587,16 @@ class _ScientificPageState extends State<ScientificPage> {
                                   style: TextStyle(color: model.panelTextColor),
                                 ),
                                 if (displayedResult != null)
-                                  AnimatedValueSwitcher(
-                                    valueKey: displayedResult,
-                                    scale: true,
-                                    child: SelectableText(
-                                      displayedResult,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineSmall
-                                          ?.copyWith(
-                                            color: model.panelTextColor,
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures(),
-                                            ],
-                                          ),
+                                  NumberHero.result(
+                                    text: displayedResult,
+                                    style: resultStyle,
+                                    child: AnimatedValueSwitcher(
+                                      valueKey: displayedResult,
+                                      scale: true,
+                                      child: SelectableText(
+                                        displayedResult,
+                                        style: resultStyle,
+                                      ),
                                     ),
                                   ),
                               ],
@@ -616,8 +606,8 @@ class _ScientificPageState extends State<ScientificPage> {
                         if (displayedResult != null)
                           IconButton(
                             tooltip: strings.copyResult,
-                            icon: Icon(
-                              Icons.copy_outlined,
+                            icon: CopyIcon(
+                              displayedResult,
                               color: model.panelTextColor,
                             ),
                             onPressed: () =>
@@ -738,10 +728,8 @@ class _ScientificPageState extends State<ScientificPage> {
                 alignment: AlignmentDirectional.topStart,
                 children: [...previousChildren, ?currentChild],
               ),
-              child: Wrap(
+              child: ChipGroup(
                 key: ValueKey(_secondFunctions),
-                spacing: 8,
-                runSpacing: 4,
                 children: [
                   FilterChip(
                     key: const ValueKey('scientific-2nd-chip'),
@@ -805,7 +793,10 @@ class _ScientificPageState extends State<ScientificPage> {
         appBar: AppBar(
           backgroundColor: model.backgroundColor,
           foregroundColor: ink,
-          title: Text(strings.scientificCalculator),
+          title: PageTitle(
+            strings.scientificCalculator,
+            icon: ScientificPage.icon,
+          ),
           actions: [
             if (mobile)
               IconButton(
@@ -825,7 +816,7 @@ class _ScientificPageState extends State<ScientificPage> {
             IconButton(
               tooltip: strings.programmerMode,
               onPressed: _openProgrammer,
-              icon: const Icon(Icons.memory),
+              icon: const ToolIcon.plain(ProgrammerPage.icon),
             ),
             IconButton(
               tooltip: strings.scientificHistory,
@@ -835,12 +826,13 @@ class _ScientificPageState extends State<ScientificPage> {
             IconButton(
               tooltip: strings.scientificGraph,
               onPressed: _openGraph,
-              icon: const Icon(Icons.show_chart),
+              icon: const ToolIcon.plain(ScientificGraphPage.icon),
             ),
           ],
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 780;
@@ -850,7 +842,7 @@ class _ScientificPageState extends State<ScientificPage> {
                   child: ListView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    padding: pagePadding(context),
                     children: [
                       if (wide)
                         Row(

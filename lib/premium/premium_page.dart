@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:simple_calculator/generated/l10n.dart';
 import 'package:simple_calculator/util/app_motion.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 import 'custom_theme_page.dart';
@@ -14,11 +16,11 @@ import 'scientific_page.dart';
 
 /// Everything Premium unlocks besides removing ads.
 enum PremiumTool {
-  scientific(Icons.functions),
-  graph(Icons.show_chart),
-  programmer(Icons.memory),
-  formulas(Icons.compare_arrows),
-  theme(Icons.palette_outlined);
+  scientific(ScientificPage.icon),
+  graph(ScientificGraphPage.icon),
+  programmer(ProgrammerPage.icon),
+  formulas(FormulasPage.icon),
+  theme(CustomThemePage.icon);
 
   const PremiumTool(this.icon);
 
@@ -69,6 +71,8 @@ Widget _gate(Widget tool) => _PremiumToolGate(tool: tool);
 
 class PremiumPage extends StatefulWidget {
   const PremiumPage({super.key});
+
+  static const icon = Icons.workspace_premium_outlined;
 
   @override
   State<PremiumPage> createState() => _PremiumPageState();
@@ -162,21 +166,17 @@ class _PremiumPageState extends State<PremiumPage> {
     Widget purchaseActions(Color foreground) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (busy)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: LinearProgressIndicator(color: foreground),
-          ),
         if (!isPremium)
           _BuyButton(
             ink: textColor,
             paper: model.panelColor,
             onPressed: busy ? null : () => _buy(premium),
           ),
-        TextButton(
+        TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: foreground),
           onPressed: busy ? null : () => _run(premium.restore),
-          child: Text(strings.premiumRestore, textAlign: TextAlign.center),
+          icon: busy && isPremium ? const _Spinner() : null,
+          label: Text(strings.premiumRestore, textAlign: TextAlign.center),
         ),
         AnimatedReveal(
           visible: status != null,
@@ -198,15 +198,19 @@ class _PremiumPageState extends State<PremiumPage> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       iconColor: textColor,
       textColor: textColor,
-      leading: Icon(tool.icon),
+      leading: ToolIcon.plain(tool.icon),
       title: Text(tool.title(strings)),
       subtitle: Text(tool.description(strings)),
-      trailing: isPremium
-          ? const Icon(Icons.chevron_right_rounded)
-          : Icon(
-              Icons.visibility_outlined,
-              semanticLabel: strings.premiumPreview,
-            ),
+      trailing: AnimatedIconSwap(
+        rotate: false,
+        child: isPremium
+            ? const Icon(Icons.chevron_right_rounded, key: ValueKey('open'))
+            : Icon(
+                Icons.visibility_outlined,
+                key: const ValueKey('preview'),
+                semanticLabel: strings.premiumPreview,
+              ),
+      ),
       onTap: () => _open(tool, premium),
     );
 
@@ -215,20 +219,16 @@ class _PremiumPageState extends State<PremiumPage> {
       appBar: AppBar(
         backgroundColor: model.backgroundColor,
         foregroundColor: model.readableTextColor,
-        scrolledUnderElevation: 0,
-        title: Text(
-          strings.premium,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(strings.premium),
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: pagePadding(context, top: 16),
               children: [
                 StaggeredEntrance(
                   index: 0,
@@ -243,25 +243,29 @@ class _PremiumPageState extends State<PremiumPage> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              AnimatedIconSwap(
-                                child: Icon(
+                              IconTheme.merge(
+                                data: IconThemeData(color: textColor),
+                                child: ToolIcon.plain(
                                   isPremium
                                       ? Icons.verified_outlined
-                                      : Icons.workspace_premium_outlined,
-                                  key: ValueKey(isPremium),
-                                  color: textColor,
+                                      : PremiumPage.icon,
+                                  tag: PremiumPage.icon,
                                 ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  isPremium
-                                      ? strings.premiumActive
-                                      : premium.offersAdRemoval
-                                      ? strings.premiumOffer
-                                      : strings.premiumOfferToolsOnly,
-                                  style: textTheme.titleMedium?.copyWith(
-                                    color: textColor,
+                                child: AnimatedValueSwitcher(
+                                  valueKey: isPremium,
+                                  duration: AppMotion.medium,
+                                  child: Text(
+                                    isPremium
+                                        ? strings.premiumActive
+                                        : premium.offersAdRemoval
+                                        ? strings.premiumOffer
+                                        : strings.premiumOfferToolsOnly,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: textColor,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -285,10 +289,13 @@ class _PremiumPageState extends State<PremiumPage> {
                               ],
                             ),
                           ],
-                          if (!isPremium) ...[
-                            const SizedBox(height: 16),
-                            purchaseActions(textColor),
-                          ],
+                          AnimatedReveal(
+                            visible: !isPremium,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: purchaseActions(textColor),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -303,8 +310,9 @@ class _PremiumPageState extends State<PremiumPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!isPremium)
-                          Padding(
+                        AnimatedReveal(
+                          visible: !isPremium,
+                          child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                             child: Text(
                               strings.premiumPreviewHint,
@@ -313,6 +321,7 @@ class _PremiumPageState extends State<PremiumPage> {
                               ),
                             ),
                           ),
+                        ),
                         for (final tool in PremiumTool.values) ...[
                           if (tool != PremiumTool.values.first)
                             Divider(
@@ -353,6 +362,8 @@ class _BuyButton extends StatelessWidget {
 
   final Color ink;
   final Color paper;
+
+  /// Null while the store is busy.
   final VoidCallback? onPressed;
 
   @override
@@ -362,20 +373,24 @@ class _BuyButton extends StatelessWidget {
       (premium) => premium.price,
     );
     if (price != null) {
-      return FilledButton(
+      return FilledButton.icon(
         style: FilledButton.styleFrom(
           foregroundColor: paper,
           backgroundColor: ink,
           minimumSize: const Size(0, 48),
         ),
         onPressed: onPressed,
-        child: Text(
+        icon: onPressed == null ? const _Spinner() : null,
+        label: Text(
           '${strings.premiumBuy} · $price',
           textAlign: TextAlign.center,
         ),
       );
     }
-    if (onPressed == null) return const SizedBox.shrink();
+    // As tall as the button, so that nothing moves when it arrives.
+    if (onPressed == null) {
+      return const SizedBox(height: 48, child: Center(child: _Spinner()));
+    }
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
@@ -391,6 +406,16 @@ class _BuyButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: 18,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
 }
 
 /// Shows what a tool looks like. Closes with true to buy Premium.

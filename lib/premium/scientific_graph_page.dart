@@ -10,6 +10,7 @@ import 'package:simple_calculator/premium/scientific_graph.dart';
 import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/input_settings.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
 class ScientificGraphPage extends StatefulWidget {
@@ -19,6 +20,8 @@ class ScientificGraphPage extends StatefulWidget {
     this.degrees = true,
     this.answer,
   });
+
+  static const icon = Icons.show_chart;
 
   final String initialExpression;
   final bool degrees;
@@ -287,26 +290,27 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
           onSurfaceVariant: foreground,
           outline: foreground,
         ),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
       ),
       child: Scaffold(
         backgroundColor: model.backgroundColor,
         appBar: AppBar(
-          title: Text(strings.scientificGraph),
+          title: PageTitle(
+            strings.scientificGraph,
+            icon: ScientificGraphPage.icon,
+          ),
           backgroundColor: model.backgroundColor,
           foregroundColor: foreground,
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1024),
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                padding: pagePadding(context),
                 children: [
                   TextField(
                     controller: _expression,
@@ -393,8 +397,7 @@ class _ScientificGraphPageState extends State<ScientificGraphPage> {
                     },
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
+                  ChipGroup(
                     children: [
                       ChoiceChip(
                         label: Text(strings.scientificDegrees),

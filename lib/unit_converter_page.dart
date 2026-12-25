@@ -8,8 +8,11 @@ import 'package:simple_calculator/processor.dart';
 import 'package:simple_calculator/tool_keypad.dart';
 import 'package:simple_calculator/util/app_motion.dart';
 import 'package:simple_calculator/util/clipboard_helper.dart';
+import 'package:simple_calculator/util/copy_icon.dart';
 import 'package:simple_calculator/util/input_settings.dart';
 import 'package:simple_calculator/util/measurement_units.dart';
+import 'package:simple_calculator/util/page_heroes.dart';
+import 'package:simple_calculator/util/page_widgets.dart';
 import 'package:simple_calculator/util/storage_manager.dart';
 import 'package:simple_calculator/util/theme_model.dart';
 
@@ -74,6 +77,8 @@ String formatConvertedAmount(double value) {
 
 class UnitConverterPage extends StatefulWidget {
   const UnitConverterPage({super.key});
+
+  static const icon = Icons.swap_horiz;
 
   static const _quantityKey = 'converter_last_quantity';
   static const _fromKey = 'converter_last_from';
@@ -312,36 +317,15 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
     ValueChanged<MeasurementUnit> onChanged,
     S strings,
   ) {
-    final model = context.watch<ThemeModel>();
-    return InputDecorator(
-      decoration: InputDecoration(labelText: label),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<MeasurementUnit>(
-          value: value,
-          isExpanded: true,
-          dropdownColor: model.panelColor,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: model.panelTextColor),
-          onChanged: (unit) {
-            if (unit != null) {
-              onChanged(unit);
-              _persistSelection();
-            }
-          },
-          items: [
-            for (final unit in _quantity.units)
-              DropdownMenuItem(
-                value: unit,
-                child: Text(
-                  '${unit.label(strings)} (${unit.symbol})',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-        ),
-      ),
+    return PickerField<MeasurementUnit>(
+      label: label,
+      value: value,
+      values: _quantity.units,
+      textOf: (unit) => '${unit.label(strings)} (${unit.symbol})',
+      onChanged: (unit) {
+        onChanged(unit);
+        _persistSelection();
+      },
     );
   }
 
@@ -351,16 +335,6 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
     final model = context.watch<ThemeModel>();
     final theme = Theme.of(context);
     final foreground = model.readableTextColor;
-    final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: model.highContrastEnabled ? foreground : model.panelBorderColor,
-      ),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: foreground, width: 2),
-    );
     final amount = Processor.parseNumericInput(_amount.text.trim());
     final result = amount == null
         ? null
@@ -382,16 +356,6 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
           onSurface: model.panelTextColor,
           onSurfaceVariant: foreground,
         ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: !model.highContrastEnabled,
-          fillColor: model.panelColor,
-          border: fieldBorder,
-          enabledBorder: fieldBorder,
-          focusedBorder: focusedBorder,
-          errorBorder: fieldBorder,
-          focusedErrorBorder: focusedBorder,
-          errorStyle: TextStyle(color: foreground),
-        ),
       ),
       child: Scaffold(
         backgroundColor: model.backgroundColor,
@@ -399,7 +363,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
           backgroundColor: model.backgroundColor,
           foregroundColor: foreground,
           leading: const ToolBackButton(),
-          title: Text(strings.unitConverter),
+          title: PageTitle(strings.unitConverter, icon: UnitConverterPage.icon),
           actions: [
             IconButton(
               key: const ValueKey('converter-pin-button'),
@@ -418,6 +382,7 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: ToolKeypadHost(
             results: [
               ToolResult(
@@ -432,329 +397,353 @@ class _UnitConverterPageState extends State<UnitConverterPage> {
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                padding: pagePadding(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+                    ChipGroup(
                       children: [
                         for (final quantity in MeasurementQuantity.values)
                           ChoiceChip(
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
                             label: Text(quantity.label(strings)),
                             selected: _quantity == quantity,
                             onSelected: (_) => _setQuantity(quantity),
                           ),
                       ],
                     ),
-                  const SizedBox(height: 12),
-                  ToolNumberField(
-                    controller: _amount,
-                    signed: true,
-                    onChanged: (_) => setState(() {}),
-                    error: amount == null ? strings.formulaInvalidInput : null,
-                    decoration: InputDecoration(
-                      labelText: strings.converterAmount,
-                    ),
-                  ),
-                  if (displayValue != null && displayValue != 0) ...[
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ActionChip(
-                        avatar: Icon(
-                          Icons.calculate_outlined,
-                          size: 16,
-                          color: model.panelTextColor,
-                        ),
-                        label: Text(
-                          strings.useCurrentDisplay(
-                            InputSettings.instance.formatDisplayNumber(
-                              Processor.formatResult(displayValue),
-                            ),
-                          ),
-                        ),
-                        onPressed: () => _applyDisplayValue(displayValue),
+                    const SizedBox(height: 12),
+                    ToolNumberField(
+                      controller: _amount,
+                      signed: true,
+                      onChanged: (_) => setState(() {}),
+                      error: amount == null
+                          ? strings.formulaInvalidInput
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: strings.converterAmount,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final from = _unitField(
-                        strings.converterFrom,
-                        _from,
-                        (unit) => setState(() => _from = unit),
-                        strings,
-                      );
-                      final to = _unitField(
-                        strings.converterTo,
-                        _to,
-                        (unit) => setState(() => _to = unit),
-                        strings,
-                      );
-                      final wide = constraints.maxWidth >= 460;
-                      final swap = IconButton(
-                        tooltip: strings.converterSwap,
-                        color: foreground,
-                        onPressed: () => _swap(result),
-                        icon: AnimatedRotation(
-                          turns: _swapTurns,
-                          duration: AppMotion.duration(
-                            context,
-                            AppMotion.medium,
+                    if (displayValue != null && displayValue != 0) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ActionChip(
+                          avatar: Icon(
+                            Icons.calculate_outlined,
+                            size: 16,
+                            color: model.panelTextColor,
                           ),
-                          curve: AppMotion.emphasized,
-                          child: Icon(
-                            wide ? Icons.swap_horiz : Icons.swap_vert,
+                          label: Text(
+                            strings.useCurrentDisplay(
+                              InputSettings.instance.formatDisplayNumber(
+                                Processor.formatResult(displayValue),
+                              ),
+                            ),
                           ),
+                          onPressed: () => _applyDisplayValue(displayValue),
                         ),
-                      );
-                      if (wide) {
-                        return Row(
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final from = _unitField(
+                          strings.converterFrom,
+                          _from,
+                          (unit) => setState(() => _from = unit),
+                          strings,
+                        );
+                        final to = _unitField(
+                          strings.converterTo,
+                          _to,
+                          (unit) => setState(() => _to = unit),
+                          strings,
+                        );
+                        final wide = constraints.maxWidth >= 460;
+                        final swap = IconButton(
+                          tooltip: strings.converterSwap,
+                          color: foreground,
+                          onPressed: () => _swap(result),
+                          icon: AnimatedRotation(
+                            turns: _swapTurns,
+                            duration: AppMotion.duration(
+                              context,
+                              AppMotion.medium,
+                            ),
+                            curve: AppMotion.emphasized,
+                            child: Icon(
+                              wide ? Icons.swap_horiz : Icons.swap_vert,
+                            ),
+                          ),
+                        );
+                        // Each field keeps its choice and trades places.
+                        final swapped = (_swapTurns * 2).round().isOdd;
+                        if (wide) {
+                          return Row(
+                            children: [
+                              Expanded(
+                                key: ValueKey(swapped),
+                                child: SlideToPlace(
+                                  trigger: _swapTurns,
+                                  child: from,
+                                ),
+                              ),
+                              swap,
+                              Expanded(
+                                key: ValueKey(!swapped),
+                                child: SlideToPlace(
+                                  trigger: _swapTurns,
+                                  child: to,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(child: from),
-                            swap,
-                            Expanded(child: to),
+                            SlideToPlace(
+                              key: ValueKey(swapped),
+                              trigger: _swapTurns,
+                              child: from,
+                            ),
+                            Align(child: swap),
+                            SlideToPlace(
+                              key: ValueKey(!swapped),
+                              trigger: _swapTurns,
+                              child: to,
+                            ),
                           ],
                         );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          from,
-                          Align(child: swap),
-                          to,
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  AnimatedContainer(
-                    duration: AppMotion.duration(context, AppMotion.theme),
-                    curve: AppMotion.curve,
-                    decoration: BoxDecoration(
-                      color: model.panelColor,
-                      border: Border.all(color: model.panelBorderColor),
-                      borderRadius: BorderRadius.circular(16),
+                      },
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    strings.scientificResult,
-                                    style: TextStyle(
-                                      color: model.panelTextColor,
+                    const SizedBox(height: 12),
+                    AnimatedContainer(
+                      duration: AppMotion.duration(context, AppMotion.theme),
+                      curve: AppMotion.curve,
+                      decoration: BoxDecoration(
+                        color: model.panelColor,
+                        border: Border.all(color: model.panelBorderColor),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      strings.scientificResult,
+                                      style: TextStyle(
+                                        color: model.panelTextColor,
+                                      ),
                                     ),
-                                  ),
-                                  Builder(
-                                    builder: (context) {
-                                      final resultLabel = validResult
-                                          ? '${formatConvertedAmount(result)} ${_to.symbol}'
-                                          : amount != null
-                                          ? strings.error
-                                          : strings.formulaNoResult;
-                                      return AnimatedValueSwitcher(
-                                        valueKey: resultLabel,
-                                        child: SelectableText(
-                                          resultLabel,
-                                          style: theme.textTheme.headlineSmall
-                                              ?.copyWith(
-                                                color: model.panelTextColor,
-                                                fontFeatures: const [
-                                                  FontFeature.tabularFigures(),
-                                                ],
-                                              ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
+                                    Builder(
+                                      builder: (context) {
+                                        final resultLabel = validResult
+                                            ? '${formatConvertedAmount(result)} ${_to.symbol}'
+                                            : amount != null
+                                            ? strings.error
+                                            : strings.formulaNoResult;
+                                        final style = theme
+                                            .textTheme
+                                            .headlineSmall!
+                                            .copyWith(
+                                              color: model.panelTextColor,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            );
+                                        return NumberHero.result(
+                                          text: resultLabel,
+                                          style: style,
+                                          child: AnimatedValueSwitcher(
+                                            valueKey: resultLabel,
+                                            child: SelectableText(
+                                              resultLabel,
+                                              style: style,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            AnimatedIconSwap(
-                              rotate: false,
-                              child: validResult
-                                  ? IconButton(
-                                      key: const ValueKey('unit-copy-visible'),
-                                      tooltip: strings.copyResult,
-                                      color: model.panelTextColor,
-                                      icon: const Icon(Icons.copy_outlined),
-                                      onPressed: () =>
-                                          ClipboardHelper.copyNumber(
-                                            context,
+                              AnimatedIconSwap(
+                                rotate: false,
+                                child: validResult
+                                    ? IconButton(
+                                        key: const ValueKey(
+                                          'unit-copy-visible',
+                                        ),
+                                        tooltip: strings.copyResult,
+                                        color: model.panelTextColor,
+                                        icon: CopyIcon(
+                                          ClipboardHelper.numberText(
                                             Processor.formatResult(result),
                                           ),
-                                    )
-                                  : const SizedBox.shrink(
-                                      key: ValueKey('unit-copy-hidden'),
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 46),
-                    ),
-                    onPressed: validResult
-                        ? () {
-                            Processor.useResult(result);
-                            Navigator.of(
-                              context,
-                            ).popUntil((route) => route.isFirst);
-                          }
-                        : null,
-                    icon: const Icon(Icons.calculate_outlined),
-                    label: Text(strings.reuseResult),
-                  ),
-                  AnimatedReveal(
-                    visible: _pinnedPairs.isNotEmpty,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 12),
-                        Text(
-                          strings.converterPinnedPairs,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: foreground,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          key: const ValueKey('converter-pinned-pairs'),
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            for (final preset in _pinnedPairs)
-                              ActionChip(
-                                visualDensity: VisualDensity.compact,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                avatar: Icon(
-                                  Icons.push_pin_outlined,
-                                  size: 14,
-                                  color: model.panelTextColor,
-                                ),
-                                label: Text(preset.label),
-                                onPressed: () => _applyPreset(preset),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  AnimatedReveal(
-                    visible: validResult && otherUnits.isNotEmpty,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: Material(
-                        key: const ValueKey('converter-all-units'),
-                        animationDuration: AppMotion.duration(
-                          context,
-                          AppMotion.theme,
-                        ),
-                        color: model.panelColor,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(color: model.panelBorderColor),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  strings.converterAllUnits,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    color: model.panelTextColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              for (final unit in otherUnits) ...[
-                                Builder(
-                                  builder: (context) {
-                                    final converted = _from.convertTo(
-                                      amount!,
-                                      unit,
-                                      _quantity,
-                                    );
-                                    if (!converted.isFinite) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return InkWell(
-                                      borderRadius: BorderRadius.circular(8),
-                                      onTap: () => ClipboardHelper.copyNumber(
-                                        context,
-                                        Processor.formatResult(converted),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 6,
-                                          horizontal: 4,
                                         ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                unit.label(strings),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  color: model.panelTextColor,
-                                                ),
-                                              ),
+                                        onPressed: () =>
+                                            ClipboardHelper.copyNumber(
+                                              context,
+                                              Processor.formatResult(result),
                                             ),
-                                            const SizedBox(width: 12),
-                                            Flexible(
-                                              child: Text(
-                                                '${formatConvertedAmount(converted)} ${unit.symbol}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                textAlign: TextAlign.end,
-                                                style: TextStyle(
-                                                  color: model.panelTextColor,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontFeatures: const [
-                                                    FontFeature.tabularFigures(),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                      )
+                                    : const SizedBox.shrink(
+                                        key: ValueKey('unit-copy-hidden'),
                                       ),
-                                    );
-                                  },
-                                ),
-                              ],
+                              ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      onPressed: validResult
+                          ? () => useInCalculator(context, result)
+                          : null,
+                      icon: const Icon(Icons.calculate_outlined),
+                      label: Text(strings.reuseResult),
+                    ),
+                    AnimatedReveal(
+                      visible: _pinnedPairs.isNotEmpty,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 12),
+                          Text(
+                            strings.converterPinnedPairs,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: foreground,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          ChipGroup(
+                            key: const ValueKey('converter-pinned-pairs'),
+                            children: [
+                              for (final preset in _pinnedPairs)
+                                ActionChip(
+                                  avatar: Icon(
+                                    Icons.push_pin_outlined,
+                                    size: 14,
+                                    color: model.panelTextColor,
+                                  ),
+                                  label: Text(preset.label),
+                                  onPressed: () => _applyPreset(preset),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedReveal(
+                      visible: validResult && otherUnits.isNotEmpty,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: Material(
+                          key: const ValueKey('converter-all-units'),
+                          animationDuration: AppMotion.duration(
+                            context,
+                            AppMotion.theme,
+                          ),
+                          color: model.panelColor,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: model.panelBorderColor),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    strings.converterAllUnits,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: model.panelTextColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                for (final unit in otherUnits) ...[
+                                  Builder(
+                                    builder: (context) {
+                                      final converted = _from.convertTo(
+                                        amount!,
+                                        unit,
+                                        _quantity,
+                                      );
+                                      if (!converted.isFinite) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () => ClipboardHelper.copyNumber(
+                                          context,
+                                          Processor.formatResult(converted),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 6,
+                                            horizontal: 4,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  unit.label(strings),
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: model.panelTextColor,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Flexible(
+                                                child: Text(
+                                                  '${formatConvertedAmount(converted)} ${unit.symbol}',
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  textAlign: TextAlign.end,
+                                                  style: TextStyle(
+                                                    color: model.panelTextColor,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontFeatures: const [
+                                                      FontFeature.tabularFigures(),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
