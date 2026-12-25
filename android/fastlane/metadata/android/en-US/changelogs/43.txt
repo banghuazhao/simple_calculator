@@ -1,0 +1,4 @@
+- Icons and numbers glide between the calculator and its tools, and a result you use flies straight back to the display.
+- A new theme spreads from the spot you tap, and keys, results and history rows move more smoothly.
+- Drag the handle at the top of History down to close it, and two full-screen ads no longer appear one after the other.
+- Fixed a crash that could happen when Google Play was slow to respond.
