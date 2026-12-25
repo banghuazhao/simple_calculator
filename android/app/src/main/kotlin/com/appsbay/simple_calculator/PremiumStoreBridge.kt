@@ -81,7 +81,10 @@ class PremiumStoreBridge(
         eventSink = null
     }
 
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) =
+        handle(call, SingleReply(result))
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "currentEntitlement" -> withConnection(
                 onReady = { refreshEntitlement { result.success(it) } },
@@ -108,6 +111,27 @@ class PremiumStoreBridge(
 
             else -> result.notImplemented()
         }
+    }
+
+    /**
+     * Google Play sometimes answers twice: it reports a timeout and then the late result as well.
+     * A second reply to Flutter would crash the app.
+     */
+    private class SingleReply(private val result: MethodChannel.Result) : MethodChannel.Result {
+        private var replied = false
+
+        private fun once(reply: () -> Unit) {
+            if (replied) return
+            replied = true
+            reply()
+        }
+
+        override fun success(value: Any?) = once { result.success(value) }
+
+        override fun error(code: String, message: String?, details: Any?) =
+            once { result.error(code, message, details) }
+
+        override fun notImplemented() = once { result.notImplemented() }
     }
 
     private fun MethodChannel.Result.unavailable(billing: BillingResult) {
@@ -210,8 +234,12 @@ class PremiumStoreBridge(
                 )
             )
             .build()
+        var answered = false
         client.queryProductDetailsAsync(params) { billing, queried ->
             onMain {
+                // Too late: this could open the payment sheet after an error was shown.
+                if (answered) return@onMain
+                answered = true
                 if (billing.responseCode != BillingResponseCode.OK) {
                     callback(null, billing)
                 } else {
